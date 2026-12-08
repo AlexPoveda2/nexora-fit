@@ -51,15 +51,48 @@ it("a los 5 minutos deja de consultar y avisa que llegó al tope", async () => {
 
   await advance(5 * 60_000 - 1);
   expect(result.current.timedOut).toBe(false);
-  const callsAtCap = checkout.currentOrderCalls;
-  expect(callsAtCap).toBeGreaterThanOrEqual(100);
+  const callsBeforeCap = checkout.currentOrderCalls;
+  // Una al abrir y una cada 3 s; ninguna cae en el tope.
+  expect(callsBeforeCap).toBe(100);
 
   await advance(1);
   expect(result.current.timedOut).toBe(true);
   expect(result.current.order?.status).toBe("pending");
 
   await advance(60_000);
-  expect(checkout.currentOrderCalls).toBeLessThanOrEqual(callsAtCap + 1);
+  expect(checkout.currentOrderCalls).toBe(callsBeforeCap);
+});
+
+it("si se aprueba después del tope (al volver a la pestaña) ya no está en el tope", async () => {
+  const checkout = new FakeCheckoutRepository({ currentOrders: [samplePendingOrder] });
+  const { result } = renderUseCheckoutOrder(checkout);
+  await advance(5 * 60_000);
+  expect(result.current.timedOut).toBe(true);
+
+  checkout.setCurrentOrders([sampleApprovedOrder]);
+  await act(async () => {
+    await result.current.refetch();
+  });
+  await advance(100);
+
+  expect(result.current.order?.status).toBe("approved");
+  expect(result.current.timedOut).toBe(false);
+});
+
+it("un error a mitad de la consulta no la corta: muestra la última respuesta y sigue", async () => {
+  const networkError = new AppError("NETWORK_ERROR", 0);
+  const checkout = new FakeCheckoutRepository({
+    // La consulta de los 3 s falla y también su único reintento; la siguiente responde.
+    currentOrders: [samplePendingOrder, networkError, networkError, sampleApprovedOrder],
+  });
+  const { result } = renderUseCheckoutOrder(checkout);
+
+  await advance(5_000);
+  await waitFor(() => expect(result.current.error).toBeInstanceOf(AppError));
+  expect(result.current.order?.status).toBe("pending");
+
+  await advance(5_000);
+  await waitFor(() => expect(result.current.order?.status).toBe("approved"));
 });
 
 it("sin orden en este navegador no vuelve a consultar", async () => {
@@ -74,7 +107,7 @@ it("sin orden en este navegador no vuelve a consultar", async () => {
   expect(checkout.currentOrderCalls).toBe(1);
 });
 
-it("si la consulta falla no sigue preguntando sola: la pantalla ofrece reintentar", async () => {
+it("si la primera consulta falla no sigue preguntando sola: la pantalla ofrece reintentar", async () => {
   const checkout = new FakeCheckoutRepository({
     errors: { getCurrentOrder: new AppError("NETWORK_ERROR", 0) },
   });

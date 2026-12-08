@@ -59,9 +59,10 @@ type FakeCheckoutOptions = {
   createdOrder?: CreatedOrder;
   /**
    * Respuestas sucesivas de `getCurrentOrder` (p. ej. pendiente y luego aprobada, para probar la
-   * consulta cada 3 s). Después de la última se repite la última.
+   * consulta cada 3 s). Un `Error` en la lista hace fallar esa consulta. Después de la última se
+   * repite la última.
    */
-  currentOrders?: (CurrentOrder | null)[];
+  currentOrders?: (CurrentOrder | null | Error)[];
   /** Error con el que falla un método puntual (CAPTCHA_REQUIRED al crear la orden, red caída…). */
   errors?: Partial<Record<keyof CheckoutRepository, Error>>;
 };
@@ -76,7 +77,8 @@ export class FakeCheckoutRepository implements CheckoutRepository {
   // Map y no un objeto: "constructor" o "toString" no deben parecer productos existentes.
   private readonly quotes: Map<string, Quote>;
   private readonly createdOrder: CreatedOrder;
-  private readonly currentOrders: (CurrentOrder | null)[];
+  private currentOrders: (CurrentOrder | null | Error)[];
+  private currentOrdersOffset = 0;
   private readonly errors: Partial<Record<keyof CheckoutRepository, Error>>;
 
   constructor({
@@ -105,11 +107,20 @@ export class FakeCheckoutRepository implements CheckoutRepository {
     return this.createdOrder;
   }
 
+  /** Cambia lo que responde `getCurrentOrder` desde ya (p. ej. la orden se aprobó después). */
+  setCurrentOrders(currentOrders: (CurrentOrder | null | Error)[]): void {
+    this.currentOrders = currentOrders;
+    this.currentOrdersOffset = this.currentOrderCalls;
+  }
+
   async getCurrentOrder(): Promise<CurrentOrder | null> {
     if (this.errors.getCurrentOrder) throw this.errors.getCurrentOrder;
-    const index = Math.min(this.currentOrderCalls, this.currentOrders.length - 1);
+    const call = this.currentOrderCalls - this.currentOrdersOffset;
+    const index = Math.min(call, this.currentOrders.length - 1);
     this.currentOrderCalls += 1;
-    return this.currentOrders[index] ?? null;
+    const response = this.currentOrders[index] ?? null;
+    if (response instanceof Error) throw response;
+    return response;
   }
 
   async startSession(): Promise<void> {

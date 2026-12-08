@@ -11,15 +11,18 @@ export const PAYMENT_POLL_INTERVAL_MS = 3_000;
 export const PAYMENT_POLL_TIMEOUT_MS = 5 * 60_000;
 
 /**
- * `true` si hay que volver a consultar la orden. Se deja de preguntar cuando llegó a un estado
- * final, cuando este navegador no tiene orden (`null`) o todavía no hay respuesta (`undefined`,
- * la consulta falló y la pantalla ofrece «Reintentar»), y cuando se alcanzó el tope.
- * `elapsedMs` es el tiempo desde la primera consulta: el dominio no lee el reloj.
+ * `true` si hay que programar otra consulta dentro de `PAYMENT_POLL_INTERVAL_MS`. Se deja de
+ * preguntar cuando la orden llegó a un estado final, cuando este navegador no tiene orden
+ * (`null`) o todavía no hay respuesta (`undefined`: la primera consulta falló y la pantalla
+ * ofrece «Reintentar»), y cuando la siguiente consulta ya caería en el tope o después.
+ * `elapsedMs` es el tiempo desde que se abrió la página: el dominio no lee el reloj.
  */
 export function shouldKeepPolling(
   order: CurrentOrder | null | undefined,
   elapsedMs: number,
 ): boolean {
   if (!order) return false;
-  return !isTerminal(order.status) && elapsedMs < PAYMENT_POLL_TIMEOUT_MS;
+  return (
+    !isTerminal(order.status) && elapsedMs + PAYMENT_POLL_INTERVAL_MS < PAYMENT_POLL_TIMEOUT_MS
+  );
 }
