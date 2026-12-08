@@ -225,6 +225,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/videos/{video_id}/playback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Video Playback */
+        get: operations["get_video_playback_api_v1_videos__video_id__playback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/wompi": {
         parameters: {
             query?: never;
@@ -236,6 +253,23 @@ export interface paths {
         put?: never;
         /** Wompi Event */
         post: operations["wompi_event_api_v1_webhooks_wompi_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/bunny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bunny Event */
+        post: operations["bunny_event_api_v1_webhooks_bunny_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -424,11 +458,218 @@ export interface paths {
         get: operations["get_video_api_v1_admin_videos__video_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Video */
+        delete: operations["delete_video_api_v1_admin_videos__video_id__delete"];
         options?: never;
         head?: never;
         /** Update Video */
         patch: operations["update_video_api_v1_admin_videos__video_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/videos/{video_id}/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Video Upload */
+        post: operations["start_video_upload_api_v1_admin_videos__video_id__upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/videos/{video_id}/upload/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Video Upload */
+        post: operations["complete_video_upload_api_v1_admin_videos__video_id__upload_complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plans */
+        get: operations["list_plans_api_v1_admin_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan Tree */
+        get: operations["get_plan_tree_api_v1_admin_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Plan */
+        patch: operations["update_plan_api_v1_admin_plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{plan_id}/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan Videos */
+        get: operations["get_plan_videos_api_v1_admin_plans__plan_id__videos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/{plan_id}/extra-videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Plan Extra Videos */
+        put: operations["set_plan_extra_videos_api_v1_admin_plans__plan_id__extra_videos_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/levels/{level_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Level */
+        patch: operations["update_level_api_v1_admin_levels__level_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/levels/{level_id}/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Week */
+        post: operations["add_week_api_v1_admin_levels__level_id__weeks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/weeks/{week_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Week */
+        delete: operations["delete_week_api_v1_admin_weeks__week_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/weeks/{week_id}/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Day */
+        post: operations["add_day_api_v1_admin_weeks__week_id__days_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/days/{day_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Day */
+        delete: operations["delete_day_api_v1_admin_days__day_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Day */
+        patch: operations["update_day_api_v1_admin_days__day_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/days/{day_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Day Content */
+        put: operations["save_day_content_api_v1_admin_days__day_id__content_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -465,6 +706,28 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** BlockContentRequest */
+        BlockContentRequest: {
+            type: components["schemas"]["BlockType"];
+            /** Title */
+            title?: string | null;
+            /** Exercises */
+            exercises?: components["schemas"]["ExerciseContentRequest"][];
+        };
+        /** BlockResponse */
+        BlockResponse: {
+            /** Type */
+            type: string;
+            /** Title */
+            title: string | null;
+            /** Exercises */
+            exercises: components["schemas"]["ExerciseResponse"][];
+        };
+        /**
+         * BlockType
+         * @enum {string}
+         */
+        BlockType: "warmup" | "main" | "cooldown" | "other";
         /** CatalogDirectAccessSchema */
         CatalogDirectAccessSchema: {
             /** Slug */
@@ -563,6 +826,23 @@ export interface components {
             expiration_time: string;
             customer_data: components["schemas"]["WidgetCustomerDataSchema"];
         };
+        /**
+         * CompleteUploadRequest
+         * @description El `upload_id` que devolvió `POST /upload`: así una pestaña vieja no
+         *     confirma una subida más nueva que todavía no terminó.
+         */
+        CompleteUploadRequest: {
+            /** Upload Id */
+            upload_id: string;
+        };
+        /**
+         * CopyFromRequest
+         * @description Body opcional de agregar semana o día: vacío, o copia de otro.
+         */
+        CopyFromRequest: {
+            /** Copy From */
+            copy_from?: string | null;
+        };
         /** CreateCategoryRequest */
         CreateCategoryRequest: {
             /** Code */
@@ -581,7 +861,7 @@ export interface components {
             /** Email */
             email: string;
             /** Whatsapp */
-            whatsapp: string;
+            whatsapp?: string | null;
             /** Accepted Terms Version */
             accepted_terms_version: string;
             /** Turnstile Token */
@@ -600,6 +880,69 @@ export interface components {
             /** Total Cop */
             total_cop: number;
             widget: components["schemas"]["CheckoutWidgetSchema"];
+        };
+        /** DayContentRequest */
+        DayContentRequest: {
+            /** Title */
+            title: string;
+            /** Duration Min */
+            duration_min: number;
+            /** Blocks */
+            blocks: components["schemas"]["BlockContentRequest"][];
+        };
+        /** DayResponse */
+        DayResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Title */
+            title: string;
+            /** Duration Min */
+            duration_min: number;
+            /** Blocks */
+            blocks: components["schemas"]["BlockResponse"][];
+        };
+        /** ExerciseContentRequest */
+        ExerciseContentRequest: {
+            /** Name */
+            name: string;
+            /** Sets */
+            sets?: string | null;
+            /** Reps Or Time */
+            reps_or_time?: string | null;
+            /** Rest */
+            rest?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Video Ids */
+            video_ids?: string[];
+        };
+        /** ExerciseResponse */
+        ExerciseResponse: {
+            /** Name */
+            name: string;
+            /** Sets */
+            sets: string | null;
+            /** Reps Or Time */
+            reps_or_time: string | null;
+            /** Rest */
+            rest: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Video Ids */
+            video_ids: string[];
+        };
+        /**
+         * ExtraVideosRequest
+         * @description La biblioteca extra completa (reemplaza la anterior); `[]` la vacía.
+         */
+        ExtraVideosRequest: {
+            /** Video Ids */
+            video_ids: string[];
         };
         /** FreeSampleSchema */
         FreeSampleSchema: {
@@ -628,6 +971,28 @@ export interface components {
              */
             database: "ok" | "error";
         };
+        /** LevelResponse */
+        LevelResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Order */
+            order: number;
+            /** Weeks Count */
+            weeks_count: number;
+            /** Days Per Week */
+            days_per_week: number;
+            /** Minutes Per Session */
+            minutes_per_session: number;
+            /** Outcome */
+            outcome: string;
+            /** Weeks */
+            weeks: components["schemas"]["WeekResponse"][];
+        };
         /** NextVideoIdResponse */
         NextVideoIdResponse: {
             /** Id */
@@ -645,6 +1010,131 @@ export interface components {
             minutes_per_session: number;
             /** Outcome */
             outcome: string;
+        };
+        /** PlanSummaryResponse */
+        PlanSummaryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Sport */
+            sport: string;
+            /** Name */
+            name: string;
+            /** Is Custom */
+            is_custom: boolean;
+            /** Key Id */
+            key_id: string | null;
+            /** Published */
+            published: boolean;
+        };
+        /** PlanTreeResponse */
+        PlanTreeResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Sport */
+            sport: string;
+            /** Name */
+            name: string;
+            /** Is Custom */
+            is_custom: boolean;
+            /** Key Id */
+            key_id: string | null;
+            /** Published */
+            published: boolean;
+            /** Description */
+            description: string;
+            /** Tagline */
+            tagline: string;
+            /** Audience */
+            audience: string[];
+            /** Equipment */
+            equipment: string[];
+            /** Image Key */
+            image_key: string | null;
+            /** Image Url */
+            image_url: string;
+            /** Sample Video Id */
+            sample_video_id: string | null;
+            /** Sample Day Id */
+            sample_day_id: string | null;
+            /** Extra Video Ids */
+            extra_video_ids: string[];
+            /** Levels */
+            levels: components["schemas"]["LevelResponse"][];
+            /** Videos */
+            videos: components["schemas"]["PlanVideoRefResponse"][];
+        };
+        /** PlanVideoRefResponse */
+        PlanVideoRefResponse: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            status: components["schemas"]["VideoStatus"];
+            /** Sport */
+            sport: string;
+            /** Category */
+            category: string;
+        };
+        /** PlanVideoResponse */
+        PlanVideoResponse: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            status: components["schemas"]["VideoStatus"];
+            /** Sport */
+            sport: string;
+            /** Category */
+            category: string;
+            /** Duration S */
+            duration_s: number | null;
+            /** In Exercises */
+            in_exercises: boolean;
+            /** Extra */
+            extra: boolean;
+            /** Is Sample */
+            is_sample: boolean;
+        };
+        /** PlaybackResponse */
+        PlaybackResponse: {
+            /**
+             * Video Id
+             * @example BOX-GOL-001
+             */
+            video_id: string;
+            /** Title */
+            title: string;
+            /** Sources */
+            sources: components["schemas"]["PlaybackSourceResponse"][];
+            /** Poster Url */
+            poster_url: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Watermark */
+            watermark: string | null;
+        };
+        /** PlaybackSourceResponse */
+        PlaybackSourceResponse: {
+            /**
+             * Type
+             * @example application/x-mpegURL
+             */
+            type: string;
+            /** Url */
+            url: string;
         };
         /** ProductQuoteResponse */
         ProductQuoteResponse: {
@@ -834,6 +1324,57 @@ export interface components {
             position?: number | null;
         };
         /**
+         * UpdateDayRequest
+         * @description Solo cambia lo que viene. `number` mueve el día dentro de su semana.
+         */
+        UpdateDayRequest: {
+            /** Title */
+            title?: string | null;
+            /** Duration Min */
+            duration_min?: number | null;
+            /** Number */
+            number?: number | null;
+        };
+        /** UpdateLevelRequest */
+        UpdateLevelRequest: {
+            /** Weeks Count */
+            weeks_count?: number | null;
+            /** Days Per Week */
+            days_per_week?: number | null;
+            /** Minutes Per Session */
+            minutes_per_session?: number | null;
+            /** Outcome */
+            outcome?: string | null;
+        };
+        /**
+         * UpdatePlanRequest
+         * @description Solo cambia lo que viene. `null` en `image_key`, `sample_video_id` o
+         *     `sample_day_id` los quita.
+         */
+        UpdatePlanRequest: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Tagline */
+            tagline?: string | null;
+            /** Audience */
+            audience?: string[] | null;
+            /** Equipment */
+            equipment?: string[] | null;
+            /** Published */
+            published?: boolean | null;
+            /** Image Key */
+            image_key?: string | null;
+            /**
+             * Sample Video Id
+             * @example BOX-GOL-001
+             */
+            sample_video_id?: string | null;
+            /** Sample Day Id */
+            sample_day_id?: string | null;
+        };
+        /**
          * UpdateVideoRequest
          * @description Solo cambia lo que viene. `suggested_level: null` quita el nivel.
          */
@@ -846,6 +1387,43 @@ export interface components {
             category?: string | null;
             /** Suggested Level */
             suggested_level?: ("basic" | "intermediate") | null;
+        };
+        /**
+         * UploadStatus
+         * @description Estado de la subida en curso (la versión nueva), aparte del estado del
+         *     video vigente: un reemplazo puede estar procesándose mientras la versión
+         *     anterior sigue `ready` (endpoints §10.4).
+         * @enum {string}
+         */
+        UploadStatus: "uploading" | "processing" | "failed";
+        /**
+         * UploadTicketResponse
+         * @description Instrucciones para subir directo al proveedor (endpoints §10.4 paso 2).
+         *     Con Bunny: TUS a `endpoint` con estos `headers`, y `metadata` (más el
+         *     `filetype` que agrega el navegador) como metadatos TUS.
+         */
+        UploadTicketResponse: {
+            /** Upload Id */
+            upload_id: string;
+            /** Provider */
+            provider: string;
+            /** Method */
+            method: string;
+            /** Endpoint */
+            endpoint: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Metadata */
+            metadata: {
+                [key: string]: string;
+            };
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -896,6 +1474,7 @@ export interface components {
             /** Suggested Level */
             suggested_level: string | null;
             status: components["schemas"]["VideoStatus"];
+            upload_status: components["schemas"]["UploadStatus"] | null;
             /** Duration S */
             duration_s: number | null;
             /** Description */
@@ -950,8 +1529,21 @@ export interface components {
             /** Suggested Level */
             suggested_level: string | null;
             status: components["schemas"]["VideoStatus"];
+            upload_status: components["schemas"]["UploadStatus"] | null;
             /** Duration S */
             duration_s: number | null;
+        };
+        /** WeekResponse */
+        WeekResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Days */
+            days: components["schemas"]["DayResponse"][];
         };
         /** WidgetCustomerDataSchema */
         WidgetCustomerDataSchema: {
@@ -1310,6 +1902,37 @@ export interface operations {
             };
         };
     };
+    get_video_playback_api_v1_videos__video_id__playback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     wompi_event_api_v1_webhooks_wompi_post: {
         parameters: {
             query?: never;
@@ -1343,6 +1966,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bunny_event_api_v1_webhooks_bunny_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
         };
@@ -1704,6 +2349,35 @@ export interface operations {
             };
         };
     };
+    delete_video_api_v1_admin_videos__video_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_video_api_v1_admin_videos__video_id__patch: {
         parameters: {
             query?: never;
@@ -1726,6 +2400,472 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VideoDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_video_upload_api_v1_admin_videos__video_id__upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadTicketResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_video_upload_api_v1_admin_videos__video_id__upload_complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_admin_plans_get: {
+        parameters: {
+            query?: {
+                custom?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanSummaryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_tree_api_v1_admin_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_admin_plans__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_videos_api_v1_admin_plans__plan_id__videos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanVideoResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_plan_extra_videos_api_v1_admin_plans__plan_id__extra_videos_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraVideosRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_level_api_v1_admin_levels__level_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                level_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLevelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_week_api_v1_admin_levels__level_id__weeks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                level_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CopyFromRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_week_api_v1_admin_weeks__week_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_day_api_v1_admin_weeks__week_id__days_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CopyFromRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_day_api_v1_admin_days__day_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_day_api_v1_admin_days__day_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDayRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_day_content_api_v1_admin_days__day_id__content_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayContentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanTreeResponse"];
                 };
             };
             /** @description Validation Error */
