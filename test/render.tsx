@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { Container } from "@/core/container";
 import { Providers } from "@/core/providers";
 
+import { FakeAccessRepository } from "./fakes/fake-access-repository";
 import { FakeCaptchaProvider } from "./fakes/fake-captcha-provider";
 import { FakeCatalogRepository } from "./fakes/fake-catalog-repository";
 import { FakeCheckoutRepository } from "./fakes/fake-checkout-repository";
@@ -13,6 +14,7 @@ import { FakePaymentWidget } from "./fakes/fake-payment-widget";
 /** Contenedor de fakes por defecto: cada fake nuevo de test/fakes/ se agrega aquí. */
 export function emptyContainer(): Container {
   return {
+    access: new FakeAccessRepository(),
     captcha: new FakeCaptchaProvider(),
     catalog: new FakeCatalogRepository(),
     checkout: new FakeCheckoutRepository(),

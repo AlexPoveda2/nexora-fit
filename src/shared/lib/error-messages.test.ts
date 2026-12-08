@@ -34,3 +34,9 @@ it("si no se puede abrir la sesión desde el resultado del pago, remite al códi
     "No pudimos abrir tu sesión desde aquí. Entra con tu código de acceso.",
   );
 });
+
+it("explica la forma del código cuando lo escrito no puede ser uno", () => {
+  expect(errorMessage(new AppError("INVALID_CODE_FORMAT", 422))).toBe(
+    "El código tiene la forma NXF-XXXX-XXXX. Revisa que esté completo y bien escrito.",
+  );
+});
