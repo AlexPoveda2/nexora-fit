@@ -713,6 +713,12 @@ Se usa en `/orders`, `/access/recover`, el login de admin y en `/access/redeem` 
 - **Marca de agua:** `watermark` (el correo) se dibuja encima del `<video>` con CSS, semitransparente, y cambia de posición cada 30 s.
 - `controlsList="nodownload"` y `onContextMenu` bloqueado. Es una barrera blanda, como dice la planeación (§7.7).
 
+> **Subida de videos del panel (TF-34, `features/admin/videos`):**
+> - `POST /admin/videos/{id}/upload` da la firma (4 h) y el navegador sube **directo a Bunny por TUS** con `TusVideoUploader` (tus-js-client, trozos de 50 MB; se carga con `import()` al subir, no en el JS de todas las páginas). Al terminar, `upload/complete` con el `upload_id`; el detalle se pide cada 15 s mientras el video se procesa.
+> - **Reanudar:** tus-js-client reintenta solo (0, 3 y 10 s, también sin red: un corte de wifi corto no hace fallar la subida) y sigue desde el último byte que Bunny confirmó. Si aun así se corta, «Reanudar» reutiliza la misma firma (si le quedan más de 10 min) y la misma subida. La huella de tus incluye el `upload_id`: nunca retoma la subida de otro video con el mismo archivo. Recargar la página pide otra firma y empieza de cero (la API descarta la subida pendiente); salir de la página dentro del panel detiene la subida. Si Bunny rechaza la subida (4xx: firma vencida o reemplazada), la UI ofrece «Empezar de nuevo».
+> - El progreso de tus cuenta lo que el navegador **envió**, no lo que Bunny recibió: la UI no muestra 100 % hasta que la subida termina, y si se corta no muestra el porcentaje.
+> - **En local no hay credenciales de Bunny:** `upload` responde 503 `VIDEO_PROVIDER_UNAVAILABLE` y la UI lo dice. Las pruebas usan el fake del puerto `VideoUploader` (`test/fakes/fake-video-uploader.ts`), que imita TUS: progreso, cortes (`failAt`) y reanudación desde el último byte. Para probar `TusVideoUploader` de verdad en el navegador sin Bunny: un servidor TUS local y, con Playwright, responder `upload` con una firma que apunte a él (y simular `upload/complete`, porque la API no sabe de esa subida).
+
 ### 9.5 SEO y confidencialidad
 - `metadata` y `generateMetadata` en cada página pública, con Open Graph para que el link de Instagram se vea bien.
 - **Hasta el lanzamiento, `robots.ts` devuelve `noindex` en todos los entornos.** En producción se activa la indexación con la variable `NEXT_PUBLIC_INDEXABLE=true` el día del lanzamiento.

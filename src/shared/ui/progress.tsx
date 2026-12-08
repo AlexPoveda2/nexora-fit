@@ -12,6 +12,8 @@ function Progress({
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
+      // Sin `value` en la raíz, Radix no pone aria-valuenow y el lector de pantalla no oye el avance.
+      value={value}
       className={cn(
         // 8px de alto (spec Progress); siempre se acompaña del texto ("5 de 24 días"), no solo la barra.
         "bg-muted relative flex h-2 w-full items-center overflow-x-hidden rounded-full",

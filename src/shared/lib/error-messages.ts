@@ -22,6 +22,12 @@ const MESSAGES: Record<string, string> = {
   INVALID_CATEGORY: "Revisa los datos de la categoría.",
   VIDEO_PROVIDER_UNAVAILABLE:
     "El servicio de video no está disponible. Intenta de nuevo en un momento.",
+  INVALID_VIDEO_FILE: "Elige un archivo de video (MP4, MOV…).",
+  UPLOAD_FAILED:
+    "La subida se cortó. Revisa tu conexión e inténtalo de nuevo: sigue desde donde quedó.",
+  UPLOAD_REJECTED:
+    "El servicio de video ya no acepta esta subida (pudo vencer). Hay que empezarla de nuevo.",
+  UPLOAD_CONFLICT: "Otra subida de este video empezó al mismo tiempo. Recarga la página.",
   INVALID_ORDER_STATE: "La orden ya cambió de estado. Recarga la página.",
   VALIDATION_ERROR: "Revisa los campos marcados.",
   NETWORK_ERROR: "Revisa tu conexión e intenta de nuevo.",

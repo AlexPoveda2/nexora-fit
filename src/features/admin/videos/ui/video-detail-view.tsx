@@ -43,10 +43,11 @@ import { VIDEOS_PATH } from "./paths";
 import { useDeleteVideo, useUpdateVideo, useVideo } from "./use-video-mutations";
 import { useSports } from "./use-videos";
 import { VideoForm } from "./video-form";
+import { VideoUploadPanel } from "./video-upload-panel";
 
 /**
- * /admin/videos/[id] (TF-33): estado, datos, planes donde se usa, editar y borrar. La subida del
- * archivo llega con TF-34.
+ * /admin/videos/[id] (TF-33): estado, datos, planes donde se usa, subir el archivo (TF-34), editar
+ * y borrar.
  */
 export function VideoDetailView({ id }: { id: string }) {
   const video = useVideo(id);
@@ -132,6 +133,10 @@ function VideoDetailContent({ video, sports }: { video: VideoDetail; sports: Spo
           </ul>
         )}
       </section>
+
+      <Separator />
+
+      <VideoUploadPanel video={video} />
 
       <Separator />
 
