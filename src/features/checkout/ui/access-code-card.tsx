@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, CircleAlert, Copy } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 import { Button } from "@/shared/ui/button";
 
@@ -21,14 +21,17 @@ type AccessCodeCardProps = {
  * navegador (guía front §9.1); por eso un fallo al copiar no se reporta, solo se avisa.
  */
 export function AccessCodeCard({ code, action }: AccessCodeCardProps) {
+  const labelId = useId();
+  // Cuenta las copias y no un booleano: copiar otra vez reinicia los 2 s de «Copiado».
+  const [copies, setCopies] = useState(0);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
 
   useEffect(() => {
-    if (!copied) return;
+    if (copies === 0) return;
     const timer = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
     return () => clearTimeout(timer);
-  }, [copied]);
+  }, [copies]);
 
   async function copy() {
     try {
@@ -36,6 +39,7 @@ export function AccessCodeCard({ code, action }: AccessCodeCardProps) {
       await navigator.clipboard.writeText(code);
       setCopyFailed(false);
       setCopied(true);
+      setCopies((count) => count + 1);
     } catch {
       setCopied(false);
       setCopyFailed(true);
@@ -44,11 +48,11 @@ export function AccessCodeCard({ code, action }: AccessCodeCardProps) {
 
   return (
     <section
-      aria-labelledby="access-code-label"
+      aria-labelledby={labelId}
       className="border-foreground flex w-full flex-col gap-4 rounded-lg border-2 p-5 text-left sm:p-6"
     >
       <div className="flex flex-col gap-1">
-        <p id="access-code-label" className="text-muted-foreground text-sm">
+        <p id={labelId} className="text-muted-foreground text-sm">
           Tu código de acceso
         </p>
         {/* 2xl en celular: con 3xl y el espaciado de 0,15em el código no cabe en 360 px. */}

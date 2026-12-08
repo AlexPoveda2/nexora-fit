@@ -72,16 +72,20 @@ it("con una llave que ya existía no muestra código: manda a entrar con el de s
   expect(screen.queryByText("Tu código de acceso")).not.toBeInTheDocument();
 });
 
-it("si la API no trae el código de una llave nueva, remite al correo", async () => {
-  renderResult({
-    ...sampleApprovedOrder,
-    result: { newKey: true, code: null, canStartSession: true },
-  });
+it.each([
+  ["sin el código (la API no pudo leerlo)", { newKey: true, code: null, canStartSession: true }],
+  ["sin datos de acceso", null],
+] as const)("aprobada %s: remite al correo de la compra y a entrar", async (_, result) => {
+  renderResult({ ...sampleApprovedOrder, result });
 
   expect(
-    await screen.findByText("Te enviamos tu código de acceso al correo de la compra."),
+    await screen.findByText(
+      "Ya tienes acceso a Plan Boxeo. Te enviamos tu código de acceso al correo de la compra.",
+    ),
   ).toBeInTheDocument();
   expect(screen.queryByText("Tu código de acceso")).not.toBeInTheDocument();
+  expect(screen.queryByText(/código de siempre/)).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Entrar con mi código" })).toBeInTheDocument();
 });
 
 it.each([
@@ -135,8 +139,18 @@ it("si la consulta falla deja reintentar", async () => {
   expect(
     await screen.findByText("Revisa tu conexión e intenta de nuevo.", {}, { timeout: 3000 }),
   ).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "No pudimos consultar tu pago" })).toBeInTheDocument();
   checkout.setCurrentOrders([sampleApprovedOrder]);
   await act(async () => screen.getByRole("button", { name: "Reintentar" }).click());
 
   expect(await screen.findByRole("heading", { name: "Pago aprobado" })).toBeInTheDocument();
+});
+
+it("anuncia el estado en una sola región viva, aparte del título", async () => {
+  renderResult(withStatus("declined"));
+
+  await screen.findByRole("heading", { name: "Tu pago fue rechazado" });
+  const liveRegions = document.querySelectorAll("[aria-live]");
+  expect(liveRegions).toHaveLength(1);
+  expect(liveRegions[0]).toHaveTextContent("Tu pago fue rechazado");
 });

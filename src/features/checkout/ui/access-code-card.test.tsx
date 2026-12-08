@@ -35,6 +35,29 @@ it("«Copiado» vuelve a «Copiar» a los 2 s", async () => {
   }
 });
 
+it("copiar otra vez reinicia los 2 s de «Copiado»", async () => {
+  jest.useFakeTimers();
+  try {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    // Copia que termina en el siguiente microtask, para controlar cuándo acaba la segunda.
+    jest.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    render(<AccessCodeCard code={CODE} />);
+
+    await user.click(screen.getByRole("button", { name: "Copiar" }));
+    await screen.findByRole("button", { name: "Copiado" });
+    act(() => jest.advanceTimersByTime(1_500));
+    await user.click(screen.getByRole("button", { name: "Copiado" }));
+    await act(() => jest.advanceTimersByTimeAsync(0)); // termina la segunda copia (asíncrona)
+    act(() => jest.advanceTimersByTime(1_000));
+
+    expect(screen.getByRole("button", { name: "Copiado" })).toBeInTheDocument();
+    act(() => jest.advanceTimersByTime(1_000));
+    expect(screen.getByRole("button", { name: "Copiar" })).toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it("si no se puede copiar, explica cómo hacerlo a mano", async () => {
   const user = userEvent.setup();
   jest.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("sin permiso"));
