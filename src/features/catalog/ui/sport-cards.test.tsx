@@ -40,3 +40,20 @@ it("sin planes no muestra la sección", () => {
 
   expect(container).toBeEmptyDOMElement();
 });
+
+it("sin foto la tarjeta es compacta: no deja un bloque de imagen vacío", () => {
+  render(<SportCards plans={[{ ...boxeo, imageUrl: null }]} />);
+
+  const card = screen.getByRole("article");
+  expect(card.querySelector("img")).toBeNull();
+  expect(card.querySelector(".aspect-4\\/5")).toBeNull();
+});
+
+it("con foto reserva la proporción 4:5 antes de cargarla", () => {
+  const imageUrl = "https://img.nexorafit.com/boxeo.jpg";
+  render(<SportCards plans={[{ ...boxeo, imageUrl }]} />);
+
+  const img = screen.getByRole("article").querySelector("img");
+  expect(img).toHaveAttribute("src", imageUrl);
+  expect(img?.parentElement).toHaveClass("aspect-4/5");
+});
