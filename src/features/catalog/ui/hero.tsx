@@ -6,13 +6,14 @@ import { Container } from "@/shared/ui/container";
 
 import heroImage from "./images/hero-provisional.jpg";
 
-// Hero de la landing (planeación §3.2, design system §11.2): pantalla completa menos la
-// barra fija (h-14 en celular, md:h-16), foto con capa oscura y el texto abajo, sobre la zona más oscura (§8.3).
+// Hero de la landing (planeación §3.2, COMPONENTES.md del design system): pantalla completa
+// menos la barra fija (h-14 en celular, md:h-16), foto con capa oscura y el texto abajo, sobre
+// la zona más oscura («Imágenes» de VISUAL.md).
 // La foto es provisional (Unsplash, licencia libre) hasta tener las de Sam (planeación front §8).
 // Video del hero (planeación §3.2): aún no hay un clip de Sam, así que queda la foto. Cuando
 // llegue (5–10 s, sin sonido) va como <video muted loop playsInline poster={foto}
-// preload="none">, sin autoplay con prefers-reduced-motion (guía §8.3, design system §11.2), y
-// la foto sigue siendo el poster y el LCP.
+// preload="none">, sin autoplay con prefers-reduced-motion (guía §8.3, «Movimiento» de
+// VISUAL.md), y la foto sigue siendo el poster y el LCP.
 export function Hero() {
   return (
     <section

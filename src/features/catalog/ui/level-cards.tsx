@@ -9,9 +9,9 @@ function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
-// Los dos niveles (planeación §4.3, design system §11.2): una tarjeta por nivel con la fila de
-// datos "4 semanas · 3 días · 50 min" y "Qué logras". Los números son los que guarda Sam en el
-// panel (UpdateLevel); el front solo los muestra.
+// Los dos niveles (planeación §4.3, COMPONENTES.md del design system): una tarjeta por nivel con la
+// fila de datos "4 semanas · 3 días · 50 min" y "Qué logras". Los números son los que guarda Sam en
+// el panel (UpdateLevel); el front solo los muestra.
 export function LevelCards({ levels }: { levels: LevelSummary[] }) {
   if (levels.length === 0) return null;
   return (

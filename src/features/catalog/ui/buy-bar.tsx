@@ -14,7 +14,8 @@ type BuyBarProps = {
   pack: ProductRef | null;
 };
 
-// Precio y compra (planeación §4.8, design system §5.4 y §11.2). Dos presentaciones de lo mismo:
+// Precio y compra (planeación §4.8, COMPONENTES.md y «Elementos fijos» de VISUAL.md del design
+// system). Dos presentaciones de lo mismo:
 // - Tarjeta: en lg+ va fija al lado del contenido (`sticky top-20`); por debajo de lg queda al
 //   final de la página, con el enlace al pack.
 // - Barra fija abajo, solo por debajo de lg: precio y "Comprar" siempre a mano. Lleva
@@ -42,10 +43,14 @@ export function BuyBar({ planName, product, pack }: BuyBarProps) {
         {pack && (
           <Link
             href="/pack-completo"
-            className="text-sm underline underline-offset-4 hover:no-underline"
+            className="inline-flex min-h-11 items-center self-start text-sm underline underline-offset-4 hover:no-underline"
           >
-            o llévate el pack completo por{" "}
-            <span className="whitespace-nowrap">{formatCop(pack.priceCop)}</span>
+            {/* Un solo hijo: en un flex, el espacio antes del precio se perdería. min-h-11 da
+                los 44 px de objetivo táctil («Accesibilidad» de UX.md del design system). */}
+            <span>
+              o llévate el pack completo por{" "}
+              <span className="whitespace-nowrap">{formatCop(pack.priceCop)}</span>
+            </span>
           </Link>
         )}
       </section>
@@ -55,7 +60,8 @@ export function BuyBar({ planName, product, pack }: BuyBarProps) {
           data-buy-bar
           className="bg-background/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
         >
-          {/* 64 px con el borde incluido (design system §5.4), igual al padding que reserva el body. */}
+          {/* 64 px con el borde incluido («Elementos fijos» de VISUAL.md), igual al padding que
+              reserva el body. */}
           <div className="mx-auto flex h-[calc(4rem-1px)] w-full max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
             <PriceTag priceCop={product.priceCop} size="sm" />
             <Button asChild variant="cta">

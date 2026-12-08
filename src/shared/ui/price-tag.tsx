@@ -12,10 +12,10 @@ type PriceTagProps = {
   className?: string;
 };
 
-// PriceTag (design system §11.1, §12.1): precio vigente en `price` y Bebas Neue; el tachado va
-// antes, en `muted-foreground`. El tachado no depende solo del estilo: un lector de pantalla
-// oye "Antes $ 640.000, ahora $ 240.000" (texto oculto en vez de aria-label, que los lectores
-// ignoran en elementos sin rol interactivo como <s>).
+// PriceTag (COMPONENTES.md y «Precios» de UX.md del design system): precio vigente en `price` y
+// Bebas Neue; el tachado va antes, en `muted-foreground`. El tachado no depende solo del estilo: un
+// lector de pantalla oye "Antes $ 640.000, ahora $ 240.000" (texto oculto en vez de aria-label, que
+// los lectores ignoran en elementos sin rol interactivo como <s>).
 export function PriceTag({
   priceCop,
   beforeCop,

@@ -1,6 +1,7 @@
 import type { LevelName } from "./catalog";
 
-// Nombres fijos de los niveles (design system §13): la UI nunca muestra el valor crudo de la API.
+// Nombres fijos de los niveles («Voz y textos» de UX.md del design system): la UI nunca muestra el
+// valor crudo de la API.
 const LEVEL_LABELS: Record<LevelName, string> = {
   basic: "Básico",
   intermediate: "Intermedio",

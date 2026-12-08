@@ -6,8 +6,8 @@ import { PriceTag } from "@/shared/ui/price-tag";
 
 import type { DirectAccessOffer } from "../domain/catalog";
 
-// Plan personalizado / Acceso directo (planeación §3.8, design system §11.2): sección oscura con
-// un solo botón rojo. El precio y los días vienen de /catalog.
+// Plan personalizado / Acceso directo (planeación §3.8, COMPONENTES.md del design system): sección
+// oscura con un solo botón rojo. El precio y los días vienen de /catalog.
 export function DirectAccessCta({ offer }: { offer: DirectAccessOffer }) {
   return (
     <section

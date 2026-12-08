@@ -104,9 +104,10 @@ const QUESTIONS: Question[] = [
   },
 ];
 
-// Preguntas frecuentes (planeación §3.9, design system §10.4 y §11.2): Accordion de Radix de una
-// sola columna, `max-w-3xl`. Radix da el teclado (Enter/Espacio, flechas, Inicio/Fin),
-// `aria-expanded` y `aria-controls`; se abre una a la vez y todas pueden quedar cerradas.
+// Preguntas frecuentes (planeación §3.9, spec Accordion y COMPONENTES.md del design system):
+// Accordion de Radix de una sola columna, `max-w-3xl`. Radix da el teclado (Enter/Espacio, flechas,
+// Inicio/Fin), `aria-expanded` y `aria-controls`; se abre una a la vez y todas pueden quedar
+// cerradas.
 export function Faq({ directAccessDays }: { directAccessDays: number | null }) {
   // Mismo orden de la planeación §3.9: la duración va sexta.
   const questions = [
