@@ -22,3 +22,9 @@ it("usa el mensaje por defecto si no es un AppError", () => {
   expect(errorMessage(new Error("boom"))).toBe("Algo salió mal. Intenta de nuevo.");
   expect(errorMessage("boom")).toBe("Algo salió mal. Intenta de nuevo.");
 });
+
+it("explica que no se pudo abrir el pago si el Widget no cargó", () => {
+  expect(errorMessage(new AppError("PAYMENT_WIDGET_UNAVAILABLE", 0))).toBe(
+    "No pudimos abrir el pago. Revisa tu conexión e intenta de nuevo.",
+  );
+});
