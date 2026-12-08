@@ -1,10 +1,11 @@
 "use client";
 
 import { ChevronDown, LoaderCircle, LogOut, MonitorSmartphone } from "lucide-react";
-import { useState, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import { toast } from "sonner";
 
 import { errorMessage } from "@/shared/lib/error-messages";
+import { isSessionEnded } from "@/shared/lib/session-routes";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,11 +40,16 @@ export const OTHER_SESSIONS_CLOSED = "Cerramos tu sesión en los otros dispositi
  * se abren en un portal fuera del layout, así que llevan `dark` para seguir el tema del área.
  */
 export function SessionMenu() {
+  const student = useStudent();
   const logout = useLogout();
-  const loggingOut = logout.isPending || logout.isSuccess;
-  const student = useStudent({ enabled: !loggingOut });
   const revokeOthers = useRevokeOtherSessions();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // Si la sesión ya terminó, el 401 global está llevando a /acceder: no se muestra un error.
+  const revokeError =
+    revokeOthers.isError && !isSessionEnded(revokeOthers.error)
+      ? errorMessage(revokeOthers.error)
+      : null;
 
   function handleLogout() {
     logout.mutate(undefined, { onError: (error) => toast.error(errorMessage(error)) });
@@ -70,8 +76,8 @@ export function SessionMenu() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="max-w-[60vw] px-3 md:max-w-xs">
-            {student.isLoading ? (
+          <Button ref={triggerRef} variant="ghost" className="max-w-[60vw] px-3 md:max-w-xs">
+            {student.isPending ? (
               <>
                 <Skeleton className="h-4 w-20" aria-hidden />
                 <span className="sr-only">Tu cuenta</span>
@@ -96,7 +102,11 @@ export function SessionMenu() {
             <MonitorSmartphone aria-hidden />
             Cerrar sesión en otros dispositivos
           </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11 px-3" disabled={loggingOut} onSelect={handleLogout}>
+          <DropdownMenuItem
+            className="min-h-11 px-3"
+            disabled={logout.isPending || logout.isSuccess}
+            onSelect={handleLogout}
+          >
             <LogOut aria-hidden />
             Cerrar sesión
           </DropdownMenuItem>
@@ -104,7 +114,15 @@ export function SessionMenu() {
       </DropdownMenu>
 
       <AlertDialog open={confirmOpen} onOpenChange={handleConfirmOpenChange}>
-        <AlertDialogContent className="dark">
+        <AlertDialogContent
+          className="dark"
+          // Se abrió desde un ítem del menú, que ya no existe al cerrar: el foco vuelve al botón
+          // del menú y no se pierde en el <body>.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            triggerRef.current?.focus();
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>¿Cerrar sesión en tus otros dispositivos?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -112,9 +130,7 @@ export function SessionMenu() {
               seguirás con la sesión abierta.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <FieldError id="revoke-others-error">
-            {revokeOthers.isError ? errorMessage(revokeOthers.error) : null}
-          </FieldError>
+          <FieldError id="revoke-others-error">{revokeError}</FieldError>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={revokeOthers.isPending}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
