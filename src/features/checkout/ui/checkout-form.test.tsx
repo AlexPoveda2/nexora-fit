@@ -151,6 +151,23 @@ it("el error de los términos se va en cuanto se marca la casilla", async () => 
   );
 });
 
+it("tras un intento, el error del WhatsApp se va al corregirlo y no al tocar «Pagar» (#127)", async () => {
+  const user = userEvent.setup();
+  renderForm();
+  const whatsappError = "Escribe un celular de Colombia (por ejemplo 300 123 4567) o déjalo vacío.";
+
+  await user.type(screen.getByLabelText("WhatsApp (opcional)"), "123");
+  await user.click(screen.getByRole("button", { name: /Pagar/ }));
+  expect(await screen.findByText(whatsappError)).toBeInTheDocument();
+  const whatsapp = screen.getByLabelText("WhatsApp (opcional)");
+  await user.clear(whatsapp);
+  await user.type(whatsapp, "300 123 4567");
+
+  // Sigue con el foco en el campo: el error ya se fue antes de salir de él.
+  expect(whatsapp).toHaveFocus();
+  await waitFor(() => expect(screen.queryByText(whatsappError)).not.toBeInTheDocument());
+});
+
 it("un doble toque en «Pagar» crea una sola orden", async () => {
   const user = userEvent.setup();
   const checkout = new FakeCheckoutRepository();

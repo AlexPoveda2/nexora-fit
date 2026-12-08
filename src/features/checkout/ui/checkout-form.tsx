@@ -68,7 +68,7 @@ function LegalLink({ href, children }: { href: string; children: ReactNode }) {
 /**
  * Formulario de checkout (spec CheckoutForm de COMPONENTES.md, «Formularios» de UX.md): una
  * columna con nombre, correo, WhatsApp (opcional), términos, captcha y el botón de pago a todo el
- * ancho. Se valida al enviar y, después, al salir de cada campo.
+ * ancho. Se valida al enviar y, después del primer intento, al escribir en cada campo.
  */
 export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; totalCop: number }) {
   const { captcha } = useContainer();
@@ -83,7 +83,11 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
   const form = useForm<CheckoutValues>({
     resolver: zodResolver(schema),
     mode: "onSubmit",
-    reValidateMode: "onBlur",
+    // Tras el primer intento se revalida al escribir y no al salir del campo (UX.md dice «al
+    // salir»): al tocar «Pagar», el último campo pierde el foco; si su error se fuera en ese
+    // instante, el botón subiría bajo el dedo y el toque se perdería (issue #127). Igual que en
+    // RedeemForm y RecoverForm.
+    reValidateMode: "onChange",
     defaultValues: { name: "", email: "", whatsapp: "", terms: false },
   });
   const { errors } = form.formState;
@@ -179,12 +183,8 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
                 ref={field.ref}
                 name={field.name}
                 checked={field.value}
-                onCheckedChange={(checked) => {
-                  field.onChange(checked === true);
-                  // Una casilla no tiene "salir del campo" claro: tras el primer intento se
-                  // revalida al marcarla, para que el error se vaya en cuanto se acepta.
-                  if (form.formState.isSubmitted) void form.trigger("terms");
-                }}
+                // Tras el primer intento, `reValidateMode: "onChange"` revalida al marcarla.
+                onCheckedChange={(checked) => field.onChange(checked === true)}
                 onBlur={field.onBlur}
                 className="mt-0.5"
                 aria-invalid={errors.terms ? true : undefined}
