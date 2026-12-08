@@ -49,6 +49,8 @@ export function useCheckoutOrder() {
     order: query.data,
     error: query.error,
     isPending: query.isPending,
+    /** Hay una consulta en curso (también al tocar «Reintentar» tras un error). */
+    isFetching: query.isFetching,
     refetch: query.refetch,
     timedOut: timedOut && query.data?.status === "pending",
   };
