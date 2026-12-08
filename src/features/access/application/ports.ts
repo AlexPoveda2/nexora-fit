@@ -22,4 +22,9 @@ export interface AccessRepository {
    * intento) o con `RATE_LIMITED` (10 pedidos por hora desde la misma IP).
    */
   recover(email: string, captchaToken: string): Promise<void>;
+  /**
+   * Abre la sesión con el token del enlace del correo (`POST /access/magic-link`). El token dura
+   * 30 min y sirve una sola vez: vencido, usado o inexistente falla con `INVALID_TOKEN` (401).
+   */
+  redeemMagicLink(token: string): Promise<RedeemResult>;
 }

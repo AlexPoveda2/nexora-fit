@@ -60,4 +60,16 @@ describe("HttpAccessRepository", () => {
       turnstile_token: "token-turnstile",
     });
   });
+
+  it("entra con el token del enlace del correo y mapea la respuesta", async () => {
+    // Misma respuesta que /access/redeem (RedeemCodeResponse) más la cookie de sesión.
+    const { http, repo } = fakeHttp(jest.fn().mockResolvedValue({ data: redeemResponse }));
+
+    const result = await repo.redeemMagicLink("a8YG2XPZwy_o8j05zdTgdMU1iGmGA5frc");
+
+    expect(http.post).toHaveBeenCalledWith("/api/v1/access/magic-link", {
+      token: "a8YG2XPZwy_o8j05zdTgdMU1iGmGA5frc",
+    });
+    expect(result).toEqual({ studentName: "Laura Prueba", replacedOldestDevice: true });
+  });
 });
