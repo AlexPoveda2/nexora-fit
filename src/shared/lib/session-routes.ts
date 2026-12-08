@@ -1,0 +1,56 @@
+import { AppError } from "@/shared/domain/errors";
+
+import { STUDENT_HOME_PATH } from "./student-session";
+
+// Qué páginas exigen una sesión y a qué login se va sin ella (guía front §5.3, planeación front
+// §6). Lo usan middleware.ts (sin la cookie) y el manejo global de 401 de core/providers.tsx
+// (con la cookie, pero la API ya no la acepta).
+
+/** Login del alumno: entrar con el código o con el enlace del correo. */
+export const STUDENT_LOGIN_PATH = "/acceder";
+
+type SessionGuard = {
+  /** Prefijo de las rutas protegidas: la ruta exacta y todo lo que cuelga de ella. */
+  prefix: string;
+  /** Cookie `httpOnly` de la sesión. El middleware solo mira si existe, no si es válida. */
+  cookie: string;
+  login: string;
+};
+
+export const SESSION_GUARDS: readonly SessionGuard[] = [
+  { prefix: STUDENT_HOME_PATH, cookie: "nxf_session", login: STUDENT_LOGIN_PATH },
+];
+
+function guardFor(pathname: string): SessionGuard | undefined {
+  return SESSION_GUARDS.find(
+    ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+/**
+ * A dónde manda el middleware una página protegida cuando falta su cookie; `null` si la página
+ * no es protegida o la cookie existe. No es seguridad: la cookie puede existir y estar revocada,
+ * y eso lo resuelve el 401 de la API.
+ */
+export function loginRedirectFor(
+  pathname: string,
+  hasCookie: (name: string) => boolean,
+): string | null {
+  const guard = guardFor(pathname);
+  if (!guard || hasCookie(guard.cookie)) return null;
+  return guard.login;
+}
+
+/** El login al que manda un 401 según la página donde ocurrió. */
+export function loginPathFor(pathname: string): string {
+  return guardFor(pathname)?.login ?? STUDENT_LOGIN_PATH;
+}
+
+/**
+ * La API ya no acepta la sesión: no vino la cookie, se cerró (en este u otro dispositivo) o venció
+ * el acceso al plan. Es el 401 `UNAUTHENTICATED`; los demás 401 (`INVALID_CODE`,
+ * `INVALID_TOKEN`) responden a un intento de entrar y los muestra el formulario.
+ */
+export function isSessionEnded(error: unknown): boolean {
+  return error instanceof AppError && error.status === 401 && error.code === "UNAUTHENTICATED";
+}
