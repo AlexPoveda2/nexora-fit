@@ -42,11 +42,12 @@ export function SportCards({ plans }: { plans: PlanSummary[] }) {
 function SportCard({ plan }: { plan: PlanSummary }) {
   return (
     <article className="group bg-card text-card-foreground has-[a:focus-visible]:outline-ring relative flex h-full flex-col overflow-hidden rounded-lg border has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2">
-      <div className="bg-muted relative aspect-4/5">
-        {plan.imageUrl && (
-          // `unoptimized`: el dominio del bucket de fotos aún no está en images.remotePatterns
-          // (las fotos de Sam no existen todavía, planeación front §8). Mientras la API no envíe
-          // foto queda el bloque `bg-muted` con la misma proporción, sin saltos de layout.
+      {plan.imageUrl && (
+        // Sin foto (Sam aún no la sube, planeación front §8) la tarjeta queda compacta: un bloque
+        // gris de 4:5 vacío ocupaba media pantalla en el celular. El alto de la foto lo fija
+        // `aspect-4/5` antes de cargarla, así que no hay saltos de layout en ningún caso.
+        <div className="bg-muted relative aspect-4/5">
+          {/* `unoptimized`: el dominio del bucket de fotos aún no está en images.remotePatterns. */}
           <Image
             src={plan.imageUrl}
             alt=""
@@ -55,8 +56,8 @@ function SportCard({ plan }: { plan: PlanSummary }) {
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
             className="object-cover"
           />
-        )}
-      </div>
+        </div>
+      )}
       <div className="flex flex-1 flex-col gap-3 p-4 md:p-6">
         <h3 className="font-display text-display-3 tracking-[0.01em]">
           <Link
