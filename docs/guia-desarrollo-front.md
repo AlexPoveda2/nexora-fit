@@ -531,6 +531,8 @@ src/app/
 
 `middleware.ts` solo mejora la experiencia: si no existe la cookie `nxf_session`, redirige `/mis-planes/**` a `/acceder`, y si no existe `nxf_admin`, redirige `/admin/**` al login. **No es seguridad:** la cookie puede existir y estar revocada. Quien decide es la API (401 → el hook redirige a `/acceder`).
 
+> **Ajuste aplicado en #113 (IP real del visitante):** `src/middleware.ts` también corre en `/api/v1/:path*`. El proxy de Next no agrega la IP del navegador, así que el back veía la IP de salida del front para todos los visitantes y los límites por IP se compartían. El middleware toma la IP de `X-Forwarded-For` contando desde la derecha `TRUSTED_PROXY_HOPS` valores (1 por defecto: el que agrega el balanceador de Render; es la misma regla del back y hay que confirmarla en dev) y la manda en `X-Nexora-Client-IP` junto con `X-Nexora-Proxy-Secret` = `FRONT_PROXY_SECRET`. Ese secreto es el mismo valor que en el back del ambiente, solo de servidor y obligatorio en Render (`env.ts`). Los dos encabezados se sobrescriben siempre: los que mande el navegador se descartan. La lógica está en `shared/infrastructure/http/client-ip.ts`, con pruebas. Cuando lleguen las redirecciones por cookie de arriba, van en el mismo `middleware.ts` (Next admite uno solo), con su propio `matcher`.
+
 ### 5.4 Proxy hacia la API (SIEMPRE)
 
 El navegador **nunca** llama a la API en otro dominio: llama a `/api/v1/*` en el mismo dominio del front, y Next.js lo reenvía.
