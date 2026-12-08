@@ -10,9 +10,14 @@ describe("clientIpFrom", () => {
     expect(clientIpFrom(" 1.1.1.1 ,203.0.113.30 , ")).toBe("203.0.113.30");
   });
 
-  it("devuelve null sin X-Forwarded-For", () => {
+  it("con más proxies de confianza, cuenta desde la derecha", () => {
+    expect(clientIpFrom("7.7.7.7, 203.0.113.30, 10.0.0.1", 2)).toBe("203.0.113.30");
+  });
+
+  it("devuelve null sin X-Forwarded-For o con menos valores que proxies de confianza", () => {
     expect(clientIpFrom(null)).toBeNull();
     expect(clientIpFrom("")).toBeNull();
+    expect(clientIpFrom("203.0.113.30", 2)).toBeNull();
   });
 });
 

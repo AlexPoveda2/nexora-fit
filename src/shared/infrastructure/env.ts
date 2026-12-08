@@ -23,6 +23,9 @@ const envSchema = z
       .string()
       .min(32, "FRONT_PROXY_SECRET debe tener al menos 32 caracteres.")
       .optional(),
+    // Cuántos proxies propios hay delante del front y agregan su valor a X-Forwarded-For (en Render,
+    // su balanceador: 1). El middleware toma la IP en esa posición contando desde la derecha.
+    TRUSTED_PROXY_HOPS: z.coerce.number().int().min(1).default(1),
     // Render define RENDER=true en el build y al correr el servicio.
     RENDER: z.string().optional(),
   })
@@ -37,5 +40,6 @@ export const env = envSchema.parse({
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   // "" cuenta como no definida: así una línea vacía en .env no rompe el arranque local.
   FRONT_PROXY_SECRET: process.env.FRONT_PROXY_SECRET || undefined,
+  TRUSTED_PROXY_HOPS: process.env.TRUSTED_PROXY_HOPS || undefined,
   RENDER: process.env.RENDER,
 });

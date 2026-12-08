@@ -7,29 +7,40 @@ export const CLIENT_IP_HEADER = "x-nexora-client-ip";
 export const PROXY_SECRET_HEADER = "x-nexora-proxy-secret";
 
 /**
- * IP del visitante: el **último** valor de `X-Forwarded-For`, que lo agrega el balanceador de
- * Render delante del front. Lo que esté a la izquierda lo puede escribir el navegador y no se
- * mira. `null` si no hay (en local, sin balanceador).
+ * IP del visitante en `X-Forwarded-For`, contada **desde la derecha**: los últimos `trustedHops`
+ * valores los agregaron proxies propios delante del front (en Render, su balanceador), así que el
+ * valor en esa posición es la IP que se conectó al primero de ellos. Lo que esté más a la
+ * izquierda lo puede escribir el navegador y no se mira. Es la misma regla que
+ * `TRUSTED_PROXY_HOPS` del back.
+ *
+ * `null` si hay menos valores que proxies de confianza: la petición no pasó por todos y no se sabe
+ * cuál escribió el cliente. En local no hay balanceador, pero Next completa `X-Forwarded-For` con
+ * la IP de la conexión, así que llega la del propio equipo.
  */
-export function clientIpFrom(forwardedFor: string | null): string | null {
+export function clientIpFrom(forwardedFor: string | null, trustedHops = 1): string | null {
   const hops = (forwardedFor ?? "")
     .split(",")
     .map((hop) => hop.trim())
     .filter(Boolean);
-  return hops.at(-1) ?? null;
+  if (trustedHops < 1 || hops.length < trustedHops) return null;
+  return hops[hops.length - trustedHops] ?? null;
 }
 
 /**
  * Encabezados que el proxy manda al back. Los dos encabezados propios se **sobrescriben** siempre:
- * lo que mande el navegador se descarta. Sin secreto configurado no se envía ninguno, y el back
- * usa la IP de la conexión (lo mismo que hoy).
+ * lo que mande el navegador se descarta. Sin secreto configurado, o sin IP, no se envía ninguno y
+ * el back usa la IP de la conexión (la del front).
  */
-export function withClientIp(requestHeaders: Headers, secret: string | undefined): Headers {
+export function withClientIp(
+  requestHeaders: Headers,
+  secret: string | undefined,
+  trustedHops = 1,
+): Headers {
   const headers = new Headers(requestHeaders);
   headers.delete(CLIENT_IP_HEADER);
   headers.delete(PROXY_SECRET_HEADER);
 
-  const ip = clientIpFrom(requestHeaders.get("x-forwarded-for"));
+  const ip = clientIpFrom(requestHeaders.get("x-forwarded-for"), trustedHops);
   if (secret && ip) {
     headers.set(CLIENT_IP_HEADER, ip);
     headers.set(PROXY_SECRET_HEADER, secret);
