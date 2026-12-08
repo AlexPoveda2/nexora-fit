@@ -12,7 +12,7 @@ import { SessionMenu } from "./session-menu";
  */
 export function StudentHeader() {
   return (
-    <header className="dark bg-background text-foreground border-border sticky top-0 z-40 border-b">
+    <header className="dark bg-background text-foreground border-border bleed-safe px-safe sticky top-0 z-40 border-b">
       <Container className="flex h-14 items-center justify-between gap-2 md:h-16">
         <Link
           href={STUDENT_HOME_PATH}

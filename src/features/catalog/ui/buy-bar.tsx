@@ -58,7 +58,7 @@ export function BuyBar({ planName, product, pack }: BuyBarProps) {
       {product && (
         <div
           data-buy-bar
-          className="bg-background/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+          className="bg-background/95 px-safe fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
         >
           {/* 64 px con el borde incluido («Elementos fijos» de VISUAL.md), igual al padding que
               reserva el body. */}

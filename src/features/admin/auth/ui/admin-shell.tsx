@@ -189,7 +189,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <header className="dark bg-background text-foreground border-border sticky top-0 z-40 flex h-14 items-center border-b px-4 md:h-16 lg:hidden">
+      <header className="dark bg-background text-foreground border-border bleed-safe sticky top-0 z-40 flex h-14 items-center border-b pr-[calc(1rem+env(safe-area-inset-right))] pl-[calc(1rem+env(safe-area-inset-left))] md:h-16 lg:hidden">
         <p className="font-display text-2xl tracking-wide uppercase">{sectionTitle(pathname)}</p>
       </header>
 
@@ -199,7 +199,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Secciones del panel"
-        className="dark bg-background border-border fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="dark bg-background border-border px-safe fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="grid h-16 grid-cols-5">
           {PRIMARY_NAV.map((item) => (
