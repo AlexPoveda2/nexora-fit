@@ -191,6 +191,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overview */
+        get: operations["get_overview_api_v1_me_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/plans/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan */
+        get: operations["get_plan_api_v1_me_plans__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/plans/{slug}/levels/{level}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan Level */
+        get: operations["get_plan_level_api_v1_me_plans__slug__levels__level__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/plans/{slug}/techniques": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan Techniques */
+        get: operations["get_plan_techniques_api_v1_me_plans__slug__techniques_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/progress/{day_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark Day Completed */
+        put: operations["mark_day_completed_api_v1_me_progress__day_id__put"];
+        post?: never;
+        /** Unmark Day Completed */
+        delete: operations["unmark_day_completed_api_v1_me_progress__day_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/logout": {
         parameters: {
             query?: never;
@@ -672,6 +758,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Products */
+        get: operations["list_products_api_v1_admin_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Product */
+        patch: operations["update_product_api_v1_admin_products__product_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -705,6 +825,35 @@ export interface components {
             email: string;
             /** Name */
             name: string;
+        };
+        /** AdminProductResponse */
+        AdminProductResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "plan" | "pack" | "direct_access" | "custom";
+            /**
+             * Price Cop
+             * @example 160000
+             */
+            price_cop: number;
+            /**
+             * Access Days
+             * @example 365
+             */
+            access_days: number;
+            /** Active */
+            active: boolean;
         };
         /** BlockContentRequest */
         BlockContentRequest: {
@@ -906,6 +1055,15 @@ export interface components {
             /** Blocks */
             blocks: components["schemas"]["BlockResponse"][];
         };
+        /** DirectAccessStatusSchema */
+        DirectAccessStatusSchema: {
+            /** Active */
+            active: boolean;
+            /** Days Left */
+            days_left: number;
+            /** Questionnaire Completed */
+            questionnaire_completed: boolean;
+        };
         /** ExerciseContentRequest */
         ExerciseContentRequest: {
             /** Name */
@@ -971,6 +1129,11 @@ export interface components {
              */
             database: "ok" | "error";
         };
+        /**
+         * LevelName
+         * @enum {string}
+         */
+        LevelName: "basic" | "intermediate" | "custom";
         /** LevelResponse */
         LevelResponse: {
             /**
@@ -993,10 +1156,63 @@ export interface components {
             /** Weeks */
             weeks: components["schemas"]["WeekResponse"][];
         };
+        /** LevelVideoSchema */
+        LevelVideoSchema: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Poster Url */
+            poster_url: string | null;
+        };
         /** NextVideoIdResponse */
         NextVideoIdResponse: {
             /** Id */
             id: string;
+        };
+        /** OverviewCustomPlanSchema */
+        OverviewCustomPlanSchema: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /**
+         * OverviewPlanSchema
+         * @description `owned: true` trae `expires_at`, `renewal` (o null) y `progress`;
+         *     `owned: false` trae `unlock` (null si el plan no se vende suelto).
+         */
+        OverviewPlanSchema: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Owned */
+            owned: boolean;
+            /** Expires At */
+            expires_at?: string | null;
+            renewal?: components["schemas"]["PlanRenewalSchema"] | null;
+            progress?: components["schemas"]["PlanProgressSchema"] | null;
+            unlock?: components["schemas"]["PlanUnlockSchema"] | null;
+        };
+        /** OverviewStudent */
+        OverviewStudent: {
+            /** Name */
+            name: string;
+            /** Public Id */
+            public_id: string;
+        };
+        /** PackUpgradeSchema */
+        PackUpgradeSchema: {
+            /** Product Slug */
+            product_slug: string;
+            /** Total Cop */
+            total_cop: number;
         };
         /** PlanLevelSchema */
         PlanLevelSchema: {
@@ -1010,6 +1226,18 @@ export interface components {
             minutes_per_session: number;
             /** Outcome */
             outcome: string;
+        };
+        /** PlanProgressSchema */
+        PlanProgressSchema: {
+            /** Completed Days */
+            completed_days: number;
+            /** Total Days */
+            total_days: number;
+        };
+        /** PlanRenewalSchema */
+        PlanRenewalSchema: {
+            /** Product Slug */
+            product_slug: string;
         };
         /** PlanSummaryResponse */
         PlanSummaryResponse: {
@@ -1072,6 +1300,13 @@ export interface components {
             levels: components["schemas"]["LevelResponse"][];
             /** Videos */
             videos: components["schemas"]["PlanVideoRefResponse"][];
+        };
+        /** PlanUnlockSchema */
+        PlanUnlockSchema: {
+            /** Product Slug */
+            product_slug: string;
+            /** Price Cop */
+            price_cop: number;
         };
         /** PlanVideoRefResponse */
         PlanVideoRefResponse: {
@@ -1287,6 +1522,88 @@ export interface components {
             /** Categories */
             categories: components["schemas"]["CategoryResponse"][];
         };
+        /** StudentBlockSchema */
+        StudentBlockSchema: {
+            type: components["schemas"]["BlockType"];
+            /** Title */
+            title: string | null;
+            /** Exercises */
+            exercises: components["schemas"]["StudentExerciseSchema"][];
+        };
+        /** StudentDaySchema */
+        StudentDaySchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Title */
+            title: string;
+            /** Duration Min */
+            duration_min: number;
+            /** Completed At */
+            completed_at: string | null;
+            /** Blocks */
+            blocks: components["schemas"]["StudentBlockSchema"][];
+        };
+        /** StudentExerciseSchema */
+        StudentExerciseSchema: {
+            /** Name */
+            name: string;
+            /** Sets */
+            sets: string | null;
+            /** Reps Or Time */
+            reps_or_time: string | null;
+            /** Rest */
+            rest: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Videos */
+            videos: components["schemas"]["LevelVideoSchema"][];
+        };
+        /** StudentOverviewResponse */
+        StudentOverviewResponse: {
+            student: components["schemas"]["OverviewStudent"];
+            /** Custom Plans */
+            custom_plans: components["schemas"]["OverviewCustomPlanSchema"][];
+            /** Plans */
+            plans: components["schemas"]["OverviewPlanSchema"][];
+            pack_upgrade: components["schemas"]["PackUpgradeSchema"] | null;
+            direct_access: components["schemas"]["DirectAccessStatusSchema"] | null;
+        };
+        /** StudentPlanLevelResponse */
+        StudentPlanLevelResponse: {
+            plan: components["schemas"]["StudentPlanRef"];
+            level: components["schemas"]["LevelName"];
+            /** Weeks */
+            weeks: components["schemas"]["StudentWeekSchema"][];
+        };
+        /** StudentPlanRef */
+        StudentPlanRef: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * StudentPlanResponse
+         * @description `GET /me/plans/{slug}`: encabezado y resumen de niveles. Un plan
+         *     personalizado (`custom: true`) tiene un solo nivel, `custom`.
+         */
+        StudentPlanResponse: {
+            plan: components["schemas"]["StudentPlanRef"];
+            /** Custom */
+            custom: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Levels */
+            levels: components["schemas"]["PlanLevelSchema"][];
+        };
         /** StudentResponse */
         StudentResponse: {
             /** Name */
@@ -1295,6 +1612,13 @@ export interface components {
             email: string;
             /** Public Id */
             public_id: string;
+        };
+        /** StudentWeekSchema */
+        StudentWeekSchema: {
+            /** Number */
+            number: number;
+            /** Days */
+            days: components["schemas"]["StudentDaySchema"][];
         };
         /** SyllabusCategoryRefSchema */
         SyllabusCategoryRefSchema: {
@@ -1315,6 +1639,23 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+        };
+        /** TechniqueCategorySchema */
+        TechniqueCategorySchema: {
+            category: components["schemas"]["SyllabusCategoryRefSchema"];
+            /** Videos */
+            videos: components["schemas"]["TechniqueVideoSchema"][];
+        };
+        /** TechniqueVideoSchema */
+        TechniqueVideoSchema: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Poster Url */
+            poster_url: string | null;
+            /** Duration S */
+            duration_s: number | null;
         };
         /** UpdateCategoryRequest */
         UpdateCategoryRequest: {
@@ -1373,6 +1714,27 @@ export interface components {
             sample_video_id?: string | null;
             /** Sample Day Id */
             sample_day_id?: string | null;
+        };
+        /**
+         * UpdateProductRequest
+         * @description Solo cambia lo que viene. Los rangos los valida el dominio
+         *     (`INVALID_PRODUCT` con `details.field`). Tipos estrictos y sin campos de
+         *     más: `true` no es un precio, `"0"` no desactiva y un campo mal escrito
+         *     no responde 200 sin cambiar nada.
+         */
+        UpdateProductRequest: {
+            /**
+             * Price Cop
+             * @example 180000
+             */
+            price_cop?: number | null;
+            /**
+             * Access Days
+             * @example 365
+             */
+            access_days?: number | null;
+            /** Active */
+            active?: boolean | null;
         };
         /**
          * UpdateVideoRequest
@@ -1862,6 +2224,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudentResponse"];
+                };
+            };
+        };
+    };
+    get_overview_api_v1_me_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentOverviewResponse"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_me_plans__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_level_api_v1_me_plans__slug__levels__level__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                level: components["schemas"]["LevelName"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentPlanLevelResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_techniques_api_v1_me_plans__slug__techniques_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechniqueCategorySchema"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_day_completed_api_v1_me_progress__day_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_day_completed_api_v1_me_progress__day_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2866,6 +3400,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_products_api_v1_admin_products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductResponse"][];
+                };
+            };
+        };
+    };
+    update_product_api_v1_admin_products__product_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductResponse"];
                 };
             };
             /** @description Validation Error */
