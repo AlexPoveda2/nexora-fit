@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
@@ -28,13 +28,19 @@ export const metadata: Metadata = {
   openGraph: { title: "Nexora Fit", description, type: "website", locale: "es_CO" },
 };
 
+// viewport-fit=cover (#134): sin esto iOS Safari reporta env(safe-area-inset-*) como 0 y las
+// barras fijas de abajo (BuyBar, navegación del panel) quedan pegadas al indicador de inicio.
+// Con cover la página llega a los bordes de la pantalla, así que el <body> se aparta de la muesca
+// en horizontal (px-safe) y cada elemento fijo hace lo mismo por su cuenta.
+export const viewport: Viewport = { viewportFit: "cover" };
+
 // El <body> reserva el alto de la BuyBar fija de /planes/[deporte] («Elementos fijos» de
 // VISUAL.md del design system) solo cuando está en la página y por debajo de lg, para que no
 // tape el final del footer.
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es-CO" className={`${bebasNeue.variable} ${inter.variable}`}>
-      <body className="max-lg:has-[[data-buy-bar]]:pb-[calc(4rem+env(safe-area-inset-bottom))]">
+      <body className="px-safe max-lg:has-[[data-buy-bar]]:pb-[calc(4rem+env(safe-area-inset-bottom))]">
         <Providers>{children}</Providers>
         <Toaster />
       </body>

@@ -36,7 +36,7 @@ export function Header() {
 
   return (
     <header
-      className={`dark bg-background text-foreground fixed inset-x-0 top-0 z-40 transition-shadow ${
+      className={`dark bg-background text-foreground px-safe fixed inset-x-0 top-0 z-40 transition-shadow ${
         scrolled ? "shadow-sm" : ""
       }`}
     >

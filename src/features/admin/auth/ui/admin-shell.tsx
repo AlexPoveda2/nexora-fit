@@ -199,7 +199,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Secciones del panel"
-        className="dark bg-background border-border fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="dark bg-background border-border px-safe fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="grid h-16 grid-cols-5">
           {PRIMARY_NAV.map((item) => (
