@@ -5,7 +5,8 @@ import { Button } from "@/shared/ui/button";
 
 // CircleAlert en danger, el mensaje ya traducido por shared/lib/error-messages.ts y un botón
 // "Reintentar" (spec ErrorState, UX.md). Las consultas lo usan; las mutaciones muestran
-// su error junto al formulario, no aquí (guía front §15.1).
+// su error junto al formulario, no aquí (guía front §15.1). Excepción: una mutación que es toda
+// la página y no tiene formulario (el enlace del correo, MagicLinkHandler).
 type ErrorStateProps = {
   message: string;
   onRetry?: () => void;

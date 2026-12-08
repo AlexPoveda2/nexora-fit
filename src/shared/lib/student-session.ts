@@ -1,6 +1,6 @@
-// Lo que comparten todas las formas de abrir la sesión del alumno (código, «Entrar a mi plan» y,
-// después, el enlace mágico): a dónde se va y qué datos de la caché se descartan, porque pueden
-// ser de otra sesión en este navegador.
+// Lo que comparten todas las formas de abrir la sesión del alumno (código, enlace del correo y
+// «Entrar a mi plan»): a dónde se va y qué datos de la caché se descartan, porque pueden ser de
+// otra sesión en este navegador.
 
 /** Inicio del área del alumno (planeación front §2.2). */
 export const STUDENT_HOME_PATH = "/mis-planes";

@@ -78,3 +78,60 @@ it("otro error (p. ej. sin conexión) se puede reintentar con el mismo token", a
   await expectReplaced();
   expect(access.magicLinks).toEqual([TOKEN, TOKEN]);
 });
+
+it("un enlace que la API rechaza por otra razón (p. ej. cortado, 422) también ofrece pedir otro", async () => {
+  const access = new FakeAccessRepository({
+    magicLinkErrors: [new AppError("VALIDATION_ERROR", 422)],
+  });
+  renderWithContainer(<MagicLinkHandler token={TOKEN} />, { access });
+
+  expect(await screen.findByRole("heading", { name: "Pide un enlace nuevo" })).toBeInTheDocument();
+  expect(screen.getByText("No pudimos usar este enlace. Pide uno nuevo.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Correo")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+});
+
+it("con demasiados intentos se puede reintentar y también ir a entrar con el código", async () => {
+  const access = new FakeAccessRepository({ magicLinkErrors: [new AppError("RATE_LIMITED", 429)] });
+  renderWithContainer(<MagicLinkHandler token={TOKEN} />, { access });
+
+  expect(await screen.findByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ya tengo mi código" })).toHaveAttribute(
+    "href",
+    "/acceder",
+  );
+});
+
+it("un doble toque en «Reintentar» gasta el token una sola vez", async () => {
+  const user = userEvent.setup();
+  const access = new FakeAccessRepository({ magicLinkErrors: [new AppError("NETWORK_ERROR", 0)] });
+  renderWithContainer(<MagicLinkHandler token={TOKEN} />, { access });
+
+  await user.dblClick(await screen.findByRole("button", { name: "Reintentar" }));
+
+  await expectReplaced();
+  expect(access.magicLinks).toEqual([TOKEN, TOKEN]);
+});
+
+it("si el reintento encuentra el token gastado, avisa que el primer intento pudo entrar", async () => {
+  const user = userEvent.setup();
+  const access = new FakeAccessRepository({
+    magicLinkErrors: [new AppError("NETWORK_ERROR", 0), new AppError("INVALID_TOKEN", 401)],
+  });
+  renderWithContainer(<MagicLinkHandler token={TOKEN} />, { access });
+
+  await user.click(await screen.findByRole("button", { name: "Reintentar" }));
+
+  expect(await screen.findByRole("heading", { name: "Pide un enlace nuevo" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Mis planes" })).toHaveAttribute("href", "/mis-planes");
+});
+
+it("sin reintento, el enlace vencido no menciona una sesión abierta", async () => {
+  const access = new FakeAccessRepository({
+    magicLinkErrors: [new AppError("INVALID_TOKEN", 401)],
+  });
+  renderWithContainer(<MagicLinkHandler token={TOKEN} />, { access });
+
+  await screen.findByRole("heading", { name: "Pide un enlace nuevo" });
+  expect(screen.queryByRole("link", { name: "Mis planes" })).not.toBeInTheDocument();
+});
