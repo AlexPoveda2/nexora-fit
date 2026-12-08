@@ -77,7 +77,7 @@ export function VideosTable({ page, sports, stale, onPageChange }: VideosTablePr
         </Table>
       </div>
 
-      <Pagination page={page} onPageChange={onPageChange} />
+      <Pagination page={page} disabled={stale} onPageChange={onPageChange} />
     </div>
   );
 }
@@ -126,11 +126,17 @@ function VideoCard({
   );
 }
 
+/**
+ * Mientras llega otra página o filtro, los botones esperan: la página en pantalla es la anterior y
+ * «Siguiente» llevaría a una que quizá no existe con el filtro nuevo.
+ */
 function Pagination({
   page,
+  disabled,
   onPageChange,
 }: {
   page: VideoPage;
+  disabled: boolean;
   onPageChange: (page: number) => void;
 }) {
   const range = pageRange(page.page, page.pageSize, page.items.length, page.total);
@@ -145,7 +151,7 @@ function Pagination({
         <div className="flex gap-2">
           <Button
             variant="outline"
-            disabled={page.page <= 1}
+            disabled={disabled || page.page <= 1}
             onClick={() => onPageChange(page.page - 1)}
           >
             <ChevronLeft aria-hidden />
@@ -153,7 +159,7 @@ function Pagination({
           </Button>
           <Button
             variant="outline"
-            disabled={page.page >= pages}
+            disabled={disabled || page.page >= pages}
             onClick={() => onPageChange(page.page + 1)}
           >
             Siguiente

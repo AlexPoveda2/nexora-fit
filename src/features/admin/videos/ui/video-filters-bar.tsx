@@ -19,7 +19,12 @@ import {
 } from "@/shared/ui/sheet";
 
 import { VIDEO_STATUS_BADGE, VIDEO_STATUSES, type Sport, type VideoStatus } from "../domain/video";
-import { activeFilterCount, withFilters, type VideoFilters } from "../domain/video-filters";
+import {
+  activeFilterCount,
+  SEARCH_MAX_LENGTH,
+  withFilters,
+  type VideoFilters,
+} from "../domain/video-filters";
 
 // Radix Select no admite "" como valor de una opción: «Todos» usa este.
 const ALL = "all";
@@ -97,7 +102,8 @@ function SearchField({ filters, onChange }: Omit<VideoFiltersBarProps, "sports">
   const [synced, setSynced] = useState(filters.q);
   if (filters.q !== synced) {
     setSynced(filters.q);
-    setText(filters.q);
+    // Lo que se acaba de buscar desde este campo no lo pisa (se perdería el espacio del final).
+    if (filters.q !== text.trim()) setText(filters.q);
   }
 
   useEffect(() => {
@@ -121,6 +127,7 @@ function SearchField({ filters, onChange }: Omit<VideoFiltersBarProps, "sports">
           inputMode="search"
           autoComplete="off"
           placeholder="ID o título"
+          maxLength={SEARCH_MAX_LENGTH}
           className="pl-9"
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -138,6 +145,14 @@ function FilterFields({ filters, sports, onChange, idPrefix }: FilterFieldsProps
   const categoryId = `${idPrefix}-categoria-${id}`;
   const statusId = `${idPrefix}-estado-${id}`;
   const categories = sports?.find((sport) => sport.code === filters.sport)?.categories ?? [];
+  // Un deporte o categoría de la URL que no está en la lista (no cargó, o la categoría ya no
+  // existe) se muestra con su código: el filtro sigue puesto y tiene que verse.
+  const unknownSport =
+    filters.sport && !sports?.some((sport) => sport.code === filters.sport) ? filters.sport : null;
+  const unknownCategory =
+    filters.category && !categories.some((category) => category.code === filters.category)
+      ? filters.category
+      : null;
 
   return (
     <>
@@ -154,6 +169,7 @@ function FilterFields({ filters, sports, onChange, idPrefix }: FilterFieldsProps
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>Todos</SelectItem>
+            {unknownSport ? <SelectItem value={unknownSport}>{unknownSport}</SelectItem> : null}
             {sports?.map((sport) => (
               <SelectItem key={sport.code} value={sport.code}>
                 {sport.name}
@@ -167,7 +183,7 @@ function FilterFields({ filters, sports, onChange, idPrefix }: FilterFieldsProps
         <Label htmlFor={categoryId}>Categoría</Label>
         <Select
           value={filters.category ?? ALL}
-          disabled={!filters.sport || categories.length === 0}
+          disabled={!filters.sport || (categories.length === 0 && !unknownCategory)}
           onValueChange={(value) =>
             onChange(withFilters(filters, { category: value === ALL ? null : value }))
           }
@@ -181,6 +197,9 @@ function FilterFields({ filters, sports, onChange, idPrefix }: FilterFieldsProps
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>Todas</SelectItem>
+            {unknownCategory ? (
+              <SelectItem value={unknownCategory}>{unknownCategory}</SelectItem>
+            ) : null}
             {categories.map((category) => (
               <SelectItem key={category.id} value={category.code}>
                 {category.name}

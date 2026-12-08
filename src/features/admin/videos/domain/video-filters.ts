@@ -4,6 +4,9 @@ import { VIDEO_STATUSES, type VideoStatus } from "./video";
 // volver del detalle o recargar deje la lista como estaba.
 
 export const VIDEOS_PAGE_SIZE = 20;
+/** Topes de la API (`GET /admin/videos`): más allá responde 422 y la lista no saldría de ahí. */
+export const SEARCH_MAX_LENGTH = 120;
+const PAGE_MAX = 100_000;
 
 export type VideoFilters = {
   q: string;
@@ -48,11 +51,11 @@ export function filtersFromParams(params: URLSearchParams): VideoFilters {
   const status = params.get(PARAM.status);
   const page = Number(params.get(PARAM.page));
   return {
-    q: params.get(PARAM.q)?.trim() ?? "",
+    q: (params.get(PARAM.q) ?? "").trim().slice(0, SEARCH_MAX_LENGTH),
     sport,
     category: sport ? code(params.get(PARAM.category)) : null,
     status: isStatus(status) ? status : null,
-    page: Number.isInteger(page) && page > 1 ? page : 1,
+    page: Number.isInteger(page) && page > 1 ? Math.min(page, PAGE_MAX) : 1,
   };
 }
 

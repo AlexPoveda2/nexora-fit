@@ -28,8 +28,8 @@ function setup(videos = new FakeVideosRepository(), search = "") {
   mockNavigation.pathname = "/admin/videos";
   mockNavigation.searchParams = new URLSearchParams(search);
   const user = userEvent.setup();
-  renderWithContainer(<VideosLibrary />, { videos });
-  return { user, videos };
+  const { rerender } = renderWithContainer(<VideosLibrary />, { videos });
+  return { user, videos, rerender };
 }
 
 /** jsdom no aplica los media queries: la tabla (desde md) y las tarjetas están en el DOM. */
@@ -174,4 +174,37 @@ it("una página que ya no existe ofrece volver a la primera", async () => {
   await user.click(screen.getByRole("button", { name: "Ir a la primera página" }));
 
   await waitFor(() => expect(rowIds()).toHaveLength(sampleVideos.length));
+});
+
+it("no se come el espacio que se escribe después de una pausa", async () => {
+  const { user } = setup();
+  await screen.findByRole("table");
+  const search = screen.getByLabelText("Buscar");
+
+  await user.type(search, "golpe ");
+  await waitFor(() => expect(rowIds()).toEqual(["BOX-GOL-001"]));
+  await user.type(search, "recto");
+
+  expect(search).toHaveValue("golpe recto");
+});
+
+it("sigue a la URL si cambia sin desmontar la página (el enlace «Videos» de la navegación)", async () => {
+  const { rerender } = setup(new FakeVideosRepository(), "deporte=CAL");
+  await waitFor(() => expect(rowIds()).toEqual(["CAL-FUN-001"]));
+
+  mockNavigation.searchParams = new URLSearchParams();
+  rerender(<VideosLibrary />);
+
+  await waitFor(() => expect(rowIds()).toHaveLength(sampleVideos.length));
+  expect(screen.getByRole("button", { name: "Filtros" })).toBeInTheDocument();
+});
+
+it("si los deportes no cargan lo avisa y muestra el código del filtro puesto", async () => {
+  setup(new FakeVideosRepository({ sports: new AppError("FORBIDDEN", 403) }), "deporte=BOX");
+
+  expect(
+    await screen.findByText("No pudimos cargar los deportes para los filtros."),
+  ).toBeInTheDocument();
+  expect(screen.getAllByRole("combobox", { name: "Deporte" })[0]).toHaveTextContent("BOX");
+  expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
 });

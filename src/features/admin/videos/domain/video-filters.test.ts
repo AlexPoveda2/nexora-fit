@@ -28,6 +28,12 @@ describe("filtros de la lista de videos", () => {
     expect(filtersFromParams(params)).toEqual(NO_VIDEO_FILTERS);
   });
 
+  it("recorta la búsqueda y la página a los topes de la API", () => {
+    const params = new URLSearchParams({ q: "a".repeat(150), pagina: "200000" });
+
+    expect(filtersFromParams(params)).toMatchObject({ q: "a".repeat(120), page: 100_000 });
+  });
+
   it("no acepta una categoría sin deporte (la API la rechaza con 422)", () => {
     expect(filtersFromParams(new URLSearchParams("categoria=GOL")).category).toBeNull();
   });

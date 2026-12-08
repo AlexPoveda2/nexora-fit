@@ -26,6 +26,14 @@ export function VideosLibrary() {
       {/* En celular, el título ya está en la barra superior de AdminShell. */}
       <h1 className="font-display text-display-2 tracking-[0.01em] max-lg:sr-only">Videos</h1>
       <VideoFiltersBar filters={filters} sports={sports.data} onChange={setFilters} />
+      {sports.isError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="text-danger">No pudimos cargar los deportes para los filtros.</span>
+          <Button variant="link" className="h-11 px-0" onClick={() => void sports.refetch()}>
+            Reintentar
+          </Button>
+        </div>
+      ) : null}
       <section aria-label="Resultados">
         <Results
           query={videos}
