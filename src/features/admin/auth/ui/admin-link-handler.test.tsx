@@ -2,22 +2,25 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { AppError } from "@/shared/domain/errors";
-import { FakeAdminAuthRepository } from "@/test/fakes/fake-admin-auth-repository";
+import {
+  FakeAdminAuthRepository,
+  SAMPLE_CHALLENGE_ID,
+} from "@/test/fakes/fake-admin-auth-repository";
+import { mockRouter } from "@/test/next-navigation";
 import { renderWithContainer } from "@/test/render";
 
 import { AdminLinkHandler } from "./admin-link-handler";
 
 const TOKEN = "tok-del-correo";
 
-it("valida el enlace una sola vez (también en modo estricto) y pide el código", async () => {
+const toCodeStep = `/admin/login?desafio=${SAMPLE_CHALLENGE_ID}`;
+
+it("valida el enlace una sola vez (también en modo estricto) y pasa al paso del código sin el token", async () => {
   const adminAuth = new FakeAdminAuthRepository();
   renderWithContainer(<AdminLinkHandler token={TOKEN} />, { adminAuth }, { reactStrictMode: true });
 
   expect(screen.getByRole("status")).toHaveTextContent("Revisando el enlace…");
-  expect(
-    await screen.findByRole("heading", { level: 1, name: "Escribe tu código" }),
-  ).toBeInTheDocument();
-  expect(screen.getByLabelText("Código")).toBeInTheDocument();
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith(toCodeStep));
   expect(adminAuth.links).toEqual([TOKEN]);
 });
 
@@ -51,6 +54,19 @@ it("si falló la red, se puede reintentar con el mismo enlace", async () => {
 
   await user.click(await screen.findByRole("button", { name: "Reintentar" }));
 
-  await waitFor(() => expect(screen.getByLabelText("Código")).toBeInTheDocument());
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith(toCodeStep));
   expect(adminAuth.links).toEqual([TOKEN, TOKEN]);
+});
+
+it("si al reintentar el enlace ya no sirve, explica que el primer intento pudo usarlo", async () => {
+  const user = userEvent.setup();
+  const adminAuth = new FakeAdminAuthRepository({
+    linkErrors: [new AppError("NETWORK_ERROR", 0), new AppError("INVALID_TOKEN", 401)],
+  });
+  renderWithContainer(<AdminLinkHandler token={TOKEN} />, { adminAuth });
+
+  await user.click(await screen.findByRole("button", { name: "Reintentar" }));
+
+  expect(await screen.findByText(/El primer intento pudo usar el enlace/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Enviarme el enlace" })).toBeInTheDocument();
 });

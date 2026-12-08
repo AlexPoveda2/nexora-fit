@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 
-import { AdminLinkHandler, AdminLoginView } from "@/features/admin/auth";
+import {
+  AdminLinkHandler,
+  AdminLoginView,
+  AdminOtpView,
+  isChallengeId,
+} from "@/features/admin/auth";
 
 // El panel es solo para Alex y Sam: sin indexar (guía front §9.5).
 export const metadata: Metadata = {
@@ -8,14 +13,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type AdminLoginPageProps = { searchParams: Promise<{ token?: string | string[] }> };
+type AdminLoginPageProps = {
+  searchParams: Promise<{ token?: string | string[]; desafio?: string | string[] }>;
+};
 
 /**
- * `/admin/login` pide el enlace al correo; `/admin/login?token=…` es ese enlace, que lleva al
- * código de 6 dígitos (endpoints §10.1).
+ * Los tres pasos del login del panel (endpoints §10.1): `/admin/login` pide el enlace al correo;
+ * `/admin/login?token=…` es ese enlace, que envía el código; `/admin/login?desafio=…` pide el
+ * código de 6 dígitos.
  */
 export default async function AdminLoginPage({ searchParams }: AdminLoginPageProps) {
-  const { token } = await searchParams;
+  const { token, desafio } = await searchParams;
   if (typeof token === "string" && token) return <AdminLinkHandler key={token} token={token} />;
+  if (typeof desafio === "string" && isChallengeId(desafio)) {
+    return <AdminOtpView key={desafio} challengeId={desafio} />;
+  }
   return <AdminLoginView />;
 }

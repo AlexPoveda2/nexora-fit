@@ -9,12 +9,17 @@ import { ErrorState } from "@/shared/ui/error-state";
 
 import { AuthFrame } from "./auth-frame";
 import { LoginForm } from "./login-form";
-import { OtpForm } from "./otp-form";
 import { useVerifyLink } from "./use-admin-auth";
 
 const LOADING_TEXT = "Revisando el enlace…";
 /** Un enlace que la API rechaza por otra razón que vencido (p. ej. cortado por el correo, 422). */
 const UNUSABLE_LINK = "No pudimos usar este enlace. Pide uno nuevo.";
+/**
+ * Al reintentar, el enlace ya no sirve: el primer intento pudo gastarlo (y enviar un código) aunque
+ * su respuesta no llegó. Sin el id de ese intento, el código no se puede usar.
+ */
+const MAYBE_SPENT_LINK =
+  "El primer intento pudo usar el enlace aunque no te mostramos la respuesta. Pide uno nuevo.";
 
 /**
  * Sin conexión, la API caída o demasiados intentos: con el mismo token puede salir bien.
@@ -35,8 +40,8 @@ function linkErrorMessage(error: unknown): string {
 
 /**
  * `/admin/login?token=…` (paso 2): valida el enlace del correo, que envía el código de 6 dígitos,
- * y muestra el `OtpForm`. Si el enlace no sirve, `ErrorState` y el formulario para pedir otro; si
- * falló la red o la API, se puede reintentar.
+ * y pasa a `/admin/login?desafio=…` (`AdminOtpView`). Si el enlace no sirve, `ErrorState` y el
+ * formulario para pedir otro; si falló la red o la API, se puede reintentar.
  */
 export function AdminLinkHandler({ token }: { token: string }) {
   const link = useVerifyLink();
@@ -44,6 +49,7 @@ export function AdminLinkHandler({ token }: { token: string }) {
   // El token sirve una sola vez: nunca dos POST a la vez. Cubre el doble montaje del modo estricto
   // de React en desarrollo (el ref sobrevive) y un doble toque en «Reintentar».
   const inFlight = useRef(false);
+  const [retried, setRetried] = useState(false);
   const [announce, setAnnounce] = useState(false);
 
   const send = useCallback(() => {
@@ -61,18 +67,13 @@ export function AdminLinkHandler({ token }: { token: string }) {
     send();
   }, [send]);
 
-  if (link.isSuccess) {
-    return (
-      <AuthFrame title="Escribe tu código">
-        <OtpForm challengeId={link.data} />
-      </AuthFrame>
-    );
-  }
-
   if (link.isError && !isRetryable(link.error)) {
     return (
       <AuthFrame title="Pide un enlace nuevo">
-        <ErrorState message={linkErrorMessage(link.error)} className="py-2" />
+        <ErrorState
+          message={retried ? MAYBE_SPENT_LINK : linkErrorMessage(link.error)}
+          className="py-2"
+        />
         <LoginForm />
       </AuthFrame>
     );
@@ -81,7 +82,14 @@ export function AdminLinkHandler({ token }: { token: string }) {
   if (link.isError) {
     return (
       <AuthFrame title="No pudimos revisar el enlace">
-        <ErrorState message={errorMessage(link.error)} onRetry={send} className="py-2" />
+        <ErrorState
+          message={errorMessage(link.error)}
+          onRetry={() => {
+            setRetried(true);
+            send();
+          }}
+          className="py-2"
+        />
       </AuthFrame>
     );
   }

@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -43,6 +43,14 @@ const schema = z.object({
 
 type OtpValues = z.infer<typeof schema>;
 
+/** Tras un intento cuya respuesta no llegó, el código pudo quedar usado. */
+export const OTP_MAYBE_USED =
+  "El intento anterior pudo usar el código aunque no te mostramos la respuesta. Pide otro enlace.";
+
+function isUncertain(error: unknown): boolean {
+  return !(error instanceof AppError) || error.status === 0 || error.status >= 500;
+}
+
 function isCodeRejected(error: unknown): boolean {
   return error instanceof AppError && error.code === "INVALID_CODE";
 }
@@ -55,6 +63,8 @@ function isCodeRejected(error: unknown): boolean {
 export function OtpForm({ challengeId }: { challengeId: string }) {
   const verify = useVerifyOtp();
   const sending = useRef(false);
+  // Un intento sin respuesta (red o 5xx) pudo gastar el desafío en el servidor.
+  const [maybeUsed, setMaybeUsed] = useState(false);
 
   const form = useForm<OtpValues>({
     resolver: zodResolver(schema),
@@ -70,7 +80,7 @@ export function OtpForm({ challengeId }: { challengeId: string }) {
 
   const codeError =
     form.formState.errors.code?.message ??
-    (isCodeRejected(verify.error) ? OTP_REJECTED : undefined);
+    (isCodeRejected(verify.error) ? (maybeUsed ? OTP_MAYBE_USED : OTP_REJECTED) : undefined);
   const formError =
     verify.isError && !isCodeRejected(verify.error) ? errorMessage(verify.error) : undefined;
 
@@ -81,6 +91,7 @@ export function OtpForm({ challengeId }: { challengeId: string }) {
       { challengeId, rawCode: code },
       {
         onError: (error) => {
+          if (isUncertain(error)) setMaybeUsed(true);
           if (isCodeRejected(error)) form.setFocus("code");
         },
         onSettled: () => {

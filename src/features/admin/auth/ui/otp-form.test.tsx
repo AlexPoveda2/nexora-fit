@@ -6,7 +6,7 @@ import { FakeAdminAuthRepository } from "@/test/fakes/fake-admin-auth-repository
 import { mockRouter } from "@/test/next-navigation";
 import { renderWithContainer } from "@/test/render";
 
-import { OTP_REJECTED, OtpForm } from "./otp-form";
+import { OTP_MAYBE_USED, OTP_REJECTED, OtpForm } from "./otp-form";
 
 function setup(adminAuth = new FakeAdminAuthRepository()) {
   const user = userEvent.setup();
@@ -78,4 +78,19 @@ it("otros errores van al pie del formulario", async () => {
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Revisa tu conexión");
   expect(input).not.toHaveAttribute("aria-invalid");
+});
+
+it("si un intento se quedó sin respuesta y el siguiente es rechazado, explica que pudo usarse", async () => {
+  const { user, input, submit } = setup(
+    new FakeAdminAuthRepository({
+      otpErrors: [new AppError("NETWORK_ERROR", 0), new AppError("INVALID_CODE", 401)],
+    }),
+  );
+
+  await user.type(input, "123456");
+  await submit();
+  await screen.findByText(/Revisa tu conexión/);
+  await submit();
+
+  expect(await screen.findByText(OTP_MAYBE_USED)).toBeInTheDocument();
 });

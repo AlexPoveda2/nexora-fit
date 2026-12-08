@@ -26,3 +26,14 @@ export function normalizeOtpCode(raw: string): string {
   if (!DIGITS.test(code)) throw new InvalidOtpFormatError();
   return code;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * El id del desafío que devuelve el paso del enlace (un UUID). Va en la URL del paso del código
+ * (`/admin/login?desafio=…`) para que recargar la página no pierda el login; solo no sirve para
+ * entrar: hace falta el código del correo.
+ */
+export function isChallengeId(value: string): boolean {
+  return UUID.test(value);
+}

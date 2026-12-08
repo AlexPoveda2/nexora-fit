@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { useContainer } from "@/core/use-container";
-import { ADMIN_HOME_PATH } from "@/shared/lib/session-routes";
+import { ADMIN_HOME_PATH, ADMIN_LOGIN_PATH } from "@/shared/lib/session-routes";
 
 import { requestLogin, type RequestLoginInput } from "../application/use-cases/request-login";
 import { verifyLink } from "../application/use-cases/verify-link";
@@ -16,10 +16,21 @@ export function useRequestLogin() {
   });
 }
 
-/** Paso 2: validar el enlace del correo; devuelve el id del desafío del código. */
+/**
+ * Paso 2: validar el enlace del correo. Si sirve, pasa al paso del código reemplazando
+ * `?token=…` (ya gastado) por `?desafio=<id>`: así recargar la página (o que el celular la
+ * descarte mientras se lee el correo) no pierde el login.
+ */
 export function useVerifyLink() {
   const { adminAuth } = useContainer();
-  return useMutation({ mutationFn: (token: string) => verifyLink(adminAuth, token) });
+  const router = useRouter();
+
+  return useMutation({
+    mutationFn: (token: string) => verifyLink(adminAuth, token),
+    onSuccess: (challengeId) => {
+      router.replace(`${ADMIN_LOGIN_PATH}?${new URLSearchParams({ desafio: challengeId })}`);
+    },
+  });
 }
 
 /**
