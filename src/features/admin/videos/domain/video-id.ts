@@ -3,9 +3,6 @@
 
 import { AppError } from "@/shared/domain/errors";
 
-/** Los prefijos de deporte son fijos (un deporte nuevo cambia el producto, no solo el panel). */
-export const VIDEO_SPORTS = ["BOX", "CAL", "RUN", "GYM", "GEN"] as const;
-
 const VIDEO_ID = /^([A-Z]{3})-([A-Z]{3})-(\d{3})$/;
 
 export type VideoIdProblem = "format" | "prefix";
@@ -26,8 +23,8 @@ export function normalizeVideoId(raw: string): string {
 
 /**
  * Qué le falta al ID para registrarse en ese deporte y esa categoría, o `null` si sirve. Las
- * mismas reglas de la API: deporte conocido, categoría de 3 letras, número de 001 a 999 y prefijo
- * igual al deporte y la categoría del video.
+ * mismas reglas de la API: tres letras, tres letras y un número de 001 a 999, con el prefijo del
+ * deporte y la categoría del video (los deportes válidos los da `GET /admin/sports`).
  */
 export function videoIdProblem(
   raw: string,
@@ -35,9 +32,7 @@ export function videoIdProblem(
   category: string,
 ): VideoIdProblem | null {
   const match = VIDEO_ID.exec(normalizeVideoId(raw));
-  if (!match || !(VIDEO_SPORTS as readonly string[]).includes(match[1]!) || match[3] === "000") {
-    return "format";
-  }
+  if (!match || match[3] === "000") return "format";
   if (match[1] !== sport || match[2] !== category) return "prefix";
   return null;
 }

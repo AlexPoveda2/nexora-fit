@@ -34,6 +34,8 @@ import { useNextVideoId } from "./use-video-mutations";
 const NO_LEVEL = "none";
 
 const ID_FORMAT = "El ID tiene la forma BOX-GOL-001.";
+const ID_TAKEN_REPLACED =
+  "Ese ID ya lo tomó otro video. Te pusimos el siguiente libre: revísalo y registra de nuevo.";
 
 const fields = z.object({
   sport: z.string().min(1, "Elige el deporte."),
@@ -110,25 +112,36 @@ export function VideoForm(props: VideoFormProps) {
   const [sport, category] = useWatch({ control: form.control, name: ["sport", "category"] });
   const categories = sports.find((s) => s.code === sport)?.categories ?? [];
 
+  // Tras registrar, el formulario queda quieto mientras se navega al detalle (sin segundo envío).
+  const [registered, setRegistered] = useState(false);
+
   // El ID sugerido reemplaza al anterior mientras la persona no lo haya cambiado a mano.
   const nextId = useNextVideoId(mode === "register" ? sport || null : null, category || null);
   const lastSuggested = useRef("");
   useEffect(() => {
-    if (mode !== "register" || !nextId.data) return;
+    if (mode !== "register" || registered || !nextId.data) return;
     const current = form.getValues("id");
     if (current === "" || current === lastSuggested.current) {
-      form.setValue("id", nextId.data, { shouldValidate: form.formState.isSubmitted });
+      // Un ID rechazado por la API conserva su aviso: el valor nuevo se explica ahí.
+      const serverError = form.getFieldState("id").error?.type === "server";
+      form.setValue("id", nextId.data, {
+        shouldValidate: form.formState.isSubmitted && !serverError,
+      });
     }
     lastSuggested.current = nextId.data;
-  }, [mode, nextId.data, form]);
+  }, [mode, registered, nextId.data, form]);
 
   /** Un error de la API que es de un campo va ahí; el resto, al pie. */
   function showError(error: unknown) {
     const code = error instanceof AppError ? error.code : null;
+    if (code === "VIDEO_ID_TAKEN" && form.getValues("id") === lastSuggested.current) {
+      // Otro admin registró el sugerido: se pone el siguiente libre y se dice.
+      form.setError("id", { type: "server", message: ID_TAKEN_REPLACED }, { shouldFocus: true });
+      void nextId.refetch();
+      return;
+    }
     if (code === "VIDEO_ID_TAKEN" || code === "INVALID_VIDEO_ID") {
-      form.setError("id", { message: errorMessage(error) }, { shouldFocus: true });
-      // Otro admin pudo registrar el sugerido: se pide el siguiente libre.
-      if (code === "VIDEO_ID_TAKEN") void nextId.refetch();
+      form.setError("id", { type: "server", message: errorMessage(error) }, { shouldFocus: true });
       return;
     }
     setFormError(errorMessage(error));
@@ -147,12 +160,17 @@ export function VideoForm(props: VideoFormProps) {
           category: values.category,
           suggestedLevel: level,
         });
+        setRegistered(true);
         return;
       }
       const current = props.video;
       const changes: VideoChanges = {};
-      if (values.title !== current.title) changes.title = values.title;
-      if (values.description !== current.description) changes.description = values.description;
+      // Contra lo guardado sin espacios de más (como lo deja el formulario): un espacio viejo al
+      // final no cuenta como cambio.
+      if (values.title !== current.title.trim()) changes.title = values.title;
+      if (values.description !== current.description.trim()) {
+        changes.description = values.description;
+      }
       if (values.category !== current.category) changes.category = values.category;
       if (level !== current.suggestedLevel) changes.suggestedLevel = level;
       await props.onSubmit(changes);
@@ -161,7 +179,7 @@ export function VideoForm(props: VideoFormProps) {
     }
   });
   // RHF no admite un segundo envío mientras el primero sigue en curso.
-  const busy = form.formState.isSubmitting;
+  const busy = form.formState.isSubmitting || registered;
 
   const describedBy = (id: string, help?: string) =>
     [help, errors[id as keyof VideoFormValues] && `video-${id}-error`].filter(Boolean).join(" ") ||

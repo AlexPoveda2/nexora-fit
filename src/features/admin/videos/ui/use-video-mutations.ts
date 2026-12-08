@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useContainer } from "@/core/use-container";
+import { AppError } from "@/shared/domain/errors";
 
 import { createCategory, type CreateCategoryInput } from "../application/use-cases/create-category";
 import { registerVideo } from "../application/use-cases/register-video";
@@ -22,13 +23,14 @@ export function useVideo(id: string) {
 }
 
 /**
- * El siguiente ID libre de la categoría. Cuelga de `['admin','videos']`: registrar un video lo
- * invalida junto con las listas. Siempre se pide de nuevo (otro admin pudo registrar uno).
+ * El siguiente ID libre de la categoría. Siempre se pide de nuevo al elegir la categoría (otro
+ * admin pudo registrar uno). No cuelga de `['admin','videos']`: registrar no debe cambiar el ID
+ * del formulario que se acaba de enviar.
  */
 export function useNextVideoId(sport: string | null, category: string | null) {
   const { videos } = useContainer();
   return useQuery({
-    queryKey: [...LISTS, "next-id", sport, category],
+    queryKey: ["admin", "next-video-id", sport, category],
     queryFn: () => videos.nextId(sport!, category!),
     enabled: Boolean(sport && category),
     staleTime: 0,
@@ -59,14 +61,24 @@ export function useUpdateVideo(id: string) {
   });
 }
 
+/**
+ * Borrar. Si sale bien, el detalle queda marcado como viejo sin pedirlo otra vez (la página sigue
+ * montada hasta que se navega); si un plan empezó a usarlo, se pide de nuevo para que la página
+ * muestre dónde.
+ */
 export function useDeleteVideo(id: string) {
   const { videos } = useContainer();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => videos.remove(id),
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: videoKey(id) });
+      void queryClient.invalidateQueries({ queryKey: videoKey(id), refetchType: "none" });
       void queryClient.invalidateQueries({ queryKey: LISTS });
+    },
+    onError: (error) => {
+      if (error instanceof AppError && error.code === "VIDEO_IN_USE") {
+        void queryClient.invalidateQueries({ queryKey: videoKey(id) });
+      }
     },
   });
 }

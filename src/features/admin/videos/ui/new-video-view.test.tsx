@@ -93,9 +93,10 @@ it("pide los campos obligatorios", async () => {
   expect(screen.getByText("Escribe el título.")).toBeInTheDocument();
 });
 
-it("si el ID ya existe lo marca en el campo y pide el siguiente libre", async () => {
+it("si otro admin tomó el ID sugerido, pone el siguiente libre y lo dice", async () => {
+  const nextIds = { "BOX-GOL": "BOX-GOL-003" };
   const videos = new FakeVideosRepository({
-    nextIds: { "BOX-GOL": "BOX-GOL-003" },
+    nextIds,
     registerErrors: [new AppError("VIDEO_ID_TAKEN", 409)],
   });
   const { user } = setup(videos);
@@ -103,13 +104,49 @@ it("si el ID ya existe lo marca en el campo y pide el siguiente libre", async ()
   await choose(user, "Categoría", "Golpes");
   await waitFor(() => expect(screen.getByLabelText("ID")).toHaveValue("BOX-GOL-003"));
   await user.type(screen.getByLabelText("Título"), "Gancho");
+  nextIds["BOX-GOL"] = "BOX-GOL-004";
+
+  await user.click(screen.getByRole("button", { name: "Registrar video" }));
+
+  await waitFor(() => expect(screen.getByLabelText("ID")).toHaveValue("BOX-GOL-004"));
+  expect(screen.getByText(/Ese ID ya lo tomó otro video/)).toBeInTheDocument();
+  expect(screen.getByLabelText("ID")).toHaveAttribute("aria-invalid", "true");
+  expect(mockRouter.push).not.toHaveBeenCalled();
+});
+
+it("un ID escrito a mano que ya existe se marca en el campo sin cambiarlo", async () => {
+  const { user } = setup(
+    new FakeVideosRepository({
+      nextIds: { "BOX-GOL": "BOX-GOL-003" },
+      registerErrors: [new AppError("VIDEO_ID_TAKEN", 409)],
+    }),
+  );
+  await choose(user, "Deporte", "Boxeo");
+  await choose(user, "Categoría", "Golpes");
+  await waitFor(() => expect(screen.getByLabelText("ID")).toHaveValue("BOX-GOL-003"));
+  await user.clear(screen.getByLabelText("ID"));
+  await user.type(screen.getByLabelText("ID"), "BOX-GOL-001");
+  await user.type(screen.getByLabelText("Título"), "Gancho");
 
   await user.click(screen.getByRole("button", { name: "Registrar video" }));
 
   expect(await screen.findByText(/Ya existe un video con ese ID/)).toBeInTheDocument();
-  expect(screen.getByLabelText("ID")).toHaveAttribute("aria-invalid", "true");
-  await waitFor(() => expect(videos.nextIdCalls.length).toBeGreaterThanOrEqual(2));
-  expect(mockRouter.push).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("ID")).toHaveValue("BOX-GOL-001");
+});
+
+it("tras registrar, el botón queda inactivo mientras se abre el detalle", async () => {
+  const { user, videos } = setup();
+  await choose(user, "Deporte", "Boxeo");
+  await choose(user, "Categoría", "Golpes");
+  await waitFor(() => expect(screen.getByLabelText("ID")).toHaveValue("BOX-GOL-003"));
+  await user.type(screen.getByLabelText("Título"), "Gancho");
+
+  await user.click(screen.getByRole("button", { name: "Registrar video" }));
+
+  await waitFor(() => expect(mockRouter.push).toHaveBeenCalled());
+  expect(screen.getByRole("button", { name: /Registrando/ })).toBeDisabled();
+  expect(screen.getByLabelText("ID")).toHaveValue("BOX-GOL-003");
+  expect(videos.registered).toHaveLength(1);
 });
 
 it("un deporte sin categorías lleva a crear una", async () => {

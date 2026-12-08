@@ -5,7 +5,7 @@ describe("ID de video", () => {
     expect(normalizeVideoId(" box-gol-001 ")).toBe("BOX-GOL-001");
   });
 
-  it.each(["BOX-GOL-1", "BOXGOL001", "BOX-GO-001", "XXX-GOL-001", "BOX-GOL-000", "BOX-GOL-0011"])(
+  it.each(["BOX-GOL-1", "BOXGOL001", "BOX-GO-001", "BOX-GOL-000", "BOX-GOL-0011"])(
     "«%s» no tiene la forma BOX-GOL-001",
     (raw) => {
       expect(videoIdProblem(raw, "BOX", "GOL")).toBe("format");
@@ -15,6 +15,7 @@ describe("ID de video", () => {
   it("exige el prefijo del deporte y la categoría elegidos", () => {
     expect(videoIdProblem("BOX-GUA-001", "BOX", "GOL")).toBe("prefix");
     expect(videoIdProblem("CAL-GOL-001", "BOX", "GOL")).toBe("prefix");
+    expect(videoIdProblem("XXX-GOL-001", "BOX", "GOL")).toBe("prefix");
     expect(videoIdProblem("box-gol-999", "BOX", "GOL")).toBeNull();
   });
 

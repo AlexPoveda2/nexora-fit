@@ -37,6 +37,22 @@ it("muestra el estado, los datos y los planes donde se usa", async () => {
   expect(within(plans).getByText("Boxeo")).toBeInTheDocument();
 });
 
+it("un espacio viejo al final de la descripción no cuenta como cambio", async () => {
+  const { user, videos } = setup(
+    new FakeVideosRepository({
+      details: { "BOX-GOL-001": sampleDetail({ description: "Golpe recto.\n" }) },
+    }),
+  );
+
+  await user.click(await screen.findByRole("combobox", { name: "Nivel sugerido (opcional)" }));
+  await user.click(await screen.findByRole("option", { name: "Intermedio" }));
+  await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+  await waitFor(() =>
+    expect(videos.updates[0]?.changes).toEqual({ suggestedLevel: "intermediate" }),
+  );
+});
+
 it("guarda solo lo que cambió", async () => {
   const { user, videos } = setup();
   const title = await screen.findByLabelText("Título");
@@ -100,21 +116,24 @@ it("borra con confirmación y vuelve a la lista", async () => {
   expect(videos.removed).toEqual(["BOX-GUA-001"]);
 });
 
-it("si la API no deja borrar, el error queda en el diálogo", async () => {
+it("si la API no deja borrar, el error queda en el diálogo y la página se pone al día", async () => {
   const videos = new FakeVideosRepository({
     details: { [unused.id]: unused },
     removeErrors: [new AppError("VIDEO_IN_USE", 409)],
   });
   const { user } = setup(videos, unused.id);
-
   await user.click(await screen.findByRole("button", { name: "Borrar video" }));
   const dialog = await screen.findByRole("alertdialog");
+  const get = jest.spyOn(videos, "get");
+
   await user.click(within(dialog).getByRole("button", { name: "Borrar video" }));
 
   expect(
     await within(dialog).findByText(/Este video se usa en uno o más planes/),
   ).toBeInTheDocument();
   expect(mockRouter.replace).not.toHaveBeenCalled();
+  // Un plan empezó a usarlo con la página abierta: se pide de nuevo para mostrar dónde.
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
 });
 
 it("un ID que no existe lo dice y lleva a la biblioteca", async () => {
