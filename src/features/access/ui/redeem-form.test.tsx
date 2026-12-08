@@ -104,7 +104,7 @@ it("muestra el captcha solo cuando la API lo pide y lo manda en el siguiente int
   expect(captcha.renders).toHaveLength(2);
 });
 
-it("con el captcha pedido no envía sin un token", async () => {
+it("si el captcha no carga, igual deja intentar: la API acepta un código correcto sin él", async () => {
   const access = new FakeAccessRepository({
     redeemErrors: [new AppError("CAPTCHA_REQUIRED", 403)],
   });
@@ -115,9 +115,39 @@ it("con el captcha pedido no envía sin un token", async () => {
   await screen.findByText("Confirma que no eres un robot para seguir.");
   await submit();
 
-  expect(
-    await screen.findByText("Completa la verificación de seguridad para continuar."),
-  ).toBeInTheDocument();
+  expect(access.redeemed).toHaveLength(2);
+  expect(access.redeemed[1]?.captchaToken).toBeUndefined();
+  expect(mockRouter.push).toHaveBeenCalledWith("/mis-planes");
+});
+
+it("un error de formato con el captcha pedido no gasta el token resuelto", async () => {
+  const access = new FakeAccessRepository({
+    redeemErrors: [new AppError("CAPTCHA_REQUIRED", 403)],
+  });
+  const captcha = new FakeCaptchaProvider();
+  const { user, input, submit } = setup(access, captcha);
+
+  await user.type(input, "NXF-7KQ4-P9DM");
+  await submit();
+  await screen.findByText("Confirma que no eres un robot para seguir.");
+  await user.type(input, "X"); // le sobra un carácter
+  await submit();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("El código tiene la forma");
+  expect(access.redeemed).toHaveLength(1);
+  expect(captcha.renders).toHaveLength(1);
+
+  await user.type(input, "{backspace}");
+  await submit();
+  expect(access.redeemed[1]?.captchaToken).toBe(FAKE_CAPTCHA_TOKEN);
+});
+
+it("un doble toque envía un solo intento", async () => {
+  const { user, input, access } = setup();
+
+  await user.type(input, "NXF-7KQ4-P9DM");
+  await user.dblClick(screen.getByRole("button", { name: "Entrar" }));
+
   expect(access.redeemed).toHaveLength(1);
 });
 

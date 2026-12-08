@@ -14,9 +14,28 @@ import { Captcha } from "@/shared/ui/captcha";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
+import { InvalidAccessCodeFormatError, normalizeAccessCode } from "../domain/access-code";
 import { useRedeemCode } from "./use-redeem-code";
 
-const schema = z.object({ code: z.string().trim().min(1, "Escribe tu código de acceso.") });
+function hasCodeFormat(raw: string): boolean {
+  try {
+    normalizeAccessCode(raw);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// El formato se revisa aquí con la regla del dominio, antes de enviar: así un error de tipeo no
+// pasa por la mutación (ni muestra «Entrando…») ni gasta el token de un captcha ya resuelto. El
+// caso de uso lo vuelve a revisar por si alguien lo llama sin este formulario.
+const schema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, "Escribe tu código de acceso.")
+    .refine(hasCodeFormat, errorMessage(new InvalidAccessCodeFormatError())),
+});
 
 type RedeemValues = z.infer<typeof schema>;
 
@@ -53,7 +72,6 @@ export function RedeemForm() {
   // Ref y no estado: se lee y se vacía al enviar, así un doble toque no reutiliza el token.
   const captchaToken = useRef<string | null>(null);
   const [captchaKey, setCaptchaKey] = useState(0);
-  const [captchaMissing, setCaptchaMissing] = useState(false);
 
   const form = useForm<RedeemValues>({
     resolver: zodResolver(schema),
@@ -75,13 +93,11 @@ export function RedeemForm() {
       : undefined;
 
   const onSubmit = form.handleSubmit(({ code }) => {
+    // Sin token también se envía: la API deja entrar con un código correcto aunque haya pedido
+    // captcha (solo lo exige para seguir fallando). Así, si Turnstile no carga (un bloqueador),
+    // quien tiene su código no queda por fuera; con uno equivocado la API vuelve a pedir captcha.
     const token = captchaToken.current;
-    if (captchaRequired && !token) {
-      setCaptchaMissing(true);
-      return;
-    }
     captchaToken.current = null;
-    setCaptchaMissing(false);
     redeem.mutate(
       { rawCode: code, captchaToken: token ?? undefined },
       {
@@ -99,10 +115,11 @@ export function RedeemForm() {
 
   function handleTokenChange(token: string | null) {
     captchaToken.current = token;
-    if (token) setCaptchaMissing(false);
   }
 
-  // Tras entrar, sigue cargando mientras el router cambia de página: no admite otro envío.
+  // Tras entrar, sigue cargando mientras el router cambia de página. `isSubmitting` cubre el
+  // instante en que Zod valida y la mutación aún no empezó: un doble toque no envía dos veces
+  // (cada fallo cuenta para el captcha y cada acierto abre un dispositivo).
   const busy = redeem.isPending || redeem.isSuccess;
 
   return (
@@ -136,15 +153,17 @@ export function RedeemForm() {
         <div className="flex flex-col gap-2">
           <p className="text-sm">{errorMessage(new AppError("CAPTCHA_REQUIRED", 403))}</p>
           <Captcha key={captchaKey} provider={captcha} onTokenChange={handleTokenChange} />
-          <FieldError id="redeem-captcha-error">
-            {captchaMissing ? "Completa la verificación de seguridad para continuar." : null}
-          </FieldError>
         </div>
       ) : null}
 
       <FieldError id="redeem-error">{formError}</FieldError>
 
-      <Button type="submit" size="lg" className="w-full" disabled={busy}>
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full"
+        disabled={busy || form.formState.isSubmitting}
+      >
         {busy ? (
           <>
             <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
