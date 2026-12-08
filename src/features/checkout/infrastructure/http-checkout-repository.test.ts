@@ -240,4 +240,23 @@ describe("HttpCheckoutRepository", () => {
 
     expect(http.post).toHaveBeenCalledWith("/api/v1/checkout/session");
   });
+
+  it("si la cookie de la compra ya venció, abrir la sesión no está permitido", async () => {
+    const { repo } = fakeHttp({
+      post: jest.fn().mockRejectedValue(new AppError("NOT_FOUND", 404)),
+    });
+
+    await expect(repo.startSession()).rejects.toMatchObject({
+      code: "CHECKOUT_SESSION_NOT_ALLOWED",
+      status: 409,
+    });
+  });
+
+  it("no oculta otros errores al abrir la sesión", async () => {
+    const { repo } = fakeHttp({
+      post: jest.fn().mockRejectedValue(new AppError("NETWORK_ERROR", 0)),
+    });
+
+    await expect(repo.startSession()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
+  });
 });

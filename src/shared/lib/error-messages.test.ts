@@ -28,3 +28,9 @@ it("explica que no se pudo abrir el pago si el Widget no cargó", () => {
     "No pudimos abrir el pago. Revisa tu conexión e intenta de nuevo.",
   );
 });
+
+it("si no se puede abrir la sesión desde el resultado del pago, remite al código de acceso", () => {
+  expect(errorMessage(new AppError("CHECKOUT_SESSION_NOT_ALLOWED", 409))).toBe(
+    "No pudimos abrir tu sesión desde aquí. Entra con tu código de acceso.",
+  );
+});
