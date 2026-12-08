@@ -1,0 +1,102 @@
+import type { CheckoutRepository } from "@/features/checkout/application/ports";
+import type { CreatedOrder, CurrentOrder, OrderRequest } from "@/features/checkout/domain/order";
+import type { Quote } from "@/features/checkout/domain/quote";
+import { AppError } from "@/shared/domain/errors";
+
+/** Cotización de `GET /products/plan-boxeo` del `make seed` del back. */
+export const sampleQuote: Quote = {
+  slug: "plan-boxeo",
+  name: "Plan Boxeo",
+  accessDays: 365,
+  includes: ["boxeo"],
+  priceCop: 160000,
+  creditCop: 0,
+  totalCop: 160000,
+  creditReason: null,
+};
+
+/** Orden recién creada con la forma de `POST /orders`. */
+export const sampleCreatedOrder: CreatedOrder = {
+  reference: "NXF-8F3K2M",
+  priceCop: 160000,
+  creditCop: 0,
+  totalCop: 160000,
+  payment: {
+    publicKey: "pub_test_fake",
+    currency: "COP",
+    amountInCents: 16000000,
+    reference: "NXF-8F3K2M",
+    signatureIntegrity: "a1b2c3",
+    redirectUrl: "http://localhost:3000/pago/resultado",
+    expirationTime: "2026-10-23T15:30:00.000Z",
+    customerData: {
+      email: "laura@correo.com",
+      fullName: "Laura Gómez",
+      phoneNumber: "3001234567",
+      phoneNumberPrefix: "+57",
+    },
+  },
+};
+
+type FakeCheckoutOptions = {
+  /** Cotizaciones por slug; un slug ausente falla con PRODUCT_UNAVAILABLE, como la API. */
+  quotes?: Record<string, Quote>;
+  createdOrder?: CreatedOrder;
+  /**
+   * Respuestas sucesivas de `getCurrentOrder` (p. ej. pendiente y luego aprobada, para probar la
+   * consulta cada 3 s). Después de la última se repite la última.
+   */
+  currentOrders?: (CurrentOrder | null)[];
+  /** Error con el que falla un método puntual (CAPTCHA_REQUIRED al crear la orden, red caída…). */
+  errors?: Partial<Record<keyof CheckoutRepository, Error>>;
+};
+
+/** Checkout en memoria: guarda las órdenes pedidas y las sesiones abiertas. */
+export class FakeCheckoutRepository implements CheckoutRepository {
+  readonly orders: OrderRequest[] = [];
+  sessionsStarted = 0;
+  currentOrderCalls = 0;
+
+  // Map y no un objeto: "constructor" o "toString" no deben parecer productos existentes.
+  private readonly quotes: Map<string, Quote>;
+  private readonly createdOrder: CreatedOrder;
+  private readonly currentOrders: (CurrentOrder | null)[];
+  private readonly errors: Partial<Record<keyof CheckoutRepository, Error>>;
+
+  constructor({
+    quotes = { [sampleQuote.slug]: sampleQuote },
+    createdOrder = sampleCreatedOrder,
+    currentOrders = [null],
+    errors = {},
+  }: FakeCheckoutOptions = {}) {
+    this.quotes = new Map(Object.entries(quotes));
+    this.createdOrder = createdOrder;
+    this.currentOrders = currentOrders;
+    this.errors = errors;
+  }
+
+  async quote(productSlug: string): Promise<Quote> {
+    if (this.errors.quote) throw this.errors.quote;
+    const quote = this.quotes.get(productSlug);
+    if (!quote) throw new AppError("PRODUCT_UNAVAILABLE", 409);
+    return quote;
+  }
+
+  async createOrder(order: OrderRequest): Promise<CreatedOrder> {
+    if (this.errors.createOrder) throw this.errors.createOrder;
+    this.orders.push(order);
+    return this.createdOrder;
+  }
+
+  async getCurrentOrder(): Promise<CurrentOrder | null> {
+    if (this.errors.getCurrentOrder) throw this.errors.getCurrentOrder;
+    const index = Math.min(this.currentOrderCalls, this.currentOrders.length - 1);
+    this.currentOrderCalls += 1;
+    return this.currentOrders[index] ?? null;
+  }
+
+  async startSession(): Promise<void> {
+    if (this.errors.startSession) throw this.errors.startSession;
+    this.sessionsStarted += 1;
+  }
+}

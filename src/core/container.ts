@@ -2,6 +2,8 @@ import type { AxiosInstance } from "axios";
 
 import type { CatalogRepository } from "@/features/catalog/application/ports";
 import { HttpCatalogRepository } from "@/features/catalog/infrastructure/http-catalog-repository";
+import type { CheckoutRepository } from "@/features/checkout/application/ports";
+import { HttpCheckoutRepository } from "@/features/checkout/infrastructure/http-checkout-repository";
 import type { HealthPort } from "@/features/health/application/get-health";
 import { HealthHttpRepository } from "@/features/health/infrastructure/health-http-repository";
 import { createHttpClient } from "@/shared/infrastructure/http/client";
@@ -10,6 +12,7 @@ import { createHttpClient } from "@/shared/infrastructure/http/client";
 // implementación en createContainer() (guía front §2.4).
 export type Container = {
   catalog: CatalogRepository;
+  checkout: CheckoutRepository;
   health: HealthPort;
 };
 
@@ -18,6 +21,7 @@ export type Container = {
 export function createContainer(http: AxiosInstance = createHttpClient("")): Container {
   return {
     catalog: new HttpCatalogRepository(http),
+    checkout: new HttpCheckoutRepository(http),
     health: new HealthHttpRepository(http),
   };
 }
