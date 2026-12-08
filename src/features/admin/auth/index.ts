@@ -5,3 +5,4 @@ export { AdminLinkHandler } from "./ui/admin-link-handler";
 export { AdminLoginView } from "./ui/admin-login-view";
 export { AdminOtpView } from "./ui/admin-otp-view";
 export { AdminShell } from "./ui/admin-shell";
+export { isAdminSection } from "./ui/admin-nav";

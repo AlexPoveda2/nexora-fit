@@ -47,3 +47,8 @@ export function sectionTitle(pathname: string): string {
   const item = [...PRIMARY_NAV, ...MORE_NAV].find(({ href }) => isActive(href, pathname));
   return item?.label ?? "Panel";
 }
+
+/** La ruta es una sección del panel (o cuelga de una), aunque su página aún no exista. */
+export function isAdminSection(pathname: string): boolean {
+  return [...PRIMARY_NAV, ...MORE_NAV].some(({ href }) => isActive(href, pathname));
+}

@@ -1,6 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "sonner";
 
 import { AppError } from "@/shared/domain/errors";
 import { hardNavigate } from "@/shared/lib/hard-navigation";
@@ -87,8 +86,7 @@ it("«Cerrar sesión» cierra la sesión del panel y recarga en el login sin dej
   expect(adminAuth.logouts).toBe(1);
 });
 
-it("si cerrar sesión falla, lo avisa y se queda", async () => {
-  const error = jest.spyOn(toast, "error");
+it("si cerrar sesión falla, lo dice junto al botón y se queda", async () => {
   const { user } = setup(
     "/admin",
     new FakeAdminAuthRepository({ logoutErrors: [new AppError("NETWORK_ERROR", 0)] }),
@@ -98,6 +96,23 @@ it("si cerrar sesión falla, lo avisa y se queda", async () => {
     within(screen.getByRole("complementary")).getByRole("button", { name: "Cerrar sesión" }),
   );
 
-  await waitFor(() => expect(error).toHaveBeenCalled());
+  expect(await screen.findByRole("alert")).toHaveTextContent("Revisa tu conexión");
   expect(navigate).not.toHaveBeenCalled();
+});
+
+it("si /admin/me falla por otra razón, lo dice y deja reintentar", async () => {
+  const { user } = setup(
+    "/admin",
+    new FakeAdminAuthRepository({ admin: new AppError("FORBIDDEN", 403) }),
+  );
+  const aside = within(screen.getByRole("complementary"));
+
+  await user.click(await aside.findByRole("button", { name: "Reintentar" }));
+  expect(aside.getByText("No pudimos cargar tu cuenta.")).toBeInTheDocument();
+});
+
+it("en una sección de «Más», el botón dice dónde se está", () => {
+  const { bottom } = setup("/admin/planes");
+
+  expect(within(bottom).getByRole("button", { name: "Más (estás en Planes)" })).toBeInTheDocument();
 });

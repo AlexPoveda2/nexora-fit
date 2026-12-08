@@ -1,15 +1,15 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LoaderCircle, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ComponentProps, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { errorMessage } from "@/shared/lib/error-messages";
 import { cn } from "@/shared/lib/utils";
 import { ADMIN_HOME_PATH } from "@/shared/lib/session-routes";
 import { Button } from "@/shared/ui/button";
+import { FieldError } from "@/shared/ui/field-error";
 import { Separator } from "@/shared/ui/separator";
 import {
   Sheet,
@@ -43,23 +43,39 @@ function AdminSession() {
           <span className="truncate text-sm font-medium">{admin.data.name}</span>
           <span className="text-muted-foreground truncate text-sm">{admin.data.email}</span>
         </div>
-      ) : admin.isPending ? (
+      ) : admin.isError ? (
+        // Un 401 ya lo resuelve el manejo global (→ login); aquí solo llegan los demás errores.
+        <div className="flex items-center justify-between gap-2 px-3">
+          <span className="text-muted-foreground text-sm">No pudimos cargar tu cuenta.</span>
+          <Button variant="link" className="h-11 px-0 underline" onClick={() => admin.refetch()}>
+            Reintentar
+          </Button>
+        </div>
+      ) : (
         <div className="flex flex-col gap-1.5 px-3" aria-hidden>
           <Skeleton className="h-4 w-20" />
           <Skeleton className="h-4 w-36" />
         </div>
-      ) : null}
+      )}
       <Button
         variant="ghost"
         className="justify-start px-3"
         disabled={logout.isPending || logout.isSuccess}
-        onClick={() =>
-          logout.mutate(undefined, { onError: (error) => toast.error(errorMessage(error)) })
-        }
+        aria-describedby={logout.isError ? "admin-logout-error" : undefined}
+        onClick={() => logout.mutate()}
       >
-        <LogOut aria-hidden />
-        Cerrar sesión
+        {logout.isPending || logout.isSuccess ? (
+          <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+        ) : (
+          <LogOut aria-hidden />
+        )}
+        {logout.isPending || logout.isSuccess ? "Cerrando sesión…" : "Cerrar sesión"}
       </Button>
+      <div className="px-3">
+        <FieldError id="admin-logout-error">
+          {logout.isError ? errorMessage(logout.error) : null}
+        </FieldError>
+      </div>
     </div>
   );
 }
@@ -110,7 +126,8 @@ function BottomLink({ item, pathname }: { item: AdminNavItem; pathname: string }
 }
 
 function MoreSheet({ pathname }: { pathname: string }) {
-  const active = MORE_NAV.some(({ href }) => isActive(href, pathname));
+  const current = MORE_NAV.find(({ href }) => isActive(href, pathname));
+  const active = current !== undefined;
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -120,6 +137,7 @@ function MoreSheet({ pathname }: { pathname: string }) {
         >
           <MoreIcon className="size-5" aria-hidden />
           Más
+          {current ? <span className="sr-only">{`(estás en ${current.label})`}</span> : null}
         </button>
       </SheetTrigger>
       <SheetContent side="bottom" className="dark pb-[calc(1rem+env(safe-area-inset-bottom))]">
@@ -154,7 +172,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="bg-background text-foreground min-h-svh">
-      <aside className="dark bg-background text-foreground border-border fixed inset-y-0 left-0 z-40 hidden w-60 flex-col gap-6 border-r p-4 lg:flex">
+      <aside className="dark bg-background text-foreground border-border fixed inset-y-0 left-0 z-40 hidden w-60 flex-col gap-6 overflow-y-auto border-r p-4 lg:flex">
         <Link
           href={ADMIN_HOME_PATH}
           className="font-display flex h-11 items-center px-3 text-2xl tracking-wide uppercase"
@@ -171,7 +189,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <header className="dark bg-background text-foreground border-border sticky top-0 z-40 flex h-14 items-center border-b px-4 lg:hidden">
+      <header className="dark bg-background text-foreground border-border sticky top-0 z-40 flex h-14 items-center border-b px-4 md:h-16 lg:hidden">
         <p className="font-display text-2xl tracking-wide uppercase">{sectionTitle(pathname)}</p>
       </header>
 

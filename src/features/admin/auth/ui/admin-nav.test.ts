@@ -1,4 +1,4 @@
-import { isActive, sectionTitle } from "./admin-nav";
+import { isActive, isAdminSection, sectionTitle } from "./admin-nav";
 
 describe("isActive", () => {
   it("Inicio solo está activo en /admin", () => {
@@ -22,5 +22,13 @@ describe("sectionTitle", () => {
 
   it("sin sección conocida dice «Panel»", () => {
     expect(sectionTitle("/admin/otra")).toBe("Panel");
+  });
+});
+
+describe("isAdminSection", () => {
+  it("reconoce las secciones del panel y lo que cuelga de ellas", () => {
+    expect(isAdminSection("/admin/ordenes")).toBe(true);
+    expect(isAdminSection("/admin/alumnos/123")).toBe(true);
+    expect(isAdminSection("/admin/otra")).toBe(false);
   });
 });
