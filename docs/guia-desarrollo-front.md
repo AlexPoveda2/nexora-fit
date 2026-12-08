@@ -100,7 +100,7 @@ Muchas pantallas solo leen datos ("traer el catálogo"). En ese caso el hook de 
 - En los Server Components, `src/core/server-container.ts` (marcado `server-only`) crea otro contenedor con la URL interna de la API.
 - En las pruebas se pasa un contenedor con *fakes* (§11.3). No hace falta MSW ni mocks de Axios para probar la UI.
 
-> **Ajuste de la planeación (§10): puertos compartidos entre features.** Turnstile lo usan `checkout`, `access` y `admin/auth`. En vez de repetir `CaptchaProvider` (puerto) y su adaptador en cada una, el puerto vive en `shared/domain/ports.ts` y la implementación en `shared/infrastructure/`, y cada feature lo consume desde ahí. Las reglas de `boundaries` de §2.5 ya lo permiten sin ajustes: `application` puede importar `shared-domain`, e `infrastructure` puede importar `shared-infra`. Se aplica la primera vez que una feature necesita Turnstile; `health` (TF-4/TF-5) no lo necesitó porque no tiene nada que compartir todavía.
+> **Ajuste de la planeación (§10): puertos compartidos entre features.** Turnstile lo usan `checkout`, `access` y `admin/auth`. En vez de repetir `CaptchaProvider` (puerto) y su adaptador en cada una, el puerto vive en `shared/domain/ports.ts` y la implementación en `shared/infrastructure/`, y cada feature lo consume desde ahí. Las reglas de `boundaries` de §2.5 lo permiten (al implementarlo en TF-18 solo hizo falta que `shared-infra` pudiera importarse a sí mismo, ver el ajuste de §2.5): `application` puede importar `shared-domain`, e `infrastructure` puede importar `shared-infra`. Se aplica la primera vez que una feature necesita Turnstile; `health` (TF-4/TF-5) no lo necesitó porque no tiene nada que compartir todavía.
 
 ### 2.5 La arquitectura se valida sola: ESLint
 
@@ -190,6 +190,7 @@ export default [
 > - `src/shared/infrastructure/api/schema.d.ts` (generado por `make openapi`, TF-5) está en `ignores` de ESLint y en `.prettierignore`: no se edita a mano y no tiene sentido formatearlo.
 > - `app` también puede importar `shared-infra` (TF-6), pero solo para los archivos de convención de Next sin lógica de negocio (`robots.ts`, `sitemap.ts`, `middleware.ts`) que necesitan leer `env.ts`. Una página o un componente de `src/app/` sigue sin poder tocar `infrastructure/` de una feature.
 > - `shared-ui` se permite a sí mismo (TF-7): los componentes de shadcn se componen entre ellos (`Dialog` usa `Button`, `Command` usa `InputGroup`). `shared-infra` y `shared-lib` siguen sin poder importar `shared-ui`.
+> - `shared-infra` se permite a sí mismo (TF-18): el adaptador de Turnstile (`shared/infrastructure/captcha/`) y su prueba se importan entre sí. `shared-ui` sigue sin poder importar `shared-infra`: el componente `Captcha` recibe el `CaptchaProvider` por props desde la feature, que lo saca del contenedor.
 
 ### 2.6 Receta: cómo se hace un cambio típico
 

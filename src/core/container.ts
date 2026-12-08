@@ -6,11 +6,15 @@ import type { CheckoutRepository } from "@/features/checkout/application/ports";
 import { HttpCheckoutRepository } from "@/features/checkout/infrastructure/http-checkout-repository";
 import type { HealthPort } from "@/features/health/application/get-health";
 import { HealthHttpRepository } from "@/features/health/infrastructure/health-http-repository";
+import type { CaptchaProvider } from "@/shared/domain/ports";
+import { TurnstileCaptchaProvider } from "@/shared/infrastructure/captcha/turnstile-captcha-provider";
 import { createHttpClient } from "@/shared/infrastructure/http/client";
+import { publicEnv } from "@/shared/infrastructure/public-env";
 
 // Puertos que el composition root entrega a la UI. Cada feature agrega el suyo y su
 // implementación en createContainer() (guía front §2.4).
 export type Container = {
+  captcha: CaptchaProvider;
   catalog: CatalogRepository;
   checkout: CheckoutRepository;
   health: HealthPort;
@@ -20,6 +24,7 @@ export type Container = {
 // Next (next.config.ts), nunca directo con el back (evita CORS y expone solo una cookie).
 export function createContainer(http: AxiosInstance = createHttpClient("")): Container {
   return {
+    captcha: new TurnstileCaptchaProvider(publicEnv.turnstileSiteKey),
     catalog: new HttpCatalogRepository(http),
     checkout: new HttpCheckoutRepository(http),
     health: new HealthHttpRepository(http),

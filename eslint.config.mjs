@@ -114,9 +114,13 @@ const eslintConfig = [
               ],
             },
             { from: ["core", "di"], allow: ["*"] },
+            { from: "shared-lib", allow: ["shared-domain", "shared-lib"] },
+            // shared-infra se permite a sí mismo (TF-18): el adaptador de Turnstile y su prueba
+            // viven en shared/infrastructure/captcha/, igual que un adaptador de una feature
+            // importa su propia infrastructure.
             {
-              from: ["shared-infra", "shared-lib"],
-              allow: ["shared-domain", "shared-lib"],
+              from: "shared-infra",
+              allow: ["shared-domain", "shared-lib", "shared-infra"],
             },
             // shared-ui se permite a sí mismo: los componentes de shadcn se componen entre
             // ellos (Dialog usa Button, Command usa InputGroup) (TF-7).

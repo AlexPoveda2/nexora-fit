@@ -19,6 +19,8 @@ jobs:
     env:
       # El build solo necesita que env.ts (Zod) vea una URL válida: no llama al back en CI.
       API_URL: http://localhost:8000
+      # Llave de prueba pública de Cloudflare Turnstile (siempre pasa): env.ts la exige.
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - uses: actions/checkout@v4
         with:
