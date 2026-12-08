@@ -7,7 +7,9 @@ function Bar({ top, height }: { top: number; height: number }) {
   return (
     <div
       ref={(node) => {
-        if (node) node.getBoundingClientRect = () => ({ top, height }) as DOMRect;
+        if (node) {
+          node.getBoundingClientRect = () => ({ top, height, bottom: top + height }) as DOMRect;
+        }
         return ref(node);
       }}
     />
@@ -15,10 +17,6 @@ function Bar({ top, height }: { top: number; height: number }) {
 }
 
 const bottomBars = () => document.documentElement.style.getPropertyValue("--bottom-bars");
-
-beforeEach(() => {
-  window.innerHeight = 800;
-});
 
 it("suma lo que ocupan las barras visibles desde abajo y lo quita al desmontarlas", () => {
   const { rerender, unmount } = render(<Bar top={736} height={64} />);
