@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { AccessView } from "@/features/access";
+import { AccessView, MagicLinkHandler } from "@/features/access";
 
 // Página interactiva (guía front §5.1): el formulario vive en el cliente. Sin indexar: no tiene
 // nada para buscadores.
@@ -9,6 +9,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AccederPage() {
+type AccederPageProps = { searchParams: Promise<{ token?: string | string[] }> };
+
+/** `/acceder` entra con el código; `/acceder?token=…` es el enlace del correo (planeación §5.6). */
+export default async function AccederPage({ searchParams }: AccederPageProps) {
+  const { token } = await searchParams;
+  if (typeof token === "string" && token) return <MagicLinkHandler key={token} token={token} />;
   return <AccessView />;
 }
