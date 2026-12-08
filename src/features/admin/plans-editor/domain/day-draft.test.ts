@@ -190,7 +190,7 @@ describe("bloques", () => {
 
     expect(keys(without)).toEqual([block(d, 1).key]);
     expect(removed).toEqual({ block: block(d, 0), index: 0 });
-    expect(restoreBlock(without, removed!)).toEqual(d);
+    expect(restoreBlock(without, removed!)).toEqual({ draft: d, restored: true });
   });
 
   it("deshacer conserva lo que se editó después y no duplica", () => {
@@ -198,10 +198,10 @@ describe("bloques", () => {
     const { draft: without, removed } = removeBlock(d, block(d, 0).key);
     const edited = setDayTitle(without, "Otro título");
 
-    const restored = restoreBlock(edited, removed!);
+    const { draft: restored } = restoreBlock(edited, removed!);
     expect(restored.title).toBe("Otro título");
     expect(keys(restored)).toEqual(keys(d));
-    expect(restoreBlock(restored, removed!)).toBe(restored);
+    expect(restoreBlock(restored, removed!)).toEqual({ draft: restored, restored: true });
   });
 
   it("si ahora hay menos bloques, el restaurado va al final", () => {
@@ -209,7 +209,28 @@ describe("bloques", () => {
     const { draft: without, removed } = removeBlock(d, block(d, 2).key);
     const { draft: fewer } = removeBlock(without, block(without, 1).key);
 
-    expect(keys(restoreBlock(fewer, removed!))).toEqual([block(d, 0).key, block(d, 2).key]);
+    expect(keys(restoreBlock(fewer, removed!).draft)).toEqual([block(d, 0).key, block(d, 2).key]);
+  });
+
+  it("con 20 bloques no se puede deshacer y lo dice", () => {
+    let d = draft();
+    const { draft: without, removed } = removeBlock(d, block(d, 0).key);
+    d = without;
+    while (canAddBlock(d)) d = addBlock(d);
+
+    expect(restoreBlock(d, removed!)).toEqual({ draft: d, restored: false });
+  });
+
+  it("deshacer en un borrador recargado no repite keys", () => {
+    const d = addBlock(draft());
+    const { removed } = removeBlock(d, block(d, 2).key);
+    // Se guardó y el editor recargó el día siguiendo el contador anterior.
+    const reloaded = toDraft(savedDay, d.seq);
+    const { draft: restored } = restoreBlock(reloaded, removed!);
+    const next = addExercise(addBlock(restored), block(restored, 0).key);
+
+    const all = [...keys(next), ...next.blocks.flatMap((b) => b.exercises.map((e) => e.key))];
+    expect(new Set(all).size).toBe(all.length);
   });
 
   it("muestra el título o, si no tiene, el nombre del tipo", () => {
@@ -274,8 +295,11 @@ describe("ejercicios", () => {
 
     expect(names(without)).toEqual(["Saltar lazo"]);
     expect(removed).toEqual({ blockKey: block(d, 0).key, exercise: exercise(d, 0, 0), index: 0 });
-    expect(restoreExercise(without, removed!)).toEqual(d);
-    expect(restoreExercise(restoreExercise(without, removed!), removed!)).toEqual(d);
+    expect(restoreExercise(without, removed!)).toEqual({ draft: d, restored: true });
+    expect(restoreExercise(restoreExercise(without, removed!).draft, removed!)).toEqual({
+      draft: d,
+      restored: true,
+    });
   });
 
   it("deshacer no hace nada si su bloque también se borró", () => {
@@ -283,7 +307,18 @@ describe("ejercicios", () => {
     const { draft: without, removed } = removeExercise(d, block(d, 0).key, exercise(d, 0, 0).key);
     const { draft: noBlock } = removeBlock(without, block(d, 0).key);
 
-    expect(restoreExercise(noBlock, removed!)).toBe(noBlock);
+    expect(restoreExercise(noBlock, removed!)).toEqual({ draft: noBlock, restored: false });
+  });
+
+  it("deshacer no se puede si el bloque llegó a 50 ejercicios", () => {
+    const d = draft();
+    const { draft: without, removed } = removeExercise(d, block(d, 0).key, exercise(d, 0, 0).key);
+    let full = without;
+    while (block(full, 0).exercises.length < MAX_EXERCISES_PER_BLOCK) {
+      full = addExercise(full, block(full, 0).key);
+    }
+
+    expect(restoreExercise(full, removed!)).toEqual({ draft: full, restored: false });
   });
 
   it("borrar un ejercicio que no existe no cambia nada", () => {
@@ -325,8 +360,10 @@ describe("videos de un ejercicio", () => {
     const d = draft();
     expect(addVideo(d, block(d, 0).key, "nada", "BOX-GOL-001")).toEqual({
       draft: d,
-      problem: null,
+      problem: "missing",
     });
+    expect(updateExercise(d, block(d, 0).key, "nada", { name: "x" })).toBe(d);
+    expect(removeVideo(d, block(d, 0).key, exercise(d, 0, 0).key, "BOX-ZZZ-001")).toBe(d);
     expect(moveExercise(d, "nada", exercise(d, 0, 0).key, 1)).toBe(d);
     expect(addExercise(d, "nada")).toBe(d);
   });
@@ -356,7 +393,7 @@ describe("toContent", () => {
     d = setDayTitle(setDuration(d, " 45 "), "  Defensa ");
     d = updateBlock(d, block(d, 0).key, { title: "   " });
     d = updateExercise(d, block(d, 0).key, exercise(d, 0, 1).key, { sets: " ", notes: " Suave " });
-    d = addVideo(d, block(d, 1).key, exercise(d, 1, 0).key, "BOX-GOL-000").draft;
+    d = addVideo(d, block(d, 1).key, exercise(d, 1, 0).key, "BOX-GOL-010").draft;
     d = addVideo(d, block(d, 1).key, exercise(d, 1, 0).key, "BOX-DEF-001").draft;
 
     const content = toContent(d);
@@ -368,6 +405,7 @@ describe("toContent", () => {
       "BOX-DEF-001",
       "BOX-GOL-001",
       "BOX-GOL-002",
+      "BOX-GOL-010",
     ]);
   });
 });
@@ -400,7 +438,13 @@ describe("isDirty", () => {
     const d = draft();
     const { draft: without, removed } = removeBlock(d, block(d, 0).key);
     expect(isDirty(without, savedDay)).toBe(true);
-    expect(isDirty(restoreBlock(without, removed!), savedDay)).toBe(false);
+    expect(isDirty(restoreBlock(without, removed!).draft, savedDay)).toBe(false);
+  });
+
+  it("vaciar la duración de un día de 0 minutos es un cambio", () => {
+    const rest = { ...savedDay, durationMin: 0, blocks: [] };
+    expect(isDirty(setDuration(toDraft(rest), ""), rest)).toBe(true);
+    expect(isDirty(setDuration(toDraft(rest), " 0 "), rest)).toBe(false);
   });
 });
 
@@ -505,6 +549,38 @@ describe("validateDraft", () => {
     expect(validateDraft(crowded).exercise).toEqual({
       [exercise(crowded, 0, 0).key]: { videos: "Máximo 10 videos por ejercicio." },
     });
+  });
+
+  it("cuenta caracteres como la API: un emoji vale uno", () => {
+    const d = draft();
+    const notes = `${"x".repeat(299)}💪`;
+    const next = updateExercise(d, block(d, 0).key, exercise(d, 0, 0).key, { notes });
+    expect(validateDraft(next).exercise).toEqual({});
+  });
+
+  it("marca un bloque con más de 50 ejercicios (un día que ya venía así)", () => {
+    const crowded = toDraft({
+      ...savedDay,
+      blocks: [
+        {
+          type: "main",
+          title: null,
+          exercises: Array.from({ length: MAX_EXERCISES_PER_BLOCK + 1 }, (_, i) => ({
+            name: `Ejercicio ${i + 1}`,
+            sets: null,
+            repsOrTime: null,
+            rest: null,
+            notes: null,
+            videoIds: [],
+          })),
+        },
+      ],
+    });
+    const issues = validateDraft(crowded);
+    expect(issues.block).toEqual({
+      [block(crowded, 0).key]: { exercises: "Máximo 50 ejercicios por bloque." },
+    });
+    expect(firstIssue(issues, crowded)).toEqual({ kind: "block", key: block(crowded, 0).key });
   });
 
   it("el primer problema sigue el orden de la pantalla", () => {

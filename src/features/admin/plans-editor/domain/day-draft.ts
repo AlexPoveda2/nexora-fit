@@ -83,9 +83,16 @@ function exerciseDraft(exercise: Exercise, key: string): ExerciseDraft {
   };
 }
 
-/** El borrador de un día tal como está guardado. */
-export function toDraft(day: Pick<Day, "title" | "durationMin" | "blocks">): DayDraft {
-  let seq = 0;
+/**
+ * El borrador de un día tal como está guardado. Al recargarlo en el mismo editor (después de
+ * guardar), `startSeq` sigue el contador del borrador anterior: así ninguna `key` vieja (por
+ * ejemplo la de un «Deshacer» pendiente) se repite.
+ */
+export function toDraft(
+  day: Pick<Day, "title" | "durationMin" | "blocks">,
+  startSeq = 0,
+): DayDraft {
+  let seq = startSeq;
   const blocks = day.blocks.map((block) => ({
     key: `b${++seq}`,
     type: block.type,
@@ -115,11 +122,19 @@ function insertAt<T>(items: T[], index: number, item: T): T[] {
 const indexOfKey = (items: { key: string }[], key: string) =>
   items.findIndex((item) => item.key === key);
 
+/** El número de una `key` (`b12` → 12), para que el contador nunca vuelva a darla. */
+const keyNumber = (key: string) => Number(key.slice(1)) || 0;
+
 /** Primero, último: para apagar «Mover arriba» y «Mover abajo» (UX.md). */
 export function position(items: { key: string }[], key: string) {
   const index = indexOfKey(items, key);
   return { isFirst: index === 0, isLast: index === items.length - 1 };
 }
+
+const findExercise = (draft: DayDraft, blockKey: string, exerciseKey: string) =>
+  draft.blocks
+    .find(({ key }) => key === blockKey)
+    ?.exercises.find(({ key }) => key === exerciseKey);
 
 function updateBlocks(
   draft: DayDraft,
@@ -215,13 +230,18 @@ export function removeBlock(
   };
 }
 
+/** Resultado de «Deshacer»: `restored` es `false` si no se pudo (la UI lo explica). */
+export type Restore = { draft: DayDraft; restored: boolean };
+
 /**
  * «Deshacer» el borrado de un bloque: vuelve a su posición (o al final, si ahora hay menos). Si
- * ya volvió o el día llegó al tope de bloques, no cambia nada.
+ * ya volvió, no cambia nada; si el día llegó al tope de bloques, no se puede.
  */
-export function restoreBlock(draft: DayDraft, { block, index }: RemovedBlock): DayDraft {
-  if (indexOfKey(draft.blocks, block.key) >= 0 || !canAddBlock(draft)) return draft;
-  return { ...draft, blocks: insertAt(draft.blocks, index, block) };
+export function restoreBlock(draft: DayDraft, { block, index }: RemovedBlock): Restore {
+  if (indexOfKey(draft.blocks, block.key) >= 0) return { draft, restored: true };
+  if (!canAddBlock(draft)) return { draft, restored: false };
+  const seq = Math.max(draft.seq, ...[block, ...block.exercises].map(({ key }) => keyNumber(key)));
+  return { draft: { ...draft, seq, blocks: insertAt(draft.blocks, index, block) }, restored: true };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -253,6 +273,7 @@ export function updateExercise(
   exerciseKey: string,
   changes: Partial<Pick<ExerciseDraft, ExerciseField>>,
 ): DayDraft {
+  if (!findExercise(draft, blockKey, exerciseKey)) return draft;
   return updateExercises(draft, blockKey, (list) =>
     list.map((exercise) => (exercise.key === exerciseKey ? { ...exercise, ...changes } : exercise)),
   );
@@ -290,18 +311,18 @@ export function removeExercise(
 }
 
 /**
- * «Deshacer» el borrado de un ejercicio: vuelve a su bloque y su posición. Si el bloque ya no
- * está (también se borró), si ya volvió o si el bloque llegó al tope, no cambia nada.
+ * «Deshacer» el borrado de un ejercicio: vuelve a su bloque y su posición. Si ya volvió, no cambia
+ * nada; si su bloque ya no está (también se borró) o llegó al tope, no se puede.
  */
 export function restoreExercise(
   draft: DayDraft,
   { blockKey, exercise, index }: RemovedExercise,
-): DayDraft {
+): Restore {
   const block = draft.blocks.find(({ key }) => key === blockKey);
-  if (!block || indexOfKey(block.exercises, exercise.key) >= 0 || !canAddExercise(block)) {
-    return draft;
-  }
-  return updateExercises(draft, blockKey, (list) => insertAt(list, index, exercise));
+  if (block && indexOfKey(block.exercises, exercise.key) >= 0) return { draft, restored: true };
+  if (!block || !canAddExercise(block)) return { draft, restored: false };
+  const next = updateExercises(draft, blockKey, (list) => insertAt(list, index, exercise));
+  return { draft: { ...next, seq: Math.max(draft.seq, keyNumber(exercise.key)) }, restored: true };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -315,7 +336,8 @@ export const normalizeVideoId = (raw: string) => raw.trim().toUpperCase();
 /** Tiene la forma de un ID de la biblioteca (`BOX-GOL-001`, planeación §7.2). */
 export const isVideoIdFormat = (id: string) => VIDEO_ID.test(id) && !id.endsWith("-000");
 
-export type AddVideoProblem = "format" | "duplicate" | "limit";
+/** `missing`: el ejercicio ya no está (se borró mientras se escribía el ID). */
+export type AddVideoProblem = "format" | "duplicate" | "limit" | "missing";
 
 /**
  * Adjunta un video al ejercicio. Devuelve el borrador sin cambios y el motivo si el ID no tiene la
@@ -329,10 +351,8 @@ export function addVideo(
   rawId: string,
 ): { draft: DayDraft; problem: AddVideoProblem | null } {
   const id = normalizeVideoId(rawId);
-  const exercise = draft.blocks
-    .find(({ key }) => key === blockKey)
-    ?.exercises.find(({ key }) => key === exerciseKey);
-  if (!exercise) return { draft, problem: null };
+  const exercise = findExercise(draft, blockKey, exerciseKey);
+  if (!exercise) return { draft, problem: "missing" };
   if (!isVideoIdFormat(id)) return { draft, problem: "format" };
   if (exercise.videoIds.includes(id)) return { draft, problem: "duplicate" };
   if (exercise.videoIds.length >= MAX_VIDEOS_PER_EXERCISE) return { draft, problem: "limit" };
@@ -352,6 +372,7 @@ export function removeVideo(
   exerciseKey: string,
   videoId: string,
 ): DayDraft {
+  if (!findExercise(draft, blockKey, exerciseKey)?.videoIds.includes(videoId)) return draft;
   return updateExercises(draft, blockKey, (list) =>
     list.map((item) =>
       item.key === exerciseKey
@@ -391,6 +412,8 @@ export function toContent(draft: DayDraft): DayContent {
  * espacio de más o reordenar los videos de un ejercicio (la API los guarda por ID) no cuenta.
  */
 export function isDirty(draft: DayDraft, saved: Pick<Day, "title" | "durationMin" | "blocks">) {
+  // La duración se compara como texto: un campo vacío (o con letras) no es el 0 guardado.
+  if (draft.durationMin.trim() !== String(saved.durationMin)) return true;
   return JSON.stringify(toContent(draft)) !== JSON.stringify(toContent(toDraft(saved)));
 }
 
@@ -398,7 +421,7 @@ export function isDirty(draft: DayDraft, saved: Pick<Day, "title" | "durationMin
 // Validación antes de guardar (las mismas reglas de la API)
 
 export type ExerciseIssues = Partial<Record<ExerciseField | "videos", string>>;
-export type BlockIssues = { title?: string };
+export type BlockIssues = { title?: string; exercises?: string };
 
 export type DayIssues = {
   title?: string;
@@ -410,8 +433,11 @@ export type DayIssues = {
   exercise: Record<string, ExerciseIssues>;
 };
 
+/** Largo en caracteres, como la API (un emoji cuenta 1, no 2 como en `length`). */
+const charCount = (text: string) => [...text.trim()].length;
+
 const tooLong = (text: string, max: number) =>
-  text.trim().length > max ? `Máximo ${max} caracteres.` : undefined;
+  charCount(text) > max ? `Máximo ${max} caracteres.` : undefined;
 
 const compact = <T extends object>(issues: T): T | null =>
   Object.values(issues).some(Boolean)
@@ -453,11 +479,17 @@ export function validateDraft(draft: DayDraft): DayIssues {
     exercise: {},
   };
   for (const block of draft.blocks) {
-    const titleIssue = tooLong(block.title, MAX_BLOCK_TITLE);
-    if (titleIssue) issues.block[block.key] = { title: titleIssue };
+    const found = compact<BlockIssues>({
+      title: tooLong(block.title, MAX_BLOCK_TITLE),
+      exercises:
+        block.exercises.length > MAX_EXERCISES_PER_BLOCK
+          ? `Máximo ${MAX_EXERCISES_PER_BLOCK} ejercicios por bloque.`
+          : undefined,
+    });
+    if (found) issues.block[block.key] = found;
     for (const exercise of block.exercises) {
-      const found = exerciseIssues(exercise);
-      if (found) issues.exercise[exercise.key] = found;
+      const exerciseFound = exerciseIssues(exercise);
+      if (exerciseFound) issues.exercise[exercise.key] = exerciseFound;
     }
   }
   return issues;
