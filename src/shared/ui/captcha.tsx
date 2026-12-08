@@ -32,7 +32,7 @@ export function Captcha({ provider, theme = "light", onTokenChange }: CaptchaPro
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    return provider.render(
+    const remove = provider.render(
       container,
       { theme },
       {
@@ -47,6 +47,13 @@ export function Captcha({ provider, theme = "light", onTokenChange }: CaptchaPro
         },
       },
     );
+    return () => {
+      remove();
+      // El token del widget que se quita ya no sirve (o ya se gastó al enviar): el formulario no
+      // debe volver a mandarlo mientras el captcha nuevo entrega el suyo.
+      onTokenChangeRef.current(null);
+      setFailed(false);
+    };
   }, [provider, theme]);
 
   return (
@@ -56,7 +63,8 @@ export function Captcha({ provider, theme = "light", onTokenChange }: CaptchaPro
       {failed ? (
         <p role="alert" className="text-danger flex items-start gap-1.5 text-sm">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          No pudimos cargar la verificación de seguridad. Revisa tu conexión y recarga la página.
+          No pudimos completar la verificación de seguridad. Si no se resuelve sola en unos
+          segundos, revisa tu conexión y recarga la página.
         </p>
       ) : null}
     </div>

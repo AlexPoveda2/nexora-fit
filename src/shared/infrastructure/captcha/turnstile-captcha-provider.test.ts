@@ -116,6 +116,35 @@ it("carga el script de Cloudflare una sola vez, aunque se dibujen dos captchas",
   expect(turnstile.render).toHaveBeenCalledTimes(2);
 });
 
+it("no agrega un segundo script si otro proveedor ya lo está cargando", () => {
+  new TurnstileCaptchaProvider("llave").render(
+    document.createElement("div"),
+    { theme: "light" },
+    callbacks(),
+  );
+  new TurnstileCaptchaProvider("llave").render(
+    document.createElement("div"),
+    { theme: "light" },
+    callbacks(),
+  );
+
+  expect(turnstileScripts()).toHaveLength(1);
+});
+
+it("si el script carga pero no es Turnstile, avisa el error y el siguiente intento lo vuelve a pedir", async () => {
+  const provider = new TurnstileCaptchaProvider("llave");
+  const cb = callbacks();
+
+  provider.render(document.createElement("div"), { theme: "light" }, cb);
+  turnstileScripts()[0]!.dispatchEvent(new Event("load"));
+  await flush();
+
+  expect(cb.onError).toHaveBeenCalledTimes(1);
+  expect(turnstileScripts()).toHaveLength(0);
+  provider.render(document.createElement("div"), { theme: "light" }, callbacks());
+  expect(turnstileScripts()).toHaveLength(1);
+});
+
 it("si el script no carga, avisa el error y el siguiente intento lo vuelve a pedir", async () => {
   const provider = new TurnstileCaptchaProvider("llave");
   const cb = callbacks();

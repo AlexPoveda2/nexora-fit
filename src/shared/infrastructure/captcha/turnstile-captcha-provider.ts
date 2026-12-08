@@ -72,20 +72,27 @@ export class TurnstileCaptchaProvider implements CaptchaProvider {
   private load(): Promise<Turnstile> {
     if (window.turnstile) return Promise.resolve(window.turnstile);
     this.loading ??= new Promise<Turnstile>((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = SCRIPT_URL;
-      script.async = true;
-      script.onload = () => {
-        if (window.turnstile) resolve(window.turnstile);
-        else reject(new Error("Turnstile no quedó disponible"));
-      };
-      script.onerror = () => {
-        // Sin conexión o bloqueado: se quita el intento para que el próximo render reintente.
+      // Cloudflare pide no cargar api.js dos veces: si otro proveedor (p. ej. un contenedor
+      // nuevo tras Fast Refresh) ya lo está cargando, se espera ese mismo script.
+      const existing = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_URL}"]`);
+      const script = existing ?? document.createElement("script");
+      // Sin conexión, bloqueado o una respuesta que no es el script: se quita el intento para
+      // que el próximo render lo vuelva a pedir.
+      const fail = () => {
         script.remove();
         this.loading = undefined;
         reject(new Error("No se pudo cargar Turnstile"));
       };
-      document.head.appendChild(script);
+      script.addEventListener("load", () => {
+        if (window.turnstile) resolve(window.turnstile);
+        else fail();
+      });
+      script.addEventListener("error", fail);
+      if (!existing) {
+        script.src = SCRIPT_URL;
+        script.async = true;
+        document.head.appendChild(script);
+      }
     });
     return this.loading;
   }

@@ -100,7 +100,7 @@ Muchas pantallas solo leen datos ("traer el catálogo"). En ese caso el hook de 
 - En los Server Components, `src/core/server-container.ts` (marcado `server-only`) crea otro contenedor con la URL interna de la API.
 - En las pruebas se pasa un contenedor con *fakes* (§11.3). No hace falta MSW ni mocks de Axios para probar la UI.
 
-> **Ajuste de la planeación (§10): puertos compartidos entre features.** Turnstile lo usan `checkout`, `access` y `admin/auth`. En vez de repetir `CaptchaProvider` (puerto) y su adaptador en cada una, el puerto vive en `shared/domain/ports.ts` y la implementación en `shared/infrastructure/`, y cada feature lo consume desde ahí. Las reglas de `boundaries` de §2.5 ya lo permiten sin ajustes: `application` puede importar `shared-domain`, e `infrastructure` puede importar `shared-infra`. Se aplica la primera vez que una feature necesita Turnstile; `health` (TF-4/TF-5) no lo necesitó porque no tiene nada que compartir todavía.
+> **Ajuste de la planeación (§10): puertos compartidos entre features.** Turnstile lo usan `checkout`, `access` y `admin/auth`. En vez de repetir `CaptchaProvider` (puerto) y su adaptador en cada una, el puerto vive en `shared/domain/ports.ts` y la implementación en `shared/infrastructure/`, y cada feature lo consume desde ahí. Las reglas de `boundaries` de §2.5 lo permiten (al implementarlo en TF-18 solo hizo falta que `shared-infra` pudiera importarse a sí mismo, ver el ajuste de §2.5): `application` puede importar `shared-domain`, e `infrastructure` puede importar `shared-infra`. Se aplica la primera vez que una feature necesita Turnstile; `health` (TF-4/TF-5) no lo necesitó porque no tiene nada que compartir todavía.
 
 ### 2.5 La arquitectura se valida sola: ESLint
 

@@ -43,7 +43,7 @@ it("explica el problema si el captcha no carga, y lo quita cuando llega un token
 
   act(() => provider.callbacks?.onError());
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "No pudimos cargar la verificación de seguridad",
+    "No pudimos completar la verificación de seguridad",
   );
   expect(onTokenChange).toHaveBeenLastCalledWith(null);
 
@@ -62,4 +62,17 @@ it("no vuelve a dibujar el desafío cuando el padre cambia el callback, y lo qui
 
   unmount();
   expect(provider.removed).toBe(1);
+});
+
+it("al cambiar el captcha por uno nuevo, el formulario deja de tener el token gastado", () => {
+  const onTokenChange = jest.fn();
+  const provider = new ControlledCaptcha();
+  const { rerender } = render(
+    <Captcha key={1} provider={provider} onTokenChange={onTokenChange} />,
+  );
+  act(() => provider.callbacks?.onToken("token-gastado"));
+
+  rerender(<Captcha key={2} provider={provider} onTokenChange={onTokenChange} />);
+
+  expect(onTokenChange).toHaveBeenLastCalledWith(null);
 });
