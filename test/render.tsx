@@ -1,5 +1,5 @@
-import { render, type RenderOptions } from "@testing-library/react";
-import type { ReactElement } from "react";
+import { render, renderHook, type RenderOptions } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
 
 import type { Container } from "@/core/container";
 import { Providers } from "@/core/providers";
@@ -31,5 +31,18 @@ export function renderWithContainer(
   return render(ui, {
     wrapper: ({ children }) => <Providers container={container}>{children}</Providers>,
     ...options,
+  });
+}
+
+/** `renderHook` con el contenedor de fakes, para los hooks de ui/ que leen el contenedor. */
+export function renderHookWithContainer<Result>(
+  hook: () => Result,
+  fakes: Partial<Container> = {},
+) {
+  const container: Container = { ...emptyContainer(), ...fakes };
+  return renderHook(hook, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <Providers container={container}>{children}</Providers>
+    ),
   });
 }
