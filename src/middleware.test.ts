@@ -1,6 +1,8 @@
 /** @jest-environment node */
 import { NextRequest } from "next/server";
 
+import { SESSION_GUARDS } from "@/shared/lib/session-routes";
+
 import { config, middleware } from "./middleware";
 
 function request(path: string, headers: Record<string, string> = {}) {
@@ -31,6 +33,6 @@ it("en /api/v1 no exige sesión y reescribe los encabezados de la IP (client-ip.
   expect(response.headers.get("x-middleware-request-x-nexora-client-ip")).toBeNull();
 });
 
-it("el matcher cubre /mis-planes con y sin subrutas", () => {
-  expect(config.matcher).toContain("/mis-planes/:path*");
+it("el matcher cubre cada ruta protegida de SESSION_GUARDS, con y sin subrutas", () => {
+  for (const { prefix } of SESSION_GUARDS) expect(config.matcher).toContain(`${prefix}/:path*`);
 });

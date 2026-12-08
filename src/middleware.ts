@@ -15,7 +15,7 @@ export function middleware(request: NextRequest) {
   // /api/v1: corre antes del rewrite de next.config.ts y agrega la IP del visitante y el secreto
   // compartido para que el back cuente los límites por visitante (issue #113). Los encabezados
   // nuevos sí llegan al destino del rewrite externo.
-  if (pathname.startsWith("/api/v1/")) {
+  if (pathname === "/api/v1" || pathname.startsWith("/api/v1/")) {
     return NextResponse.next({
       request: { headers: withClientIp(request.headers, secret, trustedHops) },
     });

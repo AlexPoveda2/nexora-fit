@@ -22,7 +22,7 @@ async function failMutation(client: ReturnType<typeof createQueryClient>, error:
 }
 
 it("un 401 UNAUTHENTICATED en una query limpia la caché y va al login", async () => {
-  const onSessionEnded = jest.fn();
+  const onSessionEnded = jest.fn(() => true);
   const client = createQueryClient(onSessionEnded);
   client.setQueryData(["me"], { name: "Laura" });
 
@@ -33,7 +33,7 @@ it("un 401 UNAUTHENTICATED en una query limpia la caché y va al login", async (
 });
 
 it("también en una mutación (p. ej. cerrar otros dispositivos con la sesión ya vencida)", async () => {
-  const onSessionEnded = jest.fn();
+  const onSessionEnded = jest.fn(() => true);
   const client = createQueryClient(onSessionEnded);
   client.setQueryData(["overview"], { plans: [] });
 
@@ -44,7 +44,7 @@ it("también en una mutación (p. ej. cerrar otros dispositivos con la sesión y
 });
 
 it("con varias consultas en 401 a la vez, va al login una sola vez", async () => {
-  const onSessionEnded = jest.fn();
+  const onSessionEnded = jest.fn(() => true);
   const client = createQueryClient(onSessionEnded);
 
   await Promise.all([failQuery(client, sessionEnded()), failQuery(client, sessionEnded())]);
@@ -52,8 +52,18 @@ it("con varias consultas en 401 a la vez, va al login una sola vez", async () =>
   expect(onSessionEnded).toHaveBeenCalledTimes(1);
 });
 
+it("si no navegó (ya estaba en el login), el siguiente 401 vuelve a reaccionar", async () => {
+  const onSessionEnded = jest.fn(() => false);
+  const client = createQueryClient(onSessionEnded);
+
+  await failQuery(client, sessionEnded());
+  await failQuery(client, sessionEnded());
+
+  expect(onSessionEnded).toHaveBeenCalledTimes(2);
+});
+
 it("no reacciona a los 401 de un intento de entrar ni a otros errores", async () => {
-  const onSessionEnded = jest.fn();
+  const onSessionEnded = jest.fn(() => true);
   const client = createQueryClient(onSessionEnded);
   client.setQueryData(["me"], { name: "Laura" });
 
@@ -66,7 +76,7 @@ it("no reacciona a los 401 de un intento de entrar ni a otros errores", async ()
 });
 
 it("las queries no reintentan un 4xx y las mutaciones nunca reintentan", () => {
-  const client = createQueryClient(jest.fn());
+  const client = createQueryClient(jest.fn(() => true));
   const { queries, mutations } = client.getDefaultOptions();
   const retry = queries?.retry as (count: number, error: unknown) => boolean;
 

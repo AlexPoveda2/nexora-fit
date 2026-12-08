@@ -1,5 +1,7 @@
 import { AppError } from "@/shared/domain/errors";
 
+import { STUDENT_HOME_PATH } from "./student-session";
+
 // Qué páginas exigen una sesión y a qué login se va sin ella (guía front §5.3, planeación front
 // §6). Lo usan middleware.ts (sin la cookie) y el manejo global de 401 de core/providers.tsx
 // (con la cookie, pero la API ya no la acepta).
@@ -16,7 +18,7 @@ type SessionGuard = {
 };
 
 export const SESSION_GUARDS: readonly SessionGuard[] = [
-  { prefix: "/mis-planes", cookie: "nxf_session", login: STUDENT_LOGIN_PATH },
+  { prefix: STUDENT_HOME_PATH, cookie: "nxf_session", login: STUDENT_LOGIN_PATH },
 ];
 
 function guardFor(pathname: string): SessionGuard | undefined {

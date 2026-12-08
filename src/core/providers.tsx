@@ -9,10 +9,16 @@ import { isSessionEnded, loginPathFor } from "@/shared/lib/session-routes";
 import { createContainer, type Container } from "./container";
 import { ContainerContext } from "./use-container";
 
-/** Lleva al login de la página actual con una navegación completa: no queda estado en memoria. */
-function goToLogin() {
+/**
+ * Lleva al login de la página actual con una navegación completa: no queda estado en memoria.
+ * Devuelve si navegó (en el servidor, o si ya está en el login, no hay a dónde ir).
+ */
+function goToLogin(): boolean {
+  if (typeof window === "undefined") return false;
   const login = loginPathFor(window.location.pathname);
-  if (window.location.pathname !== login) window.location.assign(login);
+  if (window.location.pathname === login) return false;
+  window.location.assign(login);
+  return true;
 }
 
 /**
@@ -22,13 +28,14 @@ function goToLogin() {
  * queries reintentan una vez, salvo en errores 4xx (no tiene sentido repetir una petición mal
  * formada).
  */
-export function createQueryClient(onSessionEnded: () => void = goToLogin): QueryClient {
-  let ended = false;
+export function createQueryClient(onSessionEnded: () => boolean = goToLogin): QueryClient {
+  // Solo se marca si de verdad se navegó: si no (ya estaba en el login), el próximo 401 de una
+  // sesión nueva en este mismo QueryClient tiene que volver a reaccionar.
+  let leaving = false;
   function handleError(error: unknown) {
-    if (!isSessionEnded(error) || ended) return;
-    ended = true;
+    if (!isSessionEnded(error) || leaving) return;
     queryClient.clear();
-    onSessionEnded();
+    leaving = onSessionEnded();
   }
 
   const queryClient = new QueryClient({
