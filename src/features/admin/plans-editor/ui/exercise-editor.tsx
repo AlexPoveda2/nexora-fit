@@ -236,6 +236,7 @@ function ExerciseVideos({
   const [problem, setProblem] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const searchButton = useRef<HTMLButtonElement>(null);
+  const limitNotice = useRef<HTMLParagraphElement>(null);
   const inputId = fieldId.exercise(exercise.key, "videos");
   const errorId = `${inputId}-error`;
   const shownError = problem ?? error;
@@ -299,7 +300,17 @@ function ExerciseVideos({
         <p className="text-muted-foreground text-sm">Sin videos.</p>
       )}
       {full ? (
-        <p className="text-muted-foreground text-sm">{VIDEO_PROBLEM.limit}</p>
+        // Lleva el id del campo: con el ejercicio lleno, el foco del primer problema y el error
+        // de videos (UNKNOWN_VIDEO_IDS) llegan aquí.
+        <p
+          ref={limitNotice}
+          id={inputId}
+          tabIndex={-1}
+          aria-describedby={shownError ? errorId : undefined}
+          className="text-muted-foreground text-sm outline-none"
+        >
+          {VIDEO_PROBLEM.limit}
+        </p>
       ) : (
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button
@@ -347,7 +358,7 @@ function ExerciseVideos({
         sport={library.sport}
         selectedIds={exercise.videoIds}
         onPick={pick}
-        returnFocus={searchButton}
+        returnFocus={() => searchButton.current ?? limitNotice.current}
       />
     </div>
   );

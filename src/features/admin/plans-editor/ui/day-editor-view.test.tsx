@@ -8,6 +8,7 @@ import {
   DAY_ID,
   FakePlansEditorRepository,
   PLAN_ID,
+  samplePlanTree,
 } from "@/test/fakes/fake-plans-editor-repository";
 import { mockRouter } from "@/test/next-navigation";
 import { renderWithContainer } from "@/test/render";
@@ -223,8 +224,9 @@ describe("buscador de videos", () => {
     const dialog = await openPicker(user);
     await user.click(within(dialog).getByRole("button", { name: "Todos" }));
     await user.type(within(dialog).getByRole("combobox", { name: /Buscar video/ }), "gen-mov");
+    await waitFor(() => expect(within(dialog).getAllByRole("option")).toHaveLength(1));
 
-    await user.click(await within(dialog).findByRole("option", { name: /GEN-MOV-001/ }));
+    await user.click(within(dialog).getByRole("option", { name: /GEN-MOV-001/ }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const movilidad = exerciseItem(/Movilidad articular general/);
@@ -273,6 +275,59 @@ describe("buscador de videos", () => {
     expect(
       within(exerciseItem(/Movilidad articular general/)).getByText("CAL-FUN-001"),
     ).toBeInTheDocument();
+  });
+
+  it("mientras la búsqueda no llega, lo de antes no se puede elegir", async () => {
+    const { user } = setup();
+    await ready();
+    const dialog = await openPicker(user);
+    await within(dialog).findByRole("option", { name: /BOX-GOL-001/ });
+
+    await user.type(within(dialog).getByRole("combobox", { name: /Buscar video/ }), "BOX-GOL-002");
+    await user.keyboard("{Enter}");
+
+    expect(screen.getByRole("dialog", { name: "Agregar video" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("option", { name: /BOX-GOL-001/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await waitFor(() => expect(within(dialog).getAllByRole("option")).toHaveLength(1));
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(
+      within(exerciseItem(/Movilidad articular general/)).getByText("BOX-GOL-002"),
+    ).toBeInTheDocument();
+  });
+
+  it("si el video elegido llena el ejercicio, el foco va al aviso del máximo", async () => {
+    const tree = samplePlanTree();
+    tree.levels[0]!.weeks[0]!.days[0]!.blocks[0]!.exercises[0]!.videoIds = Array.from(
+      { length: 9 },
+      (_, i) => `BOX-GOL-${String(i + 101)}`,
+    );
+    const { user } = setup(new FakePlansEditorRepository({ trees: { [PLAN_ID]: tree } }));
+    await ready();
+    const dialog = await openPicker(user);
+
+    await user.click(await within(dialog).findByRole("option", { name: /BOX-GOL-001/ }));
+
+    const notice = await within(exerciseItem(/Movilidad articular general/)).findByText(
+      "Máximo 10 videos por ejercicio.",
+    );
+    await waitFor(() => expect(notice).toHaveFocus());
+  });
+
+  it("si los deportes no cargan, la ficha del deporte del plan sigue marcada", async () => {
+    const { user } = setup(
+      new FakePlansEditorRepository({ errors: { sports: [new AppError("FORBIDDEN", 403)] } }),
+    );
+    await ready();
+    const dialog = await openPicker(user);
+
+    expect(within(dialog).getByRole("button", { name: "BOX" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("si la búsqueda falla, lo dice y deja reintentar", async () => {

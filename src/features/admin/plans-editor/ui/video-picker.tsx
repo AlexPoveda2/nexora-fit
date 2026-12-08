@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { errorMessage } from "@/shared/lib/error-messages";
 import { cn } from "@/shared/lib/utils";
@@ -39,15 +39,18 @@ const SEARCH_DELAY_MS = 300;
 type VideoPickerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Nombre del ejercicio, para el título («Agregar video a "Golpe recto"»). */
+  /** Nombre del ejercicio, para la descripción («A "Golpe recto". Busca por ID o título.»). */
   exerciseLabel: string;
   /** El deporte del plan: el buscador arranca filtrado por él. */
   sport: string;
   /** Los que ya tiene el ejercicio: salen marcados y no se pueden volver a elegir. */
   selectedIds: readonly string[];
   onPick: (video: PlanVideoRef) => void;
-  /** A dónde vuelve el foco al cerrar (el botón que lo abrió). */
-  returnFocus: RefObject<HTMLElement | null>;
+  /**
+   * A dónde vuelve el foco al cerrar: el botón que lo abrió o, si el video elegido llenó el
+   * ejercicio y el botón ya no está, el aviso del máximo.
+   */
+  returnFocus: () => HTMLElement | null;
 };
 
 /**
@@ -69,9 +72,10 @@ export function VideoPicker({
       <DialogContent
         // Se abre sin DialogTrigger: el foco vuelve a mano al botón «Buscar video».
         onCloseAutoFocus={(event) => {
-          if (!returnFocus.current) return;
+          const target = returnFocus();
+          if (!target) return;
           event.preventDefault();
-          returnFocus.current.focus();
+          target.focus();
         }}
         className={cn(
           "flex flex-col gap-3 sm:max-h-[min(40rem,calc(100dvh-4rem))] sm:max-w-lg",
@@ -122,11 +126,18 @@ function PickerBody({
   const search = useMemo(() => toVideoSearch(q, sport), [q, sport]);
   const results = useVideoSearch(search, true);
   const sports = useSports(true);
-  const sportOptions = useMemo(
-    () => sportsFirst(sports.data ?? [], planSport),
-    [sports.data, planSport],
-  );
-  const searching = results.isFetching || text.trim() !== q.trim();
+  // El deporte del plan siempre tiene su ficha (marcada al abrir), aunque los deportes no hayan
+  // llegado o fallen: si no, la lista saldría filtrada sin que nada lo diga.
+  const sportOptions = useMemo(() => {
+    const list = sportsFirst(sports.data ?? [], planSport);
+    return list.some((option) => option.code === planSport)
+      ? list
+      : [{ code: planSport, name: planSport }, ...list];
+  }, [sports.data, planSport]);
+  // Lo que se ve todavía es de la búsqueda anterior (texto sin enviar o resultados de antes): no
+  // se puede elegir, para que Enter justo después de pegar un ID no agregue otro video.
+  const stale = text.trim() !== q.trim() || results.isPlaceholderData;
+  const searching = results.isFetching || stale;
 
   // El resaltado (↑↓ y Enter) lo lleva el componente: al llegar resultados nuevos queda en el
   // primero que se puede elegir. cmdk solo lo hace al escribir, y aquí los resultados llegan después.
@@ -197,7 +208,11 @@ function PickerBody({
       ) : (
         <CommandList
           aria-label="Videos"
-          className="-mx-1 max-h-none min-h-0 flex-1 px-1 sm:max-h-96"
+          aria-busy={stale || undefined}
+          className={cn(
+            "-mx-1 max-h-none min-h-0 flex-1 px-1 transition-opacity sm:max-h-96",
+            stale && "opacity-60",
+          )}
         >
           {results.data?.items.map((video) => {
             const added = selectedIds.includes(video.id);
@@ -205,7 +220,7 @@ function PickerBody({
               <CommandItem
                 key={video.id}
                 value={video.id}
-                disabled={added}
+                disabled={added || stale}
                 data-checked={added}
                 onSelect={() => onPick(video)}
                 className="min-h-11 gap-3 py-2"
