@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle, Trash2 } from "lucide-react";
-import { useState, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 
 import {
   AlertDialog,
@@ -14,8 +14,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/shared/ui/alert-dialog";
-import { Button } from "@/shared/ui/button";
 import { FieldError } from "@/shared/ui/field-error";
+
+import { TreeButton } from "./tree-button";
 
 type ConfirmDeleteProps = {
   /** Lo que lee el lector de pantalla en el botón de ícono («Borrar la semana 2»). */
@@ -25,12 +26,18 @@ type ConfirmDeleteProps = {
   description: string;
   /** El verbo del botón que confirma («Borrar semana»). */
   action: string;
-  disabled?: boolean;
+  /** Otra edición se está guardando: el botón espera (sin perder el foco). */
+  busy: boolean;
   /** Si falla, el diálogo sigue abierto con el error; si sale bien, se cierra. */
   onConfirm: () => Promise<unknown>;
   pending: boolean;
   error: string | null;
   onReset: () => void;
+  /**
+   * A dónde va el foco después de borrar: el botón que abrió el diálogo desaparece con su fila y
+   * el foco caería al `body`.
+   */
+  focusAfterDelete: () => HTMLElement | null;
 };
 
 /** Botón de ícono `Trash2` que pide confirmación con `AlertDialog` (UX.md «Confirmaciones»). */
@@ -39,20 +46,32 @@ export function ConfirmDelete({
   title,
   description,
   action,
-  disabled,
+  busy,
   onConfirm,
   pending,
   error,
   onReset,
+  focusAfterDelete,
 }: ConfirmDeleteProps) {
   const [open, setOpen] = useState(false);
+  const deleted = useRef(false);
 
   function handleConfirm(event: MouseEvent) {
     event.preventDefault();
     onConfirm().then(
-      () => setOpen(false),
+      () => {
+        deleted.current = true;
+        setOpen(false);
+      },
       () => undefined, // el error lo pinta `error`
     );
+  }
+
+  function handleCloseAutoFocus(event: Event) {
+    if (!deleted.current) return;
+    deleted.current = false;
+    event.preventDefault();
+    focusAfterDelete()?.focus();
   }
 
   function handleOpenChange(next: boolean) {
@@ -64,11 +83,11 @@ export function ConfirmDelete({
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={label} disabled={disabled}>
+        <TreeButton variant="ghost" size="icon" aria-label={label} busy={busy}>
           <Trash2 aria-hidden />
-        </Button>
+        </TreeButton>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={handleCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>

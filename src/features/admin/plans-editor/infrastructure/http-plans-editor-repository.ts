@@ -63,10 +63,14 @@ function toDay(data: DayResponse): Day {
   };
 }
 
+const byNumber = (a: { number: number }, b: { number: number }) => a.number - b.number;
+
+// La UI se apoya en el orden (↑↓, «el nuevo va al final»): se ordena por número aunque la API ya
+// los mande así.
 const toWeek = (data: WeekResponse): Week => ({
   id: data.id,
   number: data.number,
-  days: data.days.map(toDay),
+  days: [...data.days].sort(byNumber).map(toDay),
 });
 
 function toLevel(data: LevelResponse): Level {
@@ -78,7 +82,7 @@ function toLevel(data: LevelResponse): Level {
     daysPerWeek: data.days_per_week,
     minutesPerSession: data.minutes_per_session,
     outcome: data.outcome,
-    weeks: data.weeks.map(toWeek),
+    weeks: [...data.weeks].sort(byNumber).map(toWeek),
   };
 }
 

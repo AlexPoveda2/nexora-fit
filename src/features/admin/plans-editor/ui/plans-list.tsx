@@ -22,10 +22,12 @@ export function PlansList() {
     <div className="flex flex-col gap-6 px-4 py-6 lg:px-8 lg:py-10">
       {/* En celular, el título ya está en la barra superior de AdminShell. */}
       <h1 className="font-display text-display-2 tracking-[0.01em] max-lg:sr-only">Planes</h1>
-      {plans.isPending ? (
-        <ListSkeleton />
-      ) : plans.isError ? (
-        <ErrorState message={errorMessage(plans.error)} onRetry={() => void plans.refetch()} />
+      {plans.data === undefined ? (
+        plans.isError ? (
+          <ErrorState message={errorMessage(plans.error)} onRetry={() => void plans.refetch()} />
+        ) : (
+          <ListSkeleton />
+        )
       ) : plans.data.length === 0 ? (
         <EmptyState icon={ListChecks} title="Todavía no hay planes" />
       ) : (

@@ -215,3 +215,18 @@ describe("HttpPlansEditorRepository", () => {
     expect(plan.levels[0]!.weeks[0]!.days[0]!.blocks[0]!.type).toBe("other");
   });
 });
+
+it("ordena semanas y días por número aunque lleguen desordenados", async () => {
+  const messy = JSON.parse(JSON.stringify(treeResponse)) as typeof treeResponse;
+  const week = messy.levels[1]!.weeks[0]!;
+  const day2 = { ...week.days[0]!, id: "dia-2", number: 2 };
+  week.days = [day2, week.days[0]!];
+  messy.levels[1]!.weeks = [{ ...week, id: "semana-2", number: 2, days: [] }, week];
+  const get = jest.fn().mockResolvedValue({ data: messy });
+  const repo = new HttpPlansEditorRepository({ get } as unknown as AxiosInstance);
+
+  const plan = await repo.get("x");
+
+  expect(plan.levels[0]!.weeks.map((w) => w.number)).toEqual([1, 2]);
+  expect(plan.levels[0]!.weeks[0]!.days.map((d) => d.number)).toEqual([1, 2]);
+});

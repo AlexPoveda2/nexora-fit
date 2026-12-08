@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp, Copy, LoaderCircle, Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   Accordion,
@@ -10,7 +10,6 @@ import {
   AccordionTrigger,
 } from "@/shared/ui/accordion";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
 import { FieldError } from "@/shared/ui/field-error";
 
 import {
@@ -29,6 +28,7 @@ import {
 } from "../domain/plan-tree";
 
 import { ConfirmDelete } from "./confirm-delete";
+import { TreeButton } from "./tree-button";
 import { useTreeEdits, type TreeEdits } from "./use-tree-edits";
 
 // `AccordionContent` viene con la tipografía de la FAQ: aquí, alto automático (el contenido crece al
@@ -104,6 +104,7 @@ function LevelWeeks({ level, plan, edits }: { level: Level; plan: PlanTree; edit
               <AccordionContent className={CONTENT_CLASS}>
                 <WeekContent
                   week={week}
+                  level={level}
                   plan={plan}
                   edits={edits}
                   canCopy={!full}
@@ -115,15 +116,17 @@ function LevelWeeks({ level, plan, edits }: { level: Level; plan: PlanTree; edit
         </Accordion>
       )}
       <div className="flex flex-col items-start gap-2">
-        <Button
+        <TreeButton
+          id={addWeekId(level.id)}
           variant="outline"
-          disabled={edits.busy || full}
+          busy={edits.busy}
+          disabled={full}
           onClick={() => void addWeek().catch(() => undefined)}
           aria-describedby={full ? `${level.id}-tope` : undefined}
         >
           <PendingIcon pending={edits.isPending(addKey)} icon={Plus} />
           Agregar semana
-        </Button>
+        </TreeButton>
         {full ? (
           <p id={`${level.id}-tope`} className="text-muted-foreground text-sm">
             El nivel ya tiene {MAX_WEEKS_PER_LEVEL} semanas, el máximo.
@@ -137,12 +140,14 @@ function LevelWeeks({ level, plan, edits }: { level: Level; plan: PlanTree; edit
 
 function WeekContent({
   week,
+  level,
   plan,
   edits,
   canCopy,
   onCopy,
 }: {
   week: Week;
+  level: Level;
   plan: PlanTree;
   edits: TreeEdits;
   canCopy: boolean;
@@ -174,10 +179,12 @@ function WeekContent({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button
+        <TreeButton
+          id={addDayId(week.id)}
           variant="outline"
           className="max-sm:w-full"
-          disabled={edits.busy || full}
+          busy={edits.busy}
+          disabled={full}
           aria-label={`Agregar día a la semana ${week.number}`}
           onClick={() =>
             void edits
@@ -187,30 +194,32 @@ function WeekContent({
         >
           <PendingIcon pending={edits.isPending(addKey)} icon={Plus} />
           Agregar día
-        </Button>
-        <Button
+        </TreeButton>
+        <TreeButton
           variant="ghost"
-          disabled={edits.busy || !canCopy}
+          busy={edits.busy}
+          disabled={!canCopy}
           aria-label={`Duplicar semana ${week.number}`}
           onClick={onCopy}
         >
           <PendingIcon pending={edits.isPending(copyKey)} icon={Copy} />
           Duplicar semana
-        </Button>
+        </TreeButton>
         <span className="ml-auto">
           <ConfirmDelete
             label={`Borrar la semana ${week.number}`}
             title={`¿Borrar la semana ${week.number}?`}
             description={
               week.days.length === 0
-                ? "Las semanas siguientes se renumeran."
+                ? "Las semanas siguientes se renumeran. No se puede deshacer."
                 : `Se borra con ${week.days.length === 1 ? "su día" : `sus ${week.days.length} días`} y todo su contenido, y las semanas siguientes se renumeran. No se puede deshacer.`
             }
             action="Borrar semana"
-            disabled={edits.busy}
+            busy={edits.busy}
             pending={edits.isPending(removeKey)}
             error={edits.errorFor(removeKey)}
-            onReset={edits.reset}
+            onReset={() => edits.reset(removeKey)}
+            focusAfterDelete={() => document.getElementById(addWeekId(level.id))}
             onConfirm={() => edits.run({ key: removeKey, run: (repo) => repo.removeWeek(week.id) })}
           />
         </span>
@@ -245,10 +254,23 @@ function DayRow({
   const moveKey = `day:${day.id}:move`;
   const copyKey = `day:${day.id}:copy`;
   const removeKey = `day:${day.id}:remove`;
-  const move = (number: number) =>
-    void edits
+  const up = useRef<HTMLButtonElement>(null);
+  const down = useRef<HTMLButtonElement>(null);
+
+  // El día se mueve con su fila (key = id) y el botón conserva el foco. Si llegó al borde, ese
+  // botón se apaga y el foco pasa a la otra flecha.
+  function move(direction: "up" | "down") {
+    const number = direction === "up" ? day.number - 1 : day.number + 1;
+    const [same, other] = direction === "up" ? [up, down] : [down, up];
+    edits
       .run({ key: moveKey, run: (repo) => repo.updateDay(day.id, { number }) })
+      .then(() =>
+        setTimeout(() => {
+          if (same.current?.disabled) other.current?.focus();
+        }),
+      )
       .catch(() => undefined);
+  }
 
   return (
     <li className="border-border flex flex-col gap-2 rounded-lg border p-3">
@@ -261,29 +283,34 @@ function DayRow({
           {isSample ? <Badge variant="outline">Día de ejemplo</Badge> : null}
         </div>
         <div className="-ml-2 flex items-center md:ml-0">
-          <Button
+          <TreeButton
+            ref={up}
             variant="ghost"
             size="icon"
             aria-label={`Mover el día ${day.number} arriba`}
-            disabled={edits.busy || isFirst}
-            onClick={() => move(day.number - 1)}
+            busy={edits.busy}
+            disabled={isFirst}
+            onClick={() => move("up")}
           >
             <ChevronUp aria-hidden />
-          </Button>
-          <Button
+          </TreeButton>
+          <TreeButton
+            ref={down}
             variant="ghost"
             size="icon"
             aria-label={`Mover el día ${day.number} abajo`}
-            disabled={edits.busy || isLast}
-            onClick={() => move(day.number + 1)}
+            busy={edits.busy}
+            disabled={isLast}
+            onClick={() => move("down")}
           >
             <ChevronDown aria-hidden />
-          </Button>
-          <Button
+          </TreeButton>
+          <TreeButton
             variant="ghost"
             size="icon"
             aria-label={`Duplicar el día ${day.number}`}
-            disabled={edits.busy || !canAddDay(week)}
+            busy={edits.busy}
+            disabled={!canAddDay(week)}
             onClick={() =>
               void edits
                 .run({ key: copyKey, run: (repo) => repo.addDay(week.id, day.id) })
@@ -291,16 +318,17 @@ function DayRow({
             }
           >
             <PendingIcon pending={edits.isPending(copyKey)} icon={Copy} />
-          </Button>
+          </TreeButton>
           <ConfirmDelete
             label={`Borrar el día ${day.number}`}
             title={`¿Borrar el día ${day.number} de la semana ${week.number}?`}
             description={`«${day.title}» se borra con todo su contenido y los días siguientes se renumeran.${isSample ? " Es el día de ejemplo del plan: la página del deporte deja de mostrarlo." : ""} No se puede deshacer.`}
             action="Borrar día"
-            disabled={edits.busy}
+            busy={edits.busy}
             pending={edits.isPending(removeKey)}
             error={edits.errorFor(removeKey)}
-            onReset={edits.reset}
+            onReset={() => edits.reset(removeKey)}
+            focusAfterDelete={() => document.getElementById(addDayId(week.id))}
             onConfirm={() => edits.run({ key: removeKey, run: (repo) => repo.removeDay(day.id) })}
           />
         </div>
@@ -311,6 +339,9 @@ function DayRow({
     </li>
   );
 }
+
+const addWeekId = (levelId: string) => `agregar-semana-${levelId}`;
+const addDayId = (weekId: string) => `agregar-dia-${weekId}`;
 
 function PendingIcon({ pending, icon: Icon }: { pending: boolean; icon: typeof Plus }) {
   return pending ? (

@@ -188,24 +188,92 @@ it("con 7 días no deja agregar ni duplicar días", async () => {
 
 it("mientras se guarda una edición, las demás esperan", async () => {
   let release!: () => void;
+  let started = 0;
   const plansEditor = new FakePlansEditorRepository();
   const addDay = plansEditor.addDay.bind(plansEditor);
-  plansEditor.addDay = (...args) =>
-    new Promise((resolve) => (release = () => resolve(addDay(...args))));
+  plansEditor.addDay = (...args) => {
+    started += 1;
+    return new Promise((resolve) => (release = () => resolve(addDay(...args))));
+  };
   const { user } = setup(plansEditor);
   const week = await openWeek(user);
 
-  await user.click(within(week).getByRole("button", { name: "Agregar día a la semana 1" }));
+  const add = within(week).getByRole("button", { name: "Agregar día a la semana 1" });
+  await user.click(add);
 
-  expect(within(week).getByRole("button", { name: "Duplicar el día 1" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Agregar semana" })).toBeDisabled();
+  // aria-disabled y no disabled: el botón que se usó conserva el foco del teclado.
+  expect(add).toHaveFocus();
+  const copy = within(week).getByRole("button", { name: "Duplicar el día 1" });
+  expect(copy).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getByRole("button", { name: "Agregar semana" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  await user.click(copy);
+  expect(started).toBe(1);
   release();
   expect(await within(week).findByText("Día 2")).toBeInTheDocument();
-  expect(within(week).getByRole("button", { name: "Duplicar el día 1" })).toBeEnabled();
+  expect(copy).not.toHaveAttribute("aria-disabled");
 });
 
-it("un plan que no existe lo dice", async () => {
-  setup(new FakePlansEditorRepository(), "no-existe");
+it("al subir un día hasta el primero, el foco pasa a «abajo»", async () => {
+  const tree = samplePlanTree();
+  tree.levels[0]!.weeks[0]!.days.push(sampleDay({ id: "dia-2", number: 2, title: "Defensa" }));
+  const { user } = setup(new FakePlansEditorRepository({ trees: { [PLAN_ID]: tree } }));
+  const week = await openWeek(user);
+
+  await user.click(within(week).getByRole("button", { name: "Mover el día 2 arriba" }));
+
+  await waitFor(() =>
+    expect(within(week).getByRole("button", { name: "Mover el día 1 abajo" })).toHaveFocus(),
+  );
+});
+
+it("después de borrar un día, el foco va a «Agregar día» de su semana", async () => {
+  const { user } = setup();
+  const week = await openWeek(user);
+
+  await user.click(within(week).getByRole("button", { name: "Borrar el día 1" }));
+  await user.click(await screen.findByRole("button", { name: "Borrar día" }));
+
+  await waitFor(() =>
+    expect(within(week).getByRole("button", { name: "Agregar día a la semana 1" })).toHaveFocus(),
+  );
+});
+
+it("cancelar un borrado no borra el error de otra acción", async () => {
+  const plansEditor = new FakePlansEditorRepository({
+    errors: { addDay: [new AppError("INVALID_ROUTINE", 422)] },
+  });
+  const { user } = setup(plansEditor);
+  const week = await openWeek(user);
+  await user.click(within(week).getByRole("button", { name: "Agregar día a la semana 1" }));
+  expect(await within(week).findByRole("alert")).toBeInTheDocument();
+
+  await user.click(within(week).getByRole("button", { name: "Borrar el día 1" }));
+  await user.click(await screen.findByRole("button", { name: "Cancelar" }));
+
+  expect(within(week).getByRole("alert")).toHaveTextContent("Algo salió mal");
+});
+
+it("borrar una semana vacía también avisa que no se puede deshacer", async () => {
+  const tree = samplePlanTree();
+  tree.levels[0]!.weeks[0]!.days = [];
+  const { user } = setup(new FakePlansEditorRepository({ trees: { [PLAN_ID]: tree } }));
+  const week = await openWeek(user);
+
+  await user.click(within(week).getByRole("button", { name: "Borrar la semana 1" }));
+
+  expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+    "Las semanas siguientes se renumeran. No se puede deshacer.",
+  );
+});
+
+it.each([
+  ["no existe (404)", new AppError("NOT_FOUND", 404)],
+  ["no tiene forma de id (422)", new AppError("VALIDATION_ERROR", 422)],
+])("un plan que %s lo dice", async (_caso, error) => {
+  setup(new FakePlansEditorRepository({ errors: { get: [error] } }));
 
   expect(await screen.findByText("Este plan no existe")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Ver los planes" })).toHaveAttribute(

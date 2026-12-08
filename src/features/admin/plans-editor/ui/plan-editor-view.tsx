@@ -18,6 +18,10 @@ import { PLANS_PATH } from "./paths";
 import { PlanTreeEditor } from "./plan-tree-editor";
 import { usePlan } from "./use-plans";
 
+/** Un id que no es un plan: no existe (404) o ni siquiera tiene forma de id (422). */
+const isMissingPlan = (error: unknown) =>
+  error instanceof AppError && (error.code === "NOT_FOUND" || error.code === "VALIDATION_ERROR");
+
 /** /admin/planes/[id] (TF-35): el árbol del plan con sus semanas y días. */
 export function PlanEditorView({ id }: { id: string }) {
   const plan = usePlan(id);
@@ -25,24 +29,23 @@ export function PlanEditorView({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-4 px-4 py-6 lg:px-8 lg:py-10">
       <BackLink href={PLANS_PATH}>Planes</BackLink>
-      {plan.isPending ? (
-        <EditorSkeleton />
-      ) : plan.isError ? (
-        plan.error instanceof AppError && plan.error.code === "NOT_FOUND" ? (
-          <EmptyState
-            icon={FileQuestion}
-            title="Este plan no existe"
-            action={
-              <Button asChild variant="outline">
-                <Link href={PLANS_PATH}>Ver los planes</Link>
-              </Button>
-            }
-          />
-        ) : (
-          <ErrorState message={errorMessage(plan.error)} onRetry={() => void plan.refetch()} />
-        )
-      ) : (
+      {/* Con el árbol ya cargado, un refetch fallido en segundo plano no tapa el editor. */}
+      {plan.data ? (
         <PlanEditorContent plan={plan.data} />
+      ) : plan.isPending ? (
+        <EditorSkeleton />
+      ) : isMissingPlan(plan.error) ? (
+        <EmptyState
+          icon={FileQuestion}
+          title="Este plan no existe"
+          action={
+            <Button asChild variant="outline">
+              <Link href={PLANS_PATH}>Ver los planes</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <ErrorState message={errorMessage(plan.error)} onRetry={() => void plan.refetch()} />
       )}
     </div>
   );

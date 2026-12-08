@@ -36,6 +36,8 @@ export function usePlanEdit<Variables>(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (variables: Variables) => edit(plansEditor, variables),
+    // Un GET que ya estaba en camino traería el árbol de antes y taparía lo recién guardado.
+    onMutate: () => queryClient.cancelQueries({ queryKey: planKey(planId) }),
     onSuccess: (tree) => queryClient.setQueryData(planKey(planId), tree),
   });
 }

@@ -23,7 +23,10 @@ export function useTreeEdits(planId: string) {
     isPending: (target: string) => mutation.isPending && key === target,
     errorFor: (target: string) =>
       mutation.isError && key === target ? errorMessage(mutation.error) : null,
-    reset: () => mutation.reset(),
+    /** Limpia el error solo si es de `target`: no borra el de otro elemento. */
+    reset: (target: string) => {
+      if (key === target) mutation.reset();
+    },
   };
 }
 
