@@ -38,6 +38,21 @@ export const sampleCreatedOrder: CreatedOrder = {
   },
 };
 
+/** Orden de `GET /checkout/order` mientras Wompi no confirma el pago. */
+export const samplePendingOrder: CurrentOrder = {
+  reference: "NXF-8F3K2M",
+  status: "pending",
+  product: { slug: "plan-boxeo", name: "Plan Boxeo" },
+  result: null,
+};
+
+/** La misma orden aprobada, cuando creó la llave: trae el código y permite abrir la sesión. */
+export const sampleApprovedOrder: CurrentOrder = {
+  ...samplePendingOrder,
+  status: "approved",
+  result: { newKey: true, code: "NXF-7KQ4-P9DM", canStartSession: true },
+};
+
 type FakeCheckoutOptions = {
   /** Cotizaciones por slug; un slug ausente falla con PRODUCT_UNAVAILABLE, como la API. */
   quotes?: Record<string, Quote>;
