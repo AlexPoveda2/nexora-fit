@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { formatCop } from "@/shared/lib/format-cop";
+import { BottomBar } from "@/shared/ui/bottom-bar";
 import { Button } from "@/shared/ui/button";
 import { PriceTag } from "@/shared/ui/price-tag";
 
@@ -56,7 +57,7 @@ export function BuyBar({ planName, product, pack }: BuyBarProps) {
       </section>
 
       {product && (
-        <div
+        <BottomBar
           data-buy-bar
           className="bg-background/95 px-safe fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
         >
@@ -70,7 +71,7 @@ export function BuyBar({ planName, product, pack }: BuyBarProps) {
               </Link>
             </Button>
           </div>
-        </div>
+        </BottomBar>
       )}
     </>
   );

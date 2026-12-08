@@ -16,6 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/shared/ui/alert-dialog";
+import { useBottomBar } from "@/shared/ui/bottom-bar";
 import { Button } from "@/shared/ui/button";
 import { FieldError } from "@/shared/ui/field-error";
 import { Input } from "@/shared/ui/input";
@@ -341,8 +342,10 @@ function SaveBar({
   error: string | null;
   onSave: () => void;
 }) {
+  const ref = useBottomBar<HTMLDivElement>();
   return (
     <div
+      ref={ref}
       role="region"
       aria-label="Cambios sin guardar"
       className="bg-background/95 border-border px-safe fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t backdrop-blur lg:bottom-0 lg:left-60 lg:pb-[env(safe-area-inset-bottom)]"

@@ -8,6 +8,7 @@ import { type ComponentProps, type ReactNode } from "react";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { cn } from "@/shared/lib/utils";
 import { ADMIN_HOME_PATH } from "@/shared/lib/session-routes";
+import { useBottomBar } from "@/shared/ui/bottom-bar";
 import { Button } from "@/shared/ui/button";
 import { FieldError } from "@/shared/ui/field-error";
 import { Separator } from "@/shared/ui/separator";
@@ -169,6 +170,7 @@ function MoreSheet({ pathname }: { pathname: string }) {
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const bottomNav = useBottomBar<HTMLElement>();
 
   return (
     <div className="bg-background text-foreground min-h-svh">
@@ -198,6 +200,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </main>
 
       <nav
+        ref={bottomNav}
         aria-label="Secciones del panel"
         className="dark bg-background border-border px-safe fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
       >

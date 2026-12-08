@@ -13,12 +13,13 @@ import {
 // del toast ya siguen el tema oscuro de la sección que los rodea a través de las variables
 // --popover* (cambian solas bajo .dark).
 // Márgenes de sonner (24 px; 16 px por debajo de 600 px) más el área segura de iOS (#134): abajo no
-// tapan el indicador de inicio y a los lados no quedan bajo la muesca en horizontal.
+// tapan el indicador de inicio y a los lados no quedan bajo la muesca en horizontal. Abajo, si hay
+// barras fijas (`useBottomBar`), salen encima de ellas (#142); su alto ya trae el área segura.
 function safeOffset(px: number): ToasterProps["offset"] {
   return {
     top: `calc(${px}px + env(safe-area-inset-top))`,
     right: `calc(${px}px + env(safe-area-inset-right))`,
-    bottom: `calc(${px}px + env(safe-area-inset-bottom))`,
+    bottom: `calc(${px}px + var(--bottom-bars, env(safe-area-inset-bottom)))`,
     left: `calc(${px}px + env(safe-area-inset-left))`,
   };
 }
