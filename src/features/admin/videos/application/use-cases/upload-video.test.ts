@@ -90,7 +90,7 @@ describe("uploadVideo", () => {
     const uploader = new FakeVideoUploader({ errors: [new AppError("UPLOAD_FAILED", 403)] });
     const { videos, run } = setup(uploader);
 
-    await expect(run()).rejects.toMatchObject({ code: "UPLOAD_FAILED" });
+    await expect(run()).rejects.toMatchObject({ code: "UPLOAD_REJECTED", status: 403 });
     await run();
 
     expect(videos.startedUploads).toHaveLength(2);

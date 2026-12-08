@@ -17,6 +17,9 @@ describe("subida de video", () => {
   it("acepta videos por tipo o, sin tipo, por extensión", () => {
     expect(() => checkVideoFile({ name: "a.mp4", type: "video/mp4", size: 10 })).not.toThrow();
     expect(() => checkVideoFile({ name: "IMG_0001.MOV", type: "", size: 10 })).not.toThrow();
+    expect(() =>
+      checkVideoFile({ name: "clase.mkv", type: "application/octet-stream", size: 10 }),
+    ).not.toThrow();
   });
 
   it.each([

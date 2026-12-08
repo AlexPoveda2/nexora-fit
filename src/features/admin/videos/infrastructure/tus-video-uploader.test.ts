@@ -17,7 +17,7 @@ function fakeTus(previous: { uploadUrl: string }[] = []) {
     resumedFrom: null as unknown,
     aborted: null as boolean | null,
   };
-  const factory = (_file: File, options: UploadOptions) => {
+  const factory = async (_file: File, options: UploadOptions) => {
     state.options = options;
     return {
       start: () => {
@@ -107,7 +107,25 @@ describe("TusVideoUploader", () => {
 
     await expect(
       uploader.upload(file, sampleTicket({ method: "put" }), () => {}),
-    ).rejects.toMatchObject({ code: "UPLOAD_FAILED" });
+    ).rejects.toMatchObject({ code: "UPLOAD_UNSUPPORTED" });
+  });
+
+  it("reintenta cortes de red y errores del servidor, no los rechazos", async () => {
+    const { state, uploader } = fakeTus();
+    void uploader.upload(file, sampleTicket(), () => {});
+    await waitForStart(state);
+    const retry = (status: number | null) =>
+      state.options!.onShouldRetry!(
+        { originalResponse: status === null ? null : { getStatus: () => status } } as never,
+        0,
+        state.options!,
+      );
+
+    expect(retry(null)).toBe(true);
+    expect(retry(502)).toBe(true);
+    expect(retry(409)).toBe(true);
+    expect(retry(401)).toBe(false);
+    expect(retry(404)).toBe(false);
   });
 });
 

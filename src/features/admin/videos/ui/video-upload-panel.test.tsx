@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { AppError } from "@/shared/domain/errors";
@@ -147,4 +147,36 @@ it("si solo falla la confirmación, reanudar no vuelve a subir el archivo", asyn
   await user.click(screen.getByRole("button", { name: "Reanudar" }));
   await waitFor(() => expect(videos.completedUploads).toHaveLength(2));
   expect(uploader.calls).toHaveLength(1);
+});
+
+it("si el proveedor rechaza la subida, ofrece empezar de nuevo con otra firma", async () => {
+  const uploader = new FakeVideoUploader({
+    failAt: [500],
+    errors: [undefined, new AppError("UPLOAD_FAILED", 401)],
+  });
+  const { user, pick, videos } = setup({ uploader });
+
+  await pick();
+  await user.click(await screen.findByRole("button", { name: "Reanudar" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Hay que empezarla de nuevo");
+  expect(screen.queryByRole("button", { name: "Reanudar" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Empezar de nuevo" }));
+
+  expect(await screen.findByText(/Subido\./)).toBeInTheDocument();
+  expect(videos.startedUploads).toHaveLength(2);
+});
+
+it("salir de la página detiene la subida", async () => {
+  const gate = deferred();
+  const uploader = new FakeVideoUploader({ gate: gate.promise });
+  const { pick, videos } = setup({ uploader });
+  await pick();
+  await screen.findByText("Subiendo guardia.mp4");
+
+  cleanup();
+  gate.release();
+
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(videos.completedUploads).toHaveLength(0);
 });

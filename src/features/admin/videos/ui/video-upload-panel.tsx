@@ -88,8 +88,10 @@ export function VideoUploadPanel({ video }: { video: VideoDetail }) {
 
   if (state.phase === "failed") {
     const code = state.error instanceof AppError ? state.error.code : null;
-    // Un archivo que no es video o una subida que la API no dejó empezar no se reanudan.
-    const canResume = code !== "INVALID_VIDEO_FILE" && state.progress !== null;
+    // Un archivo que no es video, una subida que no llegó a empezar o una que el proveedor rechazó
+    // no se reanudan.
+    const canResume =
+      code !== "INVALID_VIDEO_FILE" && code !== "UPLOAD_REJECTED" && state.progress !== null;
     return (
       <Section>
         {/* A mitad no se muestra el porcentaje: cuenta lo que el navegador envió, no lo que llegó. */}
@@ -105,7 +107,11 @@ export function VideoUploadPanel({ video }: { video: VideoDetail }) {
             </Button>
           ) : (
             <Button onClick={() => (code === "INVALID_VIDEO_FILE" ? pickFile() : upload.resume())}>
-              {code === "INVALID_VIDEO_FILE" ? "Elegir otro archivo" : "Intentar de nuevo"}
+              {code === "INVALID_VIDEO_FILE"
+                ? "Elegir otro archivo"
+                : code === "UPLOAD_REJECTED"
+                  ? "Empezar de nuevo"
+                  : "Intentar de nuevo"}
             </Button>
           )}
           {canResume ? (

@@ -37,7 +37,8 @@ export type UploadVideoInput = {
  * Sube el archivo de un video (endpoints §10.4): pide la firma, sube directo al proveedor y avisa
  * con `upload/complete`. Llamarla otra vez con el mismo `attempt` reanuda: reutiliza la firma si
  * no está por vencer (el proveedor sigue desde el último byte) y, si el archivo ya había llegado,
- * solo confirma.
+ * solo confirma. Si el proveedor rechazó la subida falla con `UPLOAD_REJECTED`: el siguiente
+ * intento empieza de cero.
  */
 export async function uploadVideo(
   { videos, uploader }: { videos: VideosRepository; uploader: VideoUploader },
@@ -51,9 +52,11 @@ export async function uploadVideo(
     try {
       await uploader.upload(file, attempt.ticket, onProgress, signal);
     } catch (error) {
-      // El proveedor rechazó la subida (firma vencida, subida borrada): reanudar necesita otra.
+      // El proveedor rechazó la subida (firma vencida, subida reemplazada): no se puede seguir;
+      // el próximo intento pide otra firma y empieza de cero.
       if (error instanceof AppError && error.status >= 400 && error.status < 500) {
         attempt.ticket = null;
+        throw new AppError("UPLOAD_REJECTED", error.status, error.message);
       }
       throw error;
     }

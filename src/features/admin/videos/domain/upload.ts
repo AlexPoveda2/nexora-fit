@@ -39,13 +39,11 @@ export class InvalidVideoFileError extends AppError {
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|webm|mkv|avi|mpe?g|3gp)$/i;
 
 /**
- * Un video que se puede subir: no vacío y de tipo `video/*`. Algunos celulares no dan el tipo del
- * archivo; entonces decide la extensión.
+ * Un video que se puede subir: no vacío y de tipo `video/*` o con extensión de video (algunos
+ * celulares no dan el tipo, y algunos sistemas dicen `application/octet-stream` de un .mkv).
  */
 export function checkVideoFile(file: { name: string; type: string; size: number }): void {
-  const looksLikeVideo = file.type
-    ? file.type.startsWith("video/")
-    : VIDEO_EXTENSIONS.test(file.name);
+  const looksLikeVideo = file.type.startsWith("video/") || VIDEO_EXTENSIONS.test(file.name);
   if (file.size <= 0 || !looksLikeVideo) throw new InvalidVideoFileError();
 }
 
@@ -58,7 +56,7 @@ export function progressPercent({ bytesSent, bytesTotal }: UploadProgress): numb
   return Math.min(99, Math.floor((bytesSent / bytesTotal) * 100));
 }
 
-/** `157286400` → `"150 MB"`; menos de 1 MB con un decimal. */
+/** `157286400` → `"150 MB"`; menos de 10 MB, con un decimal (`"5,7 MB"`). */
 export function formatMegabytes(bytes: number): string {
   const mb = bytes / (1024 * 1024);
   const rounded = mb < 10 ? Math.round(mb * 10) / 10 : Math.round(mb);

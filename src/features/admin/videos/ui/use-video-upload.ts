@@ -21,7 +21,9 @@ export type UploadState =
 
 /**
  * Sube el archivo de un video y deja reanudar. Mientras sube, avisar antes de cerrar la pestaña
- * («No cierres esta pestaña»): el navegador es quien manda los bytes al proveedor.
+ * («No cierres esta pestaña»): el navegador es quien manda los bytes al proveedor. Salir de la
+ * página dentro del panel detiene la subida (no sigue a escondidas compitiendo con otra); al
+ * volver, la página dice que quedó sin terminar.
  */
 export function useVideoUpload(videoId: string) {
   const { videos, videoUploader } = useContainer();
@@ -30,6 +32,9 @@ export function useVideoUpload(videoId: string) {
   const attempt = useRef<UploadAttempt>(newUploadAttempt());
   const file = useRef<File | null>(null);
   const lastProgress = useRef<UploadProgress | null>(null);
+  const controller = useRef<AbortController | null>(null);
+
+  useEffect(() => () => controller.current?.abort(), []);
 
   const busy = state.phase === "uploading" || state.phase === "completing";
   useEffect(() => {
@@ -41,6 +46,11 @@ export function useVideoUpload(videoId: string) {
 
   const run = useCallback(async () => {
     if (!file.current) return;
+    // Sin firma (la anterior se rechazó) se empieza de cero: el progreso viejo ya no vale.
+    if (!attempt.current.ticket) lastProgress.current = null;
+    controller.current?.abort();
+    const current = new AbortController();
+    controller.current = current;
     setState({ phase: "uploading", progress: lastProgress.current });
     try {
       const video = await uploadVideo(
@@ -55,12 +65,14 @@ export function useVideoUpload(videoId: string) {
             setState({ phase: "uploading", progress });
           },
           onFileSent: () => setState({ phase: "completing" }),
+          signal: current.signal,
         },
       );
       queryClient.setQueryData(videoKey(videoId), video);
       void queryClient.invalidateQueries({ queryKey: ["admin", "videos"] });
       setState({ phase: "done" });
     } catch (error) {
+      if (current.signal.aborted) return;
       setState({
         phase: "failed",
         error,
