@@ -1,0 +1,47 @@
+import type { AxiosInstance } from "axios";
+
+import { AppError } from "@/shared/domain/errors";
+
+import { HttpAccessRepository } from "./http-access-repository";
+
+// Prueba de contrato (guía front §11.2): respuesta real de POST /api/v1/access/redeem en la API
+// local de develop.
+const redeemResponse = { name: "Laura Prueba", replaced_oldest_device: true };
+
+function fakeHttp(post: jest.Mock) {
+  const http = { post };
+  return { http, repo: new HttpAccessRepository(http as unknown as AxiosInstance) };
+}
+
+describe("HttpAccessRepository", () => {
+  it("entra con el código y mapea la respuesta", async () => {
+    const { http, repo } = fakeHttp(jest.fn().mockResolvedValue({ data: redeemResponse }));
+
+    const result = await repo.redeem("NXF-7KQ4-P9DM");
+
+    expect(http.post).toHaveBeenCalledWith("/api/v1/access/redeem", {
+      code: "NXF-7KQ4-P9DM",
+      turnstile_token: null,
+    });
+    expect(result).toEqual({ studentName: "Laura Prueba", replacedOldestDevice: true });
+  });
+
+  it("manda el token del captcha cuando lo hay", async () => {
+    const { http, repo } = fakeHttp(jest.fn().mockResolvedValue({ data: redeemResponse }));
+
+    await repo.redeem("NXF-7KQ4-P9DM", "token-turnstile");
+
+    expect(http.post).toHaveBeenCalledWith("/api/v1/access/redeem", {
+      code: "NXF-7KQ4-P9DM",
+      turnstile_token: "token-turnstile",
+    });
+  });
+
+  it("deja pasar los errores de la API", async () => {
+    const { repo } = fakeHttp(jest.fn().mockRejectedValue(new AppError("CAPTCHA_REQUIRED", 403)));
+
+    await expect(repo.redeem("NXF-7KQ4-P9DM")).rejects.toMatchObject({
+      code: "CAPTCHA_REQUIRED",
+    });
+  });
+});

@@ -1,5 +1,7 @@
 import type { AxiosInstance } from "axios";
 
+import type { AccessRepository } from "@/features/access/application/ports";
+import { HttpAccessRepository } from "@/features/access/infrastructure/http-access-repository";
 import type { CatalogRepository } from "@/features/catalog/application/ports";
 import { HttpCatalogRepository } from "@/features/catalog/infrastructure/http-catalog-repository";
 import type { CheckoutRepository, PaymentWidget } from "@/features/checkout/application/ports";
@@ -15,6 +17,7 @@ import { publicEnv } from "@/shared/infrastructure/public-env";
 // Puertos que el composition root entrega a la UI. Cada feature agrega el suyo y su
 // implementación en createContainer() (guía front §2.4).
 export type Container = {
+  access: AccessRepository;
   captcha: CaptchaProvider;
   catalog: CatalogRepository;
   checkout: CheckoutRepository;
@@ -26,6 +29,7 @@ export type Container = {
 // Next (next.config.ts), nunca directo con el back (evita CORS y expone solo una cookie).
 export function createContainer(http: AxiosInstance = createHttpClient("")): Container {
   return {
+    access: new HttpAccessRepository(http),
     captcha: new TurnstileCaptchaProvider(publicEnv.turnstileSiteKey),
     catalog: new HttpCatalogRepository(http),
     checkout: new HttpCheckoutRepository(http),
