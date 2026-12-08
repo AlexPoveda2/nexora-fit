@@ -17,8 +17,8 @@ export class AppError extends Error {
 /**
  * IDs de video que la API no encontró (`UNKNOWN_VIDEO_IDS`, contrato §10.3): vienen en
  * `error.details.video_ids`. También acepta `details` como arreglo, la forma que se usaba antes.
- * Devuelve `[]` para cualquier otro error. El editor de planes los usa para marcar los
- * ejercicios que los referencian.
+ * Sin vacíos ni repetidos. Devuelve `[]` para cualquier otro error. El editor de planes los usa
+ * para marcar los ejercicios que los referencian.
  */
 export function unknownVideoIds(error: unknown): string[] {
   if (!(error instanceof AppError) || error.code !== "UNKNOWN_VIDEO_IDS") return [];
@@ -27,5 +27,7 @@ export function unknownVideoIds(error: unknown): string[] {
     details !== null && typeof details === "object" && "video_ids" in details
       ? details.video_ids
       : details;
-  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+  if (!Array.isArray(ids)) return [];
+  const clean = ids.filter((id): id is string => typeof id === "string").map((id) => id.trim());
+  return [...new Set(clean.filter((id) => id !== ""))];
 }

@@ -15,9 +15,9 @@ describe("unknownVideoIds", () => {
     expect(unknownVideoIds(error)).toEqual(["BOX-GOL-098"]);
   });
 
-  it("ignora lo que no sea texto dentro de la lista", () => {
+  it("ignora lo que no sea texto, los vacíos y los repetidos", () => {
     const error = new AppError("UNKNOWN_VIDEO_IDS", 422, undefined, {
-      video_ids: ["BOX-GOL-098", 7, null],
+      video_ids: ["BOX-GOL-098", 7, null, "", "  ", "BOX-GOL-098"],
     });
 
     expect(unknownVideoIds(error)).toEqual(["BOX-GOL-098"]);
