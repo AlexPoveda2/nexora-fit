@@ -354,7 +354,7 @@ function ExerciseVideos({
       <VideoPicker
         open={picking}
         onOpenChange={setPicking}
-        exerciseLabel={label}
+        description={`A «${label}». Busca por ID o título.`}
         sport={library.sport}
         selectedIds={exercise.videoIds}
         onPick={pick}

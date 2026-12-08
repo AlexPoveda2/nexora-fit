@@ -4,6 +4,7 @@ import type { components, operations } from "@/shared/infrastructure/api/schema"
 
 import type { DayChanges, PlansEditorRepository } from "../application/ports";
 import type { DayContent } from "../domain/day-draft";
+import type { LevelChanges, PlanChanges } from "../domain/plan-public";
 import {
   VIDEO_SEARCH_LIMIT,
   type SportOption,
@@ -32,6 +33,9 @@ type BlockResponse = Schemas["BlockResponse"];
 type ExerciseResponse = Schemas["ExerciseResponse"];
 type UpdateDayRequest = Schemas["UpdateDayRequest"];
 type DayContentRequest = Schemas["DayContentRequest"];
+type UpdatePlanRequest = Schemas["UpdatePlanRequest"];
+type UpdateLevelRequest = Schemas["UpdateLevelRequest"];
+type ExtraVideosRequest = Schemas["ExtraVideosRequest"];
 type VideoPageResponse = Schemas["VideoPageResponse"];
 type SportResponse = Schemas["SportResponse"];
 type ListVideosQuery = NonNullable<
@@ -228,5 +232,42 @@ export class HttpPlansEditorRepository implements PlansEditorRepository {
   async sports(): Promise<SportOption[]> {
     const { data } = await this.http.get<SportResponse[]>("/api/v1/admin/sports");
     return data.map(({ code, name }) => ({ code, name }));
+  }
+
+  async updatePlan(planId: string, changes: PlanChanges): Promise<PlanTree> {
+    // Solo lo que viene: el PATCH es parcial y `null` en los demás campos es 422.
+    const body: UpdatePlanRequest = {};
+    if (changes.name !== undefined) body.name = changes.name;
+    if (changes.tagline !== undefined) body.tagline = changes.tagline;
+    if (changes.description !== undefined) body.description = changes.description;
+    if (changes.audience !== undefined) body.audience = changes.audience;
+    if (changes.equipment !== undefined) body.equipment = changes.equipment;
+    if (changes.published !== undefined) body.published = changes.published;
+    if (changes.imageKey !== undefined) body.image_key = changes.imageKey;
+    if (changes.sampleVideoId !== undefined) body.sample_video_id = changes.sampleVideoId;
+    if (changes.sampleDayId !== undefined) body.sample_day_id = changes.sampleDayId;
+    const { data } = await this.http.patch<PlanTreeResponse>(path("plans", planId), body);
+    return toPlanTree(data);
+  }
+
+  async updateLevel(levelId: string, changes: LevelChanges): Promise<PlanTree> {
+    const body: UpdateLevelRequest = {};
+    if (changes.weeksCount !== undefined) body.weeks_count = changes.weeksCount;
+    if (changes.daysPerWeek !== undefined) body.days_per_week = changes.daysPerWeek;
+    if (changes.minutesPerSession !== undefined) {
+      body.minutes_per_session = changes.minutesPerSession;
+    }
+    if (changes.outcome !== undefined) body.outcome = changes.outcome;
+    const { data } = await this.http.patch<PlanTreeResponse>(path("levels", levelId), body);
+    return toPlanTree(data);
+  }
+
+  async setExtraVideos(planId: string, videoIds: string[]): Promise<PlanTree> {
+    const body: ExtraVideosRequest = { video_ids: videoIds };
+    const { data } = await this.http.put<PlanTreeResponse>(
+      `${path("plans", planId)}/extra-videos`,
+      body,
+    );
+    return toPlanTree(data);
   }
 }
