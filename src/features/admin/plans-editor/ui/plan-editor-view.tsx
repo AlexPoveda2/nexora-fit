@@ -73,7 +73,11 @@ function PlanEditorContent({ plan }: { plan: PlanTree }) {
           <TabsTrigger value="publica">Página pública</TabsTrigger>
         </TabsList>
         <TabsContent value="rutinas" forceMount className="data-[state=inactive]:hidden">
-          <section aria-label="Rutinas" className="flex flex-col gap-2">
+          <section aria-labelledby="plan-rutinas" className="flex flex-col gap-2">
+            {/* La pestaña ya lo dice a la vista; el título queda para navegar por encabezados. */}
+            <h2 id="plan-rutinas" className="sr-only">
+              Rutinas
+            </h2>
             <PlanTreeEditor plan={plan} />
           </section>
         </TabsContent>

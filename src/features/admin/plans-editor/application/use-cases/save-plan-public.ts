@@ -2,9 +2,9 @@ import {
   hasChanges,
   InvalidPlanFormError,
   levelChanges,
+  levelIssues,
   publicChanges,
-  validateLevel,
-  validatePublic,
+  publicIssues,
   type LevelDraft,
   type PlanPublicDraft,
   type PlanPublicField,
@@ -21,7 +21,7 @@ export async function savePlanPublic(
   plan: PlanTree,
   draft: PlanPublicDraft,
 ): Promise<PlanTree> {
-  const issues = validatePublic(draft);
+  const issues = publicIssues(draft, plan);
   if (Object.keys(issues).length > 0) throw new InvalidPlanFormError<PlanPublicField>(issues);
   const changes = publicChanges(draft, plan);
   if (!hasChanges(changes)) return plan;
@@ -35,7 +35,7 @@ export async function saveLevelSummary(
   level: Level,
   draft: LevelDraft,
 ): Promise<PlanTree> {
-  const issues = validateLevel(draft);
+  const issues = levelIssues(draft, level);
   if (Object.keys(issues).length > 0) throw new InvalidPlanFormError<keyof LevelDraft>(issues);
   const changes = levelChanges(draft, level);
   if (!hasChanges(changes)) return plan;

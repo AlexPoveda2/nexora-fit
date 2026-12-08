@@ -54,12 +54,7 @@ export function PlanPublicSection({ plan }: { plan: PlanTree }) {
           </p>
         </div>
         {plan.levels.map((level) => (
-          <LevelSummaryForm
-            key={level.id}
-            plan={plan}
-            level={level}
-            onDirtyChange={(dirty) => markDirty(level.id, dirty)}
-          />
+          <LevelSummaryForm key={level.id} plan={plan} level={level} onDirtyChange={markDirty} />
         ))}
       </section>
 

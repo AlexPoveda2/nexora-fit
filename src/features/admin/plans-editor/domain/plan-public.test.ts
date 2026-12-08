@@ -2,7 +2,11 @@ import { samplePlanTree } from "@/test/fakes/fake-plans-editor-repository";
 
 import {
   dayOptions,
+  dropMissing,
   hasChanges,
+  isLevelDirty,
+  levelIssues,
+  publicIssues,
   levelChanges,
   MAX_LIST_ITEM,
   MAX_LIST_ITEMS,
@@ -149,5 +153,40 @@ describe("resumen del nivel", () => {
         level,
       ),
     ).toEqual({ weeksCount: 6, minutesPerSession: 0, outcome: "Nuevo" });
+  });
+});
+
+it("publicIssues solo marca lo que cambió: una foto vieja que no se tocó no bloquea", () => {
+  const odd = samplePlanTree({ imageKey: "plans/niños boxeo.jpg" });
+  const base = toPublicDraft(odd);
+  expect(publicIssues({ ...base, published: false }, odd)).toEqual({});
+  expect(publicIssues({ ...base, imageKey: "/otra.jpg" }, odd).imageKey).toBeDefined();
+  expect(publicIssues({ ...base, name: "" }, odd)).toEqual({ name: "Escribe el nombre del plan." });
+});
+
+it("dropMissing suelta un día de ejemplo que ya no está en el plan", () => {
+  const withoutDays = samplePlanTree();
+  withoutDays.levels[0]!.weeks = [];
+  expect(dropMissing(draft(), withoutDays).sampleDayId).toBeNull();
+  expect(dropMissing(draft(), plan)).toEqual(draft());
+});
+
+describe("cambios del nivel", () => {
+  const level = plan.levels[0]!;
+
+  it("isLevelDirty compara como texto: «06» es 6 y un dato viejo fuera de rango no cuenta", () => {
+    expect(isLevelDirty({ ...toLevelDraft(level), weeksCount: "04" }, level)).toBe(false);
+    expect(isLevelDirty({ ...toLevelDraft(level), weeksCount: "5" }, level)).toBe(true);
+    expect(isLevelDirty({ ...toLevelDraft(level), weeksCount: "x" }, level)).toBe(true);
+    const odd = { ...level, outcome: "x".repeat(250) };
+    expect(isLevelDirty(toLevelDraft(odd), odd)).toBe(false);
+  });
+
+  it("levelIssues solo marca lo que cambió", () => {
+    const odd = { ...level, outcome: "x".repeat(250) };
+    expect(levelIssues({ ...toLevelDraft(odd), weeksCount: "6" }, odd)).toEqual({});
+    expect(levelIssues({ ...toLevelDraft(odd), weeksCount: "60" }, odd)).toEqual({
+      weeksCount: "Un número entero de 0 a 52.",
+    });
   });
 });

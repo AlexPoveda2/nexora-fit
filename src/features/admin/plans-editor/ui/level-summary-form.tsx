@@ -11,13 +11,12 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
 import {
-  hasChanges,
   InvalidPlanFormError,
-  levelChanges,
+  isLevelDirty,
+  levelIssues,
   MAX_LEVEL_OUTCOME,
   MAX_MINUTES_PER_SESSION,
   toLevelDraft,
-  validateLevel,
   type LevelDraft,
 } from "../domain/plan-public";
 import {
@@ -47,7 +46,8 @@ export function LevelSummaryForm({
 }: {
   plan: PlanTree;
   level: Level;
-  onDirtyChange: (dirty: boolean) => void;
+  /** Avisa si el formulario de este nivel (por su id) tiene cambios sin guardar. */
+  onDirtyChange: (levelId: string, dirty: boolean) => void;
 }) {
   const [draft, setDraft] = useState<LevelDraft>(() => toLevelDraft(level));
   const draftRef = useRef(draft);
@@ -60,21 +60,16 @@ export function LevelSummaryForm({
   useEffect(() => {
     if (shownLevel.current === level) return;
     const draftNow = draftRef.current;
-    const clean =
-      Object.keys(validateLevel(draftNow)).length === 0 &&
-      !hasChanges(levelChanges(draftNow, shownLevel.current));
-    if (clean) setDraft(toLevelDraft(level));
+    if (!isLevelDirty(draftNow, shownLevel.current)) setDraft(toLevelDraft(level));
     shownLevel.current = level;
   }, [level]);
   const [submitted, setSubmitted] = useState(false);
   const [failedDraft, setFailedDraft] = useState<LevelDraft | null>(null);
   const save = useSaveLevelSummary(plan);
 
-  const issues = submitted ? validateLevel(draft) : {};
-  // Con un número inválido «cambió» (no se puede comparar): cuenta como cambio sin guardar.
-  const dirty =
-    Object.keys(validateLevel(draft)).length > 0 || hasChanges(levelChanges(draft, level));
-  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  const issues = submitted ? levelIssues(draft, level) : {};
+  const dirty = isLevelDirty(draft, level);
+  useEffect(() => onDirtyChange(level.id, dirty), [level.id, dirty, onDirtyChange]);
   const name = LEVEL_LABEL[level.name];
   const id = (field: keyof LevelDraft) => `nivel-${level.id}-${field}`;
 
@@ -83,6 +78,12 @@ export function LevelSummaryForm({
     const sent = draft;
     setSubmitted(true);
     setFailedDraft(null);
+    const found = levelIssues(sent, level);
+    const first = (Object.keys(sent) as (keyof LevelDraft)[]).find((field) => found[field]);
+    if (first) {
+      document.getElementById(id(first))?.focus();
+      return;
+    }
     save.mutate(
       { level, draft: sent },
       {
@@ -94,14 +95,7 @@ export function LevelSummaryForm({
           }
           toast.success(`Nivel ${name} guardado`);
         },
-        onError: (error) => {
-          setFailedDraft(sent);
-          if (!(error instanceof InvalidPlanFormError)) return;
-          const first = (Object.keys(sent) as (keyof LevelDraft)[]).find(
-            (field) => (error.issues as Partial<Record<keyof LevelDraft, string>>)[field],
-          );
-          if (first) document.getElementById(id(first))?.focus();
-        },
+        onError: () => setFailedDraft(sent),
       },
     );
   }

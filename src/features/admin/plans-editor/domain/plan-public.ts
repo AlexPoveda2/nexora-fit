@@ -117,6 +117,25 @@ export function validatePublic(draft: PlanPublicDraft): PlanPublicIssues {
 const sameList = (a: string[], b: string[]) =>
   a.length === b.length && a.every((item, index) => item === b[index]);
 
+/**
+ * Los problemas de lo que cambió frente al plan guardado: un dato viejo que no se tocó (una foto
+ * guardada por otra vía) no impide guardar lo demás; la API ya lo aceptó.
+ */
+export function publicIssues(draft: PlanPublicDraft, plan: PlanTree): PlanPublicIssues {
+  const changed = publicChanges(draft, plan);
+  const issues = validatePublic(draft);
+  return Object.fromEntries(
+    Object.entries(issues).filter(([field]) => field in changed),
+  ) as PlanPublicIssues;
+}
+
+/** Si el día o la muestra ya no están en el plan (se borró el día), el borrador los suelta. */
+export function dropMissing(draft: PlanPublicDraft, plan: PlanTree): PlanPublicDraft {
+  const dayExists =
+    draft.sampleDayId === null || dayOptions(plan).some(({ id }) => id === draft.sampleDayId);
+  return dayExists ? draft : { ...draft, sampleDayId: null };
+}
+
 /** Solo lo que cambió frente al plan guardado, ya limpio (el `PATCH` es parcial). */
 export function publicChanges(draft: PlanPublicDraft, plan: PlanTree): PlanChanges {
   const changes: PlanChanges = {};
@@ -211,6 +230,29 @@ export function validateLevel(draft: LevelDraft): LevelIssues {
   set("minutesPerSession", rangeIssue(draft.minutesPerSession, MAX_MINUTES_PER_SESSION));
   set("outcome", tooLong(draft.outcome.trim(), MAX_LEVEL_OUTCOME));
   return issues;
+}
+
+/** Si el borrador del nivel es distinto de lo guardado (como texto: «06» y «6» cuentan igual). */
+export function isLevelDirty(draft: LevelDraft, level: Level): boolean {
+  const saved = toLevelDraft(level);
+  return (Object.keys(saved) as (keyof LevelDraft)[]).some((field) =>
+    field === "outcome"
+      ? draft.outcome.trim() !== saved.outcome
+      : draft[field].trim() !== saved[field] &&
+        !(WHOLE.test(draft[field].trim()) && Number(draft[field]) === Number(saved[field])),
+  );
+}
+
+/** Los problemas de lo que cambió del nivel (un dato viejo que no se tocó no bloquea). */
+export function levelIssues(draft: LevelDraft, level: Level): LevelIssues {
+  const saved = toLevelDraft(level);
+  const issues = validateLevel(draft);
+  return Object.fromEntries(
+    Object.entries(issues).filter(
+      ([field]) =>
+        draft[field as keyof LevelDraft].trim() !== saved[field as keyof LevelDraft].trim(),
+    ),
+  ) as LevelIssues;
 }
 
 /** Solo lo que cambió del resumen del nivel. Supone un borrador ya validado. */

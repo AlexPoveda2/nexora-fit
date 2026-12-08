@@ -137,7 +137,7 @@ it("un error de la API sale junto al botón y lo escrito sigue", async () => {
   await user.type(screen.getByLabelText("Frase (opcional)"), "!");
   await user.click(saveData());
 
-  expect(await screen.findByText(/la muestra gratis tiene que ser un video listo/)).toBeVisible();
+  expect(await screen.findByText(/la muestra gratis no está lista/)).toBeVisible();
   expect(screen.getByLabelText("Frase (opcional)")).toHaveValue("Aprende a boxear desde cero.!");
 });
 
@@ -243,4 +243,22 @@ it("si en «Rutinas» se borra el día de ejemplo, el formulario se pone al día
     "Sin día de ejemplo",
   );
   expect(saveData()).toBeDisabled();
+});
+
+it("con cambios sin guardar, borrar el día de ejemplo en «Rutinas» lo suelta del formulario", async () => {
+  const { user, plansEditor } = await setup();
+  await user.type(screen.getByLabelText("Frase (opcional)"), "!");
+
+  await user.click(screen.getByRole("tab", { name: "Rutinas" }));
+  await user.click(screen.getByRole("button", { name: /^Semana 1/ }));
+  await user.click(screen.getByRole("button", { name: "Borrar el día 1" }));
+  await user.click(await screen.findByRole("button", { name: "Borrar día" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  await user.click(screen.getByRole("tab", { name: "Página pública" }));
+  await user.click(saveData());
+
+  await screen.findByText("Datos públicos guardados");
+  expect(plansEditor.callsTo("updatePlan")).toEqual([
+    [PLAN_ID, { tagline: "Aprende a boxear desde cero.!" }],
+  ]);
 });

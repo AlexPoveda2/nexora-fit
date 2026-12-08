@@ -21,7 +21,8 @@ import {
   MAX_LIST_ITEMS,
   publicChanges,
   toPublicDraft,
-  validatePublic,
+  publicIssues,
+  dropMissing,
   type PlanPublicDraft,
   type PlanPublicField,
 } from "../domain/plan-public";
@@ -63,13 +64,13 @@ export function PlanPublicForm({
     draftRef.current = draft;
   }, [draft]);
   // Si el plan cambia por otro lado (borrar el día de ejemplo en «Rutinas», otra pestaña) y aquí
-  // no había nada sin guardar, el formulario se pone al día; si había cambios, se respetan.
+  // no había nada sin guardar, el formulario se pone al día. Si había cambios, se respetan, pero un
+  // día de ejemplo que ya no existe se suelta (no se ve en el Select y la API lo rechazaría).
   const shownPlan = useRef(plan);
   useEffect(() => {
     if (shownPlan.current === plan) return;
-    if (!hasChanges(publicChanges(draftRef.current, shownPlan.current))) {
-      setDraft(toPublicDraft(plan));
-    }
+    const clean = !hasChanges(publicChanges(draftRef.current, shownPlan.current));
+    setDraft(clean ? toPublicDraft(plan) : dropMissing(draftRef.current, plan));
     shownPlan.current = plan;
   }, [plan]);
   const [submitted, setSubmitted] = useState(false);
@@ -79,7 +80,7 @@ export function PlanPublicForm({
 
   const dirty = hasChanges(publicChanges(draft, plan));
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
-  const issues = submitted ? validatePublic(draft) : {};
+  const issues = submitted ? publicIssues(draft, plan) : {};
   const set = <K extends keyof PlanPublicDraft>(field: K, value: PlanPublicDraft[K]) =>
     setDraft((current) => ({ ...current, [field]: value }));
 
@@ -88,6 +89,13 @@ export function PlanPublicForm({
     const sent = draft;
     setSubmitted(true);
     setFailedDraft(null);
+    // Se revisa antes de mandar (el caso de uso también lo hace): así no se toca la mutación.
+    const found = publicIssues(sent, plan);
+    const first = FIELD_ORDER.find((field) => found[field]);
+    if (first) {
+      focusField(FIELD_ID[first]);
+      return;
+    }
     save.mutate(sent, {
       onSuccess: (tree) => {
         // Lo que se siguió escribiendo mientras se guardaba se queda (y sigue sin guardar).
@@ -97,14 +105,7 @@ export function PlanPublicForm({
         }
         toast.success("Datos públicos guardados");
       },
-      onError: (error) => {
-        setFailedDraft(sent);
-        if (error instanceof InvalidPlanFormError) {
-          const issues = error.issues as Partial<Record<PlanPublicField, string>>;
-          const first = FIELD_ORDER.find((field) => issues[field]);
-          if (first) focusField(FIELD_ID[first]);
-        }
-      },
+      onError: () => setFailedDraft(sent),
     });
   }
 
