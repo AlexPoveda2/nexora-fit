@@ -10,7 +10,7 @@ dirección visual, reglas de UX, una spec por componente y un visor que se abre 
 
 ## Diferencias pendientes de llevar al design system
 
-Ajustes que el front hizo al construir la landing y `/planes/[deporte]` (TF-12 a TF-15) y que
+Ajustes que el front hizo al construir la landing, `/planes/[deporte]` (TF-12 a TF-15) y los formularios, y que
 la spec todavía no recoge. Se cierran en `docs/ADOPCION.md` del design system con su decisión
 (spec o código); mientras tanto, el código manda.
 
@@ -23,7 +23,7 @@ la spec todavía no recoge. Se cierran en `docs/ADOPCION.md` del design system c
 | `PlanHeader` | `priority` solo en la foto del hero | `priority` también en la foto de `/planes/[deporte]` | Es el elemento del LCP de esa página |
 | `BuyBar` | Sombra hacia arriba (pendiente de token) | `border-t` y fondo `background/95` con desenfoque, sin sombra | No se agregan sombras sin token; el borde ya separa la barra del contenido |
 | `BuyBar`, enlace al pack | `link` (subrayado solo en hover) | Subrayado siempre, se quita en hover; 44 px de alto | Fuera de un párrafo, sin subrayado no se distingue del texto (el color es el mismo `foreground`) |
-| Formularios (UX «Formularios»): `CheckoutForm`, `RedeemForm`, `RecoverForm` | Después del primer intento se valida al salir de cada campo | Después del primer intento se valida al escribir (`reValidateMode: "onChange"`) | Al tocar el botón, el último campo pierde el foco: si su error se iba en ese instante, el botón subía bajo el dedo y el toque se perdía (#127) |
+| Formularios (UX «Formularios»): `CheckoutForm`, `RedeemForm`, `RecoverForm` | Después del primer intento se valida al salir de cada campo | Después del primer intento se valida al escribir (`reValidateMode: "onChange"`) | Al tocar el botón, el último campo pierde el foco: si su error se iba en ese instante, el botón subía bajo el dedo y el toque se perdía (#127). Costo: tras el primer intento, un error puede aparecer o cambiar mientras se escribe (p. ej. «parece incompleto» en el correo) y se anuncia con `role="alert"`; la alternativa es quitar errores al escribir y agregarlos solo al salir o al enviar |
 
 Nota de implementación (no es de la spec): `cn()` de `shared/lib/utils.ts` registra los tamaños
 propios (`text-hero`, `text-display-*`, `text-price-lg`) como tamaños de fuente; sin eso,
