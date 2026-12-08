@@ -2,6 +2,7 @@ import type {
   DayChanges,
   PlansEditorRepository,
 } from "@/features/admin/plans-editor/application/ports";
+import type { DayContent } from "@/features/admin/plans-editor/domain/day-draft";
 import type {
   Day,
   Level,
@@ -133,7 +134,12 @@ type FakePlansEditorOptions = {
   trees?: Record<string, PlanTree | Error>;
   /** Errores sucesivos por método; `undefined` en la lista = ese intento sale bien. */
   errors?: Partial<Record<Method, (Error | undefined)[]>>;
+  /** IDs de la biblioteca: guardar un día con otro falla con `UNKNOWN_VIDEO_IDS`. */
+  libraryIds?: string[];
 };
+
+/** Los videos de la biblioteca de prueba (los de `samplePlanTree` y uno general). */
+export const LIBRARY_IDS = ["BOX-GOL-001", "BOX-GOL-002", "BOX-GOL-003", "GEN-MOV-001"];
 
 let nextId = 1;
 const newId = () => `nuevo-${nextId++}`;
@@ -151,12 +157,15 @@ export class FakePlansEditorRepository implements PlansEditorRepository {
   private readonly trees: Record<string, PlanTree | Error>;
   private readonly errors: Partial<Record<Method, (Error | undefined)[]>>;
   private readonly counts: Partial<Record<Method, number>> = {};
+  private readonly libraryIds: string[];
 
   constructor({
     plans = samplePlans,
     trees = { [PLAN_ID]: samplePlanTree() },
     errors = {},
+    libraryIds = LIBRARY_IDS,
   }: FakePlansEditorOptions = {}) {
+    this.libraryIds = libraryIds;
     this.plans = plans;
     this.trees = clone(trees);
     for (const [id, tree] of Object.entries(trees))
@@ -303,6 +312,18 @@ export class FakePlansEditorRepository implements PlansEditorRepository {
     found.week.days = found.week.days.filter(({ id }) => id !== dayId);
     renumber(found.week.days);
     if (tree.sampleDayId === dayId) tree.sampleDayId = null;
+    return clone(tree);
+  }
+
+  async saveDayContent(dayId: string, content: DayContent): Promise<PlanTree> {
+    this.track("saveDayContent", [dayId, clone(content)]);
+    const { tree, found } = this.findDay(dayId);
+    const used = content.blocks.flatMap((block) => block.exercises.flatMap((e) => e.videoIds));
+    const unknown = [...new Set(used.filter((id) => !this.libraryIds.includes(id)))].sort();
+    if (unknown.length > 0) {
+      throw new AppError("UNKNOWN_VIDEO_IDS", 422, undefined, { video_ids: unknown });
+    }
+    Object.assign(found.day, clone(content));
     return clone(tree);
   }
 }

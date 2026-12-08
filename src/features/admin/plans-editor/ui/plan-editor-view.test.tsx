@@ -109,10 +109,20 @@ it("mueve un día con ↑↓ (PATCH number) y se pinta el orden que devuelve la 
   await waitFor(() => {
     const titles = within(week)
       .getAllByRole("listitem")
-      .map((item) => item.querySelector("p")?.textContent);
+      .map((item) => within(item).getByRole("link").querySelector("span")?.textContent);
     expect(titles).toEqual(["Defensa", "Guardia y recto"]);
   });
   expect(plansEditor.callsTo("updateDay")).toEqual([["dia-2", { number: 1 }]]);
+});
+
+it("el título del día abre su editor", async () => {
+  const { user } = setup();
+  const week = await openWeek(user);
+
+  expect(within(week).getByRole("link", { name: /Guardia y recto/ })).toHaveAttribute(
+    "href",
+    `/admin/planes/${PLAN_ID}/dias/${DAY_ID}`,
+  );
 });
 
 it("borra un día después de confirmar", async () => {
@@ -170,7 +180,7 @@ it("el error de una acción sale junto al elemento que falló", async () => {
 
   await user.click(within(week).getByRole("button", { name: "Agregar día a la semana 1" }));
 
-  expect(await within(week).findByRole("alert")).toHaveTextContent("Algo salió mal");
+  expect(await within(week).findByRole("alert")).toHaveTextContent("pasa los topes permitidos");
 });
 
 it("con 7 días no deja agregar ni duplicar días", async () => {
@@ -253,7 +263,7 @@ it("cancelar un borrado no borra el error de otra acción", async () => {
   await user.click(within(week).getByRole("button", { name: "Borrar el día 1" }));
   await user.click(await screen.findByRole("button", { name: "Cancelar" }));
 
-  expect(within(week).getByRole("alert")).toHaveTextContent("Algo salió mal");
+  expect(within(week).getByRole("alert")).toHaveTextContent("pasa los topes permitidos");
 });
 
 it("borrar una semana vacía también avisa que no se puede deshacer", async () => {

@@ -6,6 +6,7 @@ import {
   canAddBlock,
   firstIssue,
   hasIssues,
+  InvalidDayError,
   isDirty,
   isVideoIdFormat,
   MAX_BLOCKS,
@@ -16,6 +17,7 @@ import {
   nextBlockType,
   normalizeVideoId,
   position,
+  rebaseDraft,
   removeBlock,
   removeExercise,
   removeVideo,
@@ -28,6 +30,7 @@ import {
   updateBlock,
   updateExercise,
   validateDraft,
+  videoProblem,
   withUnknownVideos,
   type DayDraft,
 } from "./day-draft";
@@ -356,6 +359,14 @@ describe("videos de un ejercicio", () => {
     expect(addVideo(d, ...target(d), "BOX-GOL-099")).toEqual({ draft: d, problem: "limit" });
   });
 
+  it("videoProblem revisa antes de agregar, sin tocar el borrador", () => {
+    expect(videoProblem({ videoIds: [] }, " box-gol-003")).toBeNull();
+    expect(videoProblem({ videoIds: [] }, "golpe")).toBe("format");
+    expect(videoProblem({ videoIds: ["BOX-GOL-003"] }, "box-gol-003")).toBe("duplicate");
+    const full = Array.from({ length: MAX_VIDEOS_PER_EXERCISE }, (_, i) => `BOX-GOL-${i + 101}`);
+    expect(videoProblem({ videoIds: full }, "BOX-GOL-001")).toBe("limit");
+  });
+
   it("un ejercicio o bloque que no existe no cambia nada", () => {
     const d = draft();
     expect(addVideo(d, block(d, 0).key, "nada", "BOX-GOL-001")).toEqual({
@@ -659,5 +670,42 @@ describe("withUnknownVideos", () => {
     const issues = validateDraft(d);
     expect(withUnknownVideos(issues, d, [])).toBe(issues);
     expect(hasIssues(withUnknownVideos(issues, d, ["RUN-TEC-001"]))).toBe(false);
+  });
+});
+
+it("InvalidDayError lleva los problemas y es un AppError INVALID_DAY", () => {
+  const issues = validateDraft(setDayTitle(draft(), ""));
+  const error = new InvalidDayError(issues);
+  expect(error).toMatchObject({ code: "INVALID_DAY", status: 422, issues });
+  expect(error.name).toBe("InvalidDayError");
+});
+
+describe("rebaseDraft", () => {
+  it("toma lo guardado y conserva las keys por posición", () => {
+    const sent = addBlock(setDayTitle(draft(), "  Guardia "));
+    const saved: Day = { ...savedDay, title: "Guardia", blocks: toContent(sent).blocks };
+
+    const next = rebaseDraft(sent, saved);
+
+    expect(next.title).toBe("Guardia");
+    expect(next.blocks.map((b) => b.key)).toEqual(sent.blocks.map((b) => b.key));
+    expect(next.blocks[0]!.exercises.map((e) => e.key)).toEqual(
+      sent.blocks[0]!.exercises.map((e) => e.key),
+    );
+    expect(isDirty(next, saved)).toBe(false);
+  });
+
+  it("si lo guardado trae más, lo nuevo recibe keys que no chocan", () => {
+    const sent = draft();
+    const saved: Day = {
+      ...savedDay,
+      blocks: [...savedDay.blocks, { type: "other", title: null, exercises: [] }],
+    };
+
+    const next = rebaseDraft(sent, saved);
+    const keys = next.blocks.map((b) => b.key);
+
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(next.seq).toBeGreaterThan(sent.seq);
   });
 });

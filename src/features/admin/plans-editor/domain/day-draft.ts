@@ -4,6 +4,8 @@
 // borrador les pone una `key` propia para que la UI los siga al moverlos. Todo es inmutable: cada
 // función devuelve un borrador nuevo.
 
+import { AppError } from "@/shared/domain/errors";
+
 import type { Block, BlockType, Day, Exercise } from "./plan-tree";
 
 export type ExerciseDraft = {
@@ -100,6 +102,31 @@ export function toDraft(
     exercises: block.exercises.map((exercise) => exerciseDraft(exercise, `e${++seq}`)),
   }));
   return { title: day.title, durationMin: String(day.durationMin), blocks, seq };
+}
+
+/**
+ * El borrador del día recién guardado conservando las keys del que se envió (por posición): la UI
+ * no se vuelve a montar y lo que estaba escrito a medias (un ID de video sin agregar) sigue ahí.
+ */
+export function rebaseDraft(
+  previous: DayDraft,
+  saved: Pick<Day, "title" | "durationMin" | "blocks">,
+): DayDraft {
+  const next = toDraft(saved, previous.seq);
+  return {
+    ...next,
+    blocks: next.blocks.map((block, b) => {
+      const old = previous.blocks[b];
+      return {
+        ...block,
+        key: old?.key ?? block.key,
+        exercises: block.exercises.map((exercise, e) => ({
+          ...exercise,
+          key: old?.exercises[e]?.key ?? exercise.key,
+        })),
+      };
+    }),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -340,6 +367,21 @@ export const isVideoIdFormat = (id: string) => VIDEO_ID.test(id) && !id.endsWith
 export type AddVideoProblem = "format" | "duplicate" | "limit" | "missing";
 
 /**
+ * Por qué no se puede adjuntar ese ID al ejercicio: no tiene la forma `BOX-GOL-001`, ya estaba o el
+ * ejercicio ya tiene 10. `null` si se puede. Que el video exista lo dice la API al guardar.
+ */
+export function videoProblem(
+  exercise: Pick<ExerciseDraft, "videoIds">,
+  rawId: string,
+): Exclude<AddVideoProblem, "missing"> | null {
+  const id = normalizeVideoId(rawId);
+  if (!isVideoIdFormat(id)) return "format";
+  if (exercise.videoIds.includes(id)) return "duplicate";
+  if (exercise.videoIds.length >= MAX_VIDEOS_PER_EXERCISE) return "limit";
+  return null;
+}
+
+/**
  * Adjunta un video al ejercicio. Devuelve el borrador sin cambios y el motivo si el ID no tiene la
  * forma `BOX-GOL-001`, si ya estaba o si el ejercicio ya tiene 10. Que el video exista lo dice la
  * API al guardar (`UNKNOWN_VIDEO_IDS`).
@@ -353,9 +395,8 @@ export function addVideo(
   const id = normalizeVideoId(rawId);
   const exercise = findExercise(draft, blockKey, exerciseKey);
   if (!exercise) return { draft, problem: "missing" };
-  if (!isVideoIdFormat(id)) return { draft, problem: "format" };
-  if (exercise.videoIds.includes(id)) return { draft, problem: "duplicate" };
-  if (exercise.videoIds.length >= MAX_VIDEOS_PER_EXERCISE) return { draft, problem: "limit" };
+  const problem = videoProblem(exercise, id);
+  if (problem) return { draft, problem };
   return {
     draft: updateExercises(draft, blockKey, (list) =>
       list.map((item) =>
@@ -558,4 +599,13 @@ export function firstIssue(issues: DayIssues, draft: DayDraft): IssueTarget | nu
     }
   }
   return null;
+}
+
+/** El día no se puede guardar así: `issues` dice qué corregir (lo lanza `saveDay`). */
+export class InvalidDayError extends AppError {
+  constructor(readonly issues: DayIssues) {
+    // Sin texto para la persona: cada problema ya trae su mensaje junto al campo.
+    super("INVALID_DAY", 422);
+    this.name = "InvalidDayError";
+  }
 }

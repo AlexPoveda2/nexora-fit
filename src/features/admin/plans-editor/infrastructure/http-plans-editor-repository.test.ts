@@ -79,7 +79,7 @@ const treeResponse = {
 
 function fakeHttp() {
   const respond = jest.fn().mockResolvedValue({ data: treeResponse });
-  const http = { get: respond, post: respond, patch: respond, delete: respond };
+  const http = { get: respond, post: respond, patch: respond, put: respond, delete: respond };
   return { respond, repo: new HttpPlansEditorRepository(http as unknown as AxiosInstance) };
 }
 
@@ -191,6 +191,53 @@ describe("HttpPlansEditorRepository", () => {
       title: "Guardia",
       duration_min: 45,
     });
+  });
+
+  it("guarda el día completo con un PUT en snake_case y devuelve el árbol", async () => {
+    const { respond, repo } = fakeHttp();
+
+    const tree = await repo.saveDayContent(DAY_ID, {
+      title: "Guardia",
+      durationMin: 45,
+      blocks: [
+        {
+          type: "warmup",
+          title: null,
+          exercises: [
+            {
+              name: "Sombra",
+              sets: "3 rondas",
+              repsOrTime: "2 min",
+              rest: null,
+              notes: "Suelto",
+              videoIds: ["BOX-GOL-001"],
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(respond).toHaveBeenCalledWith(`/api/v1/admin/days/${DAY_ID}/content`, {
+      title: "Guardia",
+      duration_min: 45,
+      blocks: [
+        {
+          type: "warmup",
+          title: null,
+          exercises: [
+            {
+              name: "Sombra",
+              sets: "3 rondas",
+              reps_or_time: "2 min",
+              rest: null,
+              notes: "Suelto",
+              video_ids: ["BOX-GOL-001"],
+            },
+          ],
+        },
+      ],
+    });
+    expect(tree.slug).toBe("boxeo");
   });
 
   it("borra semanas y días y devuelve el árbol", async () => {
