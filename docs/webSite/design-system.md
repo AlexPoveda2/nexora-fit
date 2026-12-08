@@ -17,9 +17,12 @@ la spec todavía no recoge. Se cierran en `docs/ADOPCION.md` del design system c
 | Componente | La spec dice | El código hace | Por qué |
 |---|---|---|---|
 | `PriceTag` (`shared/ui/price-tag.tsx`) | Tachado con `aria-label` | Texto oculto (`sr-only`) «Antes … , ahora» | Los lectores de pantalla ignoran `aria-label` en `<s>` y en elementos sin rol interactivo |
-| `PackBanner` | Tachado en blanco al 70 % | Tachado en blanco al 100 % | Blanco al 70 % sobre rojo da ≈ 2,8:1 y no pasa AA para texto de 18 px |
+| `PackBanner` | Tachado en blanco al 70 % | Tachado en blanco al 100 % | Blanco al 70 % sobre rojo da ≈ 2,9:1 y no pasa AA para texto de 18 px |
 | `SampleDayPreview` | Relleno con `blur-sm` | `blur-xs` (4 px) | Tailwind v4 corrió la escala: `blur-sm` son 8 px y las barras dejan de leerse como renglones |
+| `PriceTag` y `PackBanner` | Insignia `cta` «Ahorra X %» cuando hay precio tachado | No la muestra: solo el tachado y el precio | No estaba en el alcance de TF-12; queda pendiente (el porcentaje se deriva de `price_cop` y `full_price_cop`) |
+| `PlanHeader` | `priority` solo en la foto del hero | `priority` también en la foto de `/planes/[deporte]` | Es el elemento del LCP de esa página |
 | `BuyBar` | Sombra hacia arriba (pendiente de token) | `border-t` y fondo `background/95` con desenfoque, sin sombra | No se agregan sombras sin token; el borde ya separa la barra del contenido |
+| `BuyBar`, enlace al pack | `link` (subrayado solo en hover) | Subrayado siempre, se quita en hover; 44 px de alto | Fuera de un párrafo, sin subrayado no se distingue del texto (el color es el mismo `foreground`) |
 
 Nota de implementación (no es de la spec): `cn()` de `shared/lib/utils.ts` registra los tamaños
 propios (`text-hero`, `text-display-*`, `text-price-lg`) como tamaños de fuente; sin eso,

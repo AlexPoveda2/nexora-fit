@@ -1,7 +1,7 @@
 import type { BlockType, SampleBlock } from "./public-plan";
 
-// Nombres fijos de los tipos de bloque (`DayRoutine` en COMPONENTES.md del design system): la UI
-// nunca muestra el valor crudo de la API.
+// Nombres fijos de los tipos de bloque (planeación de la página web, «Bloque (Calentamiento /
+// Principal / Vuelta a la calma)»): la UI nunca muestra el valor crudo de la API.
 const BLOCK_LABELS: Record<BlockType, string> = {
   warmup: "Calentamiento",
   main: "Trabajo principal",
