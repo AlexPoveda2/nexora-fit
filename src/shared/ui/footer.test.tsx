@@ -19,3 +19,11 @@ it("muestra los enlaces legales, Instagram, acceder y el año", () => {
   expect(screen.getByRole("link", { name: "Ya tengo código" })).toHaveAttribute("href", "/acceder");
   expect(screen.getByText(`© ${new Date().getFullYear()} Nexora Fit`)).toBeInTheDocument();
 });
+
+it("cada enlace es un objetivo táctil de 44 px", () => {
+  render(<Footer />);
+
+  for (const link of screen.getAllByRole("link")) {
+    expect(link.className).toContain("min-h-11");
+  }
+});
