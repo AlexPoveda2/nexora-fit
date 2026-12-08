@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useContainer } from "@/core/use-container";
 
 import type { PlansEditorRepository } from "../application/ports";
+import { saveDay } from "../application/use-cases/save-day";
+import type { DayDraft } from "../domain/day-draft";
 import type { PlanTree } from "../domain/plan-tree";
 
 export const planKey = (id: string) => ["admin", "plan", id] as const;
@@ -40,4 +42,11 @@ export function usePlanEdit<Variables>(
     onMutate: () => queryClient.cancelQueries({ queryKey: planKey(planId) }),
     onSuccess: (tree) => queryClient.setQueryData(planKey(planId), tree),
   });
+}
+
+/** Guardar un día con un solo `PUT` (caso de uso `saveDay`, que valida antes). */
+export function useSaveDay(planId: string) {
+  return usePlanEdit(planId, (repository, { dayId, draft }: { dayId: string; draft: DayDraft }) =>
+    saveDay(repository, dayId, draft),
+  );
 }

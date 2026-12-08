@@ -1,3 +1,4 @@
+import type { DayContent } from "../domain/day-draft";
 import type { PlanSummary, PlanTree } from "../domain/plan-tree";
 
 /** Lo que cambia de un día sin tocar su contenido (`PATCH /admin/days/{id}`). */
@@ -33,4 +34,9 @@ export interface PlansEditorRepository {
   updateDay(dayId: string, changes: DayChanges): Promise<PlanTree>;
   /** Borra el día y renumera los siguientes. Si era el día de ejemplo, el plan queda sin él. */
   removeDay(dayId: string): Promise<PlanTree>;
+  /**
+   * Guarda el día completo, todo o nada (`PUT /admin/days/{id}/content`). `UNKNOWN_VIDEO_IDS` con
+   * `details.video_ids` si algún video no existe; `INVALID_ROUTINE` si pasa un tope.
+   */
+  saveDayContent(dayId: string, content: DayContent): Promise<PlanTree>;
 }

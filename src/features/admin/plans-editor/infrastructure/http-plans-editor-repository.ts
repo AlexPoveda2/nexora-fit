@@ -3,6 +3,7 @@ import type { AxiosInstance } from "axios";
 import type { components } from "@/shared/infrastructure/api/schema";
 
 import type { DayChanges, PlansEditorRepository } from "../application/ports";
+import type { DayContent } from "../domain/day-draft";
 import type {
   Block,
   BlockType,
@@ -24,6 +25,7 @@ type DayResponse = Schemas["DayResponse"];
 type BlockResponse = Schemas["BlockResponse"];
 type ExerciseResponse = Schemas["ExerciseResponse"];
 type UpdateDayRequest = Schemas["UpdateDayRequest"];
+type DayContentRequest = Schemas["DayContentRequest"];
 
 const BLOCK_TYPES: readonly string[] = ["warmup", "main", "cooldown", "other"];
 const LEVEL_NAMES: readonly string[] = ["basic", "intermediate", "custom"];
@@ -171,6 +173,27 @@ export class HttpPlansEditorRepository implements PlansEditorRepository {
 
   async removeDay(dayId: string): Promise<PlanTree> {
     const { data } = await this.http.delete<PlanTreeResponse>(path("days", dayId));
+    return toPlanTree(data);
+  }
+
+  async saveDayContent(dayId: string, content: DayContent): Promise<PlanTree> {
+    const body: DayContentRequest = {
+      title: content.title,
+      duration_min: content.durationMin,
+      blocks: content.blocks.map((block) => ({
+        type: block.type,
+        title: block.title,
+        exercises: block.exercises.map((exercise) => ({
+          name: exercise.name,
+          sets: exercise.sets,
+          reps_or_time: exercise.repsOrTime,
+          rest: exercise.rest,
+          notes: exercise.notes,
+          video_ids: exercise.videoIds,
+        })),
+      })),
+    };
+    const { data } = await this.http.put<PlanTreeResponse>(`${path("days", dayId)}/content`, body);
     return toPlanTree(data);
   }
 }

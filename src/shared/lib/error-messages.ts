@@ -28,6 +28,8 @@ const MESSAGES: Record<string, string> = {
   UPLOAD_REJECTED:
     "El servicio de video ya no acepta esta subida (pudo vencer). Hay que empezarla de nuevo.",
   UPLOAD_CONFLICT: "Otra subida de este video empezó al mismo tiempo. Recarga la página.",
+  INVALID_ROUTINE:
+    "La rutina pasa los topes permitidos (semanas, días, bloques, ejercicios o textos). Revisa y vuelve a guardar.",
   INVALID_ORDER_STATE: "La orden ya cambió de estado. Recarga la página.",
   VALIDATION_ERROR: "Revisa los campos marcados.",
   NETWORK_ERROR: "Revisa tu conexión e intenta de nuevo.",

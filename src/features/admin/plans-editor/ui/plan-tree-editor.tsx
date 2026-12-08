@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp, Copy, LoaderCircle, Plus } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 import {
@@ -28,6 +29,7 @@ import {
 } from "../domain/plan-tree";
 
 import { ConfirmDelete } from "./confirm-delete";
+import { dayPath } from "./paths";
 import { TreeButton } from "./tree-button";
 import { useTreeEdits, type TreeEdits } from "./use-tree-edits";
 
@@ -172,6 +174,7 @@ function WeekContent({
               isFirst={index === 0}
               isLast={index === week.days.length - 1}
               isSample={plan.sampleDayId === day.id}
+              href={dayPath(plan.id, day.id)}
               edits={edits}
             />
           ))}
@@ -242,6 +245,7 @@ function DayRow({
   isFirst,
   isLast,
   isSample,
+  href,
   edits,
 }: {
   day: Day;
@@ -249,6 +253,7 @@ function DayRow({
   isFirst: boolean;
   isLast: boolean;
   isSample: boolean;
+  href: string;
   edits: TreeEdits;
 }) {
   const moveKey = `day:${day.id}:move`;
@@ -276,10 +281,16 @@ function DayRow({
     <li className="border-border flex flex-col gap-2 rounded-lg border p-3">
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="font-medium break-words">{day.title}</p>
-          <p className="text-muted-foreground text-sm">
-            Día {day.number} · {daySummary(day)}
-          </p>
+          {/* El título abre el editor del día (TF-37); el resumen va dentro para que el área sea grande. */}
+          <Link
+            href={href}
+            className="focus-visible:ring-ring flex min-h-11 flex-col justify-center gap-0.5 rounded-md hover:underline focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <span className="font-medium break-words">{day.title}</span>
+            <span className="text-muted-foreground text-sm">
+              Día {day.number} · {daySummary(day)}
+            </span>
+          </Link>
           {isSample ? <Badge variant="outline">Día de ejemplo</Badge> : null}
         </div>
         <div className="-ml-2 flex items-center md:ml-0">
