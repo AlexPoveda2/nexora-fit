@@ -1,3 +1,10 @@
+/** El admin de la sesión del panel (`GET /admin/me`). */
+export type Admin = {
+  id: string;
+  email: string;
+  name: string;
+};
+
 export interface AdminAuthRepository {
   /**
    * Paso 1 (`POST /admin/auth/login`): si el correo es de un admin, la API le envía un enlace al
@@ -19,4 +26,11 @@ export interface AdminAuthRepository {
    * (10 min), ya se usó o se acabaron los 5 intentos, sin distinguir el motivo.
    */
   verifyOtp(challengeId: string, code: string): Promise<void>;
+  /** El admin de la sesión (`GET /admin/me`). Sin sesión o vencida: `UNAUTHENTICATED` (401). */
+  me(): Promise<Admin>;
+  /**
+   * Cierra la sesión del panel (`POST /admin/auth/logout`). Siempre termina bien aunque la sesión
+   * ya no sirva: la API la revoca igual y borra la cookie.
+   */
+  logout(): Promise<void>;
 }

@@ -1,4 +1,10 @@
-import type { AdminAuthRepository } from "@/features/admin/auth/application/ports";
+import type { Admin, AdminAuthRepository } from "@/features/admin/auth/application/ports";
+
+export const sampleAdmin: Admin = {
+  id: "506eb9ca-2d4e-415c-b99d-c8e3072cb87f",
+  email: "sam@example.com",
+  name: "Sam",
+};
 
 export const SAMPLE_CHALLENGE_ID = "6f1c2d1e-7b4a-4c55-9d3e-2a1b0c9d8e7f";
 
@@ -7,6 +13,9 @@ type FakeAdminAuthOptions = {
   loginErrors?: (Error | undefined)[];
   linkErrors?: (Error | undefined)[];
   otpErrors?: (Error | undefined)[];
+  /** Lo que responde `me`; un `Error` hace que falle. */
+  admin?: Admin | Error;
+  logoutErrors?: (Error | undefined)[];
 };
 
 /** Login del panel en memoria: guarda con qué se llamó cada paso. */
@@ -14,15 +23,26 @@ export class FakeAdminAuthRepository implements AdminAuthRepository {
   readonly logins: { email: string; captchaToken: string }[] = [];
   readonly links: string[] = [];
   readonly otps: { challengeId: string; code: string }[] = [];
+  logouts = 0;
 
   private readonly loginErrors: (Error | undefined)[];
   private readonly linkErrors: (Error | undefined)[];
   private readonly otpErrors: (Error | undefined)[];
+  private readonly admin: Admin | Error;
+  private readonly logoutErrors: (Error | undefined)[];
 
-  constructor({ loginErrors = [], linkErrors = [], otpErrors = [] }: FakeAdminAuthOptions = {}) {
+  constructor({
+    loginErrors = [],
+    linkErrors = [],
+    otpErrors = [],
+    admin = sampleAdmin,
+    logoutErrors = [],
+  }: FakeAdminAuthOptions = {}) {
     this.loginErrors = loginErrors;
     this.linkErrors = linkErrors;
     this.otpErrors = otpErrors;
+    this.admin = admin;
+    this.logoutErrors = logoutErrors;
   }
 
   async requestLogin(email: string, captchaToken: string): Promise<void> {
@@ -41,6 +61,17 @@ export class FakeAdminAuthRepository implements AdminAuthRepository {
   async verifyOtp(challengeId: string, code: string): Promise<void> {
     const error = this.otpErrors[this.otps.length];
     this.otps.push({ challengeId, code });
+    if (error) throw error;
+  }
+
+  async me(): Promise<Admin> {
+    if (this.admin instanceof Error) throw this.admin;
+    return this.admin;
+  }
+
+  async logout(): Promise<void> {
+    const error = this.logoutErrors[this.logouts];
+    this.logouts += 1;
     if (error) throw error;
   }
 }

@@ -22,7 +22,30 @@ describe("loginRedirectFor", () => {
   });
 });
 
+describe("loginRedirectFor en el panel", () => {
+  it("manda /admin/** a /admin/login si falta nxf_admin", () => {
+    expect(loginRedirectFor("/admin", noCookies)).toBe("/admin/login");
+    expect(loginRedirectFor("/admin/videos/BOX-GOL-001", noCookies)).toBe("/admin/login");
+  });
+
+  it("no redirige el login del panel ni con la cookie", () => {
+    expect(loginRedirectFor("/admin/login", noCookies)).toBeNull();
+    expect(loginRedirectFor("/admin", withCookie("nxf_admin"))).toBeNull();
+  });
+
+  it("la cookie del alumno no abre el panel, ni la del panel el área del alumno", () => {
+    expect(loginRedirectFor("/admin", withCookie("nxf_session"))).toBe("/admin/login");
+    expect(loginRedirectFor("/mis-planes", withCookie("nxf_admin"))).toBe("/acceder");
+  });
+});
+
 describe("loginPathFor", () => {
+  it("en el panel, un 401 va al login del panel", () => {
+    expect(loginPathFor("/admin")).toBe("/admin/login");
+    expect(loginPathFor("/admin/videos")).toBe("/admin/login");
+    expect(loginPathFor("/admin/login")).toBe("/admin/login");
+  });
+
   it("el área del alumno, y cualquier otra página, van a /acceder", () => {
     expect(loginPathFor("/mis-planes/boxeo")).toBe("/acceder");
     expect(loginPathFor("/pago/resultado")).toBe("/acceder");
