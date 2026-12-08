@@ -1,4 +1,5 @@
 import type { CategoryChanges, NewCategory } from "../domain/category";
+import type { UploadProgress, UploadTicket } from "../domain/upload";
 import type {
   Category,
   Sport,
@@ -31,6 +32,18 @@ export interface VideosRepository {
   get(id: string): Promise<VideoDetail>;
   /** Cambia solo lo que viene (`PATCH /admin/videos/{id}`); `suggestedLevel: null` lo quita. */
   update(id: string, changes: VideoChanges): Promise<VideoDetail>;
+  /**
+   * Instrucciones firmadas para subir el archivo directo al proveedor
+   * (`POST /admin/videos/{id}/upload`). Cada llamada crea una subida nueva en Bunny y descarta la
+   * pendiente. `VIDEO_PROVIDER_UNAVAILABLE` (503) sin credenciales de Bunny (lo normal en local),
+   * `UPLOAD_CONFLICT` (409) si otra subida del mismo video empezó a la vez.
+   */
+  startUpload(id: string): Promise<UploadTicket>;
+  /**
+   * Avisa que el archivo terminó de subir (`upload/complete`): el video pasa a procesarse. Si
+   * `uploadId` ya no es la subida pendiente (otra pestaña la reemplazó) no cambia nada.
+   */
+  completeUpload(id: string, uploadId: string): Promise<VideoDetail>;
   /** Borra el video (`DELETE`). `VIDEO_IN_USE` (409) si algún plan lo usa. */
   remove(id: string): Promise<void>;
   /**
@@ -40,4 +53,19 @@ export interface VideosRepository {
   createCategory(sport: string, category: NewCategory): Promise<Category>;
   /** Nombre y orden (`PATCH /admin/categories/{id}`); el código no cambia. */
   updateCategory(id: string, changes: CategoryChanges): Promise<Category>;
+}
+
+/** Sube el archivo al proveedor con las instrucciones de `startUpload` (planeación front §3.6). */
+export interface VideoUploader {
+  /**
+   * Resuelve cuando el último byte llegó al proveedor. Llamarla otra vez con el mismo archivo y las
+   * mismas instrucciones **reanuda** desde donde quedó. Falla con `UPLOAD_FAILED` (con el status
+   * del proveedor, o 0 si se cortó la conexión) y con `UPLOAD_ABORTED` si se canceló con `signal`.
+   */
+  upload(
+    file: File,
+    ticket: UploadTicket,
+    onProgress: (progress: UploadProgress) => void,
+    signal?: AbortSignal,
+  ): Promise<void>;
 }

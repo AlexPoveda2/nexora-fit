@@ -12,13 +12,24 @@ export const videoKey = (id: string) => ["admin", "video", id] as const;
 const LISTS = ["admin", "videos"] as const;
 const SPORTS = ["admin", "sports"] as const;
 
-/** Detalle de un video con los planes que lo usan. */
+/** Cada cuánto se revisa un video que Bunny está procesando (pasa a listo con su webhook). */
+export const PROCESSING_POLL_MS = 15_000;
+
+/**
+ * Detalle de un video con los planes que lo usan. Mientras se procesa, se pide cada 15 s para
+ * mostrar «Listo» (o «Falló») sin recargar.
+ */
 export function useVideo(id: string) {
   const { videos } = useContainer();
   return useQuery({
     queryKey: videoKey(id),
     queryFn: () => videos.get(id),
     staleTime: 30_000,
+    refetchInterval: (query) => {
+      const video = query.state.data;
+      const processing = video?.status === "processing" || video?.uploadStatus === "processing";
+      return processing ? PROCESSING_POLL_MS : false;
+    },
   });
 }
 

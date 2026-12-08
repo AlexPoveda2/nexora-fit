@@ -1,5 +1,6 @@
 import type { VideosRepository } from "@/features/admin/videos/application/ports";
 import type { CategoryChanges, NewCategory } from "@/features/admin/videos/domain/category";
+import type { UploadTicket } from "@/features/admin/videos/domain/upload";
 import type {
   Category,
   Sport,
@@ -10,6 +11,8 @@ import type {
   VideoSummary,
 } from "@/features/admin/videos/domain/video";
 import { AppError } from "@/shared/domain/errors";
+
+import { sampleTicket } from "./fake-video-uploader";
 import type { VideoFilters } from "@/features/admin/videos/domain/video-filters";
 
 export const sampleSports: Sport[] = [
@@ -97,6 +100,10 @@ type FakeVideosOptions = {
   removeErrors?: (Error | undefined)[];
   createCategoryErrors?: (Error | undefined)[];
   updateCategoryErrors?: (Error | undefined)[];
+  startUploadErrors?: (Error | undefined)[];
+  completeUploadErrors?: (Error | undefined)[];
+  /** Firma que entrega `startUpload` (por defecto `sampleTicket()` de fake-video-uploader). */
+  ticket?: UploadTicket;
 };
 
 type ErrorLists = Required<
@@ -107,6 +114,8 @@ type ErrorLists = Required<
     | "removeErrors"
     | "createCategoryErrors"
     | "updateCategoryErrors"
+    | "startUploadErrors"
+    | "completeUploadErrors"
   >
 >;
 
@@ -119,6 +128,8 @@ export class FakeVideosRepository implements VideosRepository {
   readonly removed: string[] = [];
   readonly createdCategories: { sport: string; category: NewCategory }[] = [];
   readonly categoryUpdates: { id: string; changes: CategoryChanges }[] = [];
+  readonly startedUploads: string[] = [];
+  readonly completedUploads: { id: string; uploadId: string }[] = [];
 
   private readonly videos: VideoSummary[];
   private readonly sportsResult: Sport[] | Error;
@@ -126,6 +137,7 @@ export class FakeVideosRepository implements VideosRepository {
   private readonly details: Record<string, VideoDetail | Error>;
   private readonly nextIds: Record<string, string | Error>;
   private readonly errors: ErrorLists;
+  private readonly ticket: UploadTicket;
 
   constructor({
     videos = sampleVideos,
@@ -138,7 +150,12 @@ export class FakeVideosRepository implements VideosRepository {
     removeErrors = [],
     createCategoryErrors = [],
     updateCategoryErrors = [],
+    startUploadErrors = [],
+    completeUploadErrors = [],
+    // Firma vigente 4 h desde ahora, como la de la API.
+    ticket = sampleTicket({ expiresAt: new Date(Date.now() + 4 * 60 * 60_000) }),
   }: FakeVideosOptions = {}) {
+    this.ticket = ticket;
     this.videos = videos;
     this.sportsResult = sports;
     this.listErrors = listErrors;
@@ -150,6 +167,8 @@ export class FakeVideosRepository implements VideosRepository {
       removeErrors,
       createCategoryErrors,
       updateCategoryErrors,
+      startUploadErrors,
+      completeUploadErrors,
     };
   }
 
@@ -215,6 +234,28 @@ export class FakeVideosRepository implements VideosRepository {
     this.updates.push({ id, changes });
     if (error) throw error;
     const updated = { ...(await this.get(id)), ...changes };
+    this.details[id] = updated;
+    return updated;
+  }
+
+  async startUpload(id: string): Promise<UploadTicket> {
+    const error = this.errors.startUploadErrors[this.startedUploads.length];
+    this.startedUploads.push(id);
+    if (error) throw error;
+    await this.get(id);
+    return this.ticket;
+  }
+
+  async completeUpload(id: string, uploadId: string): Promise<VideoDetail> {
+    const error = this.errors.completeUploadErrors[this.completedUploads.length];
+    this.completedUploads.push({ id, uploadId });
+    if (error) throw error;
+    const current = await this.get(id);
+    // Como la API: sin versión vigente pasa a `processing`; un reemplazo sigue `ready`.
+    const updated: VideoDetail =
+      current.status === "ready"
+        ? { ...current, uploadStatus: "processing" }
+        : { ...current, status: "processing", uploadStatus: "processing" };
     this.details[id] = updated;
     return updated;
   }

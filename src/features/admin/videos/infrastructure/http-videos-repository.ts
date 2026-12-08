@@ -4,6 +4,7 @@ import type { components, operations } from "@/shared/infrastructure/api/schema"
 
 import type { VideosRepository } from "../application/ports";
 import type { CategoryChanges, NewCategory } from "../domain/category";
+import type { UploadTicket } from "../domain/upload";
 import type {
   Category,
   Sport,
@@ -27,6 +28,8 @@ type RegisterVideoRequest = Schemas["RegisterVideoRequest"];
 type UpdateVideoRequest = Schemas["UpdateVideoRequest"];
 type CreateCategoryRequest = Schemas["CreateCategoryRequest"];
 type UpdateCategoryRequest = Schemas["UpdateCategoryRequest"];
+type UploadTicketResponse = Schemas["UploadTicketResponse"];
+type CompleteUploadRequest = Schemas["CompleteUploadRequest"];
 type ListVideosQuery = NonNullable<
   operations["list_videos_api_v1_admin_videos_get"]["parameters"]["query"]
 >;
@@ -131,6 +134,28 @@ export class HttpVideosRepository implements VideosRepository {
     if (changes.category !== undefined) body.category = changes.category;
     if (changes.suggestedLevel !== undefined) body.suggested_level = changes.suggestedLevel;
     const { data } = await this.http.patch<VideoDetailResponse>(videoPath(id), body);
+    return toVideoDetail(data);
+  }
+
+  async startUpload(id: string): Promise<UploadTicket> {
+    const { data } = await this.http.post<UploadTicketResponse>(`${videoPath(id)}/upload`);
+    return {
+      uploadId: data.upload_id,
+      provider: data.provider,
+      method: data.method,
+      endpoint: data.endpoint,
+      headers: data.headers,
+      metadata: data.metadata,
+      expiresAt: new Date(data.expires_at),
+    };
+  }
+
+  async completeUpload(id: string, uploadId: string): Promise<VideoDetail> {
+    const body: CompleteUploadRequest = { upload_id: uploadId };
+    const { data } = await this.http.post<VideoDetailResponse>(
+      `${videoPath(id)}/upload/complete`,
+      body,
+    );
     return toVideoDetail(data);
   }
 
