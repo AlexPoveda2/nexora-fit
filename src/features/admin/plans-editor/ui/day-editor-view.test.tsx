@@ -219,6 +219,62 @@ it("si el guardado falla, el error va junto al botón y los cambios siguen", asy
   expect(screen.getByLabelText("Título del día")).toHaveValue("Guardia y recto!");
 });
 
+it("lo que se edita mientras se guarda no se pierde", async () => {
+  const plansEditor = new FakePlansEditorRepository();
+  const original = plansEditor.saveDayContent.bind(plansEditor);
+  let finish: () => void = () => undefined;
+  jest.spyOn(plansEditor, "saveDayContent").mockImplementation(
+    (...args) =>
+      new Promise((resolve, reject) => {
+        finish = () => original(...args).then(resolve, reject);
+      }),
+  );
+  const { user } = setup(plansEditor);
+  await ready();
+  const title = screen.getByLabelText("Título del día");
+  await user.type(title, "!");
+  await user.click(screen.getByRole("button", { name: "Guardar día" }));
+  await screen.findByRole("button", { name: /Guardando/ });
+
+  await user.type(title, "?");
+  finish();
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Guardia y recto!" })).toBeVisible();
+  expect(title).toHaveValue("Guardia y recto!?");
+  expect(saveBar()).toBeInTheDocument();
+});
+
+it("el error del guardado se va al seguir editando", async () => {
+  const { user } = setup(
+    new FakePlansEditorRepository({
+      errors: { saveDayContent: [new AppError("INVALID_ROUTINE", 422)] },
+    }),
+  );
+  await ready();
+  await user.type(screen.getByLabelText("Título del día"), "!");
+  await user.click(screen.getByRole("button", { name: "Guardar día" }));
+  expect(await within(saveBar()!).findByText(/pasa los topes permitidos/)).toBeInTheDocument();
+
+  await user.type(screen.getByLabelText("Título del día"), "?");
+
+  expect(within(saveBar()!).queryByText(/pasa los topes permitidos/)).not.toBeInTheDocument();
+});
+
+it("al guardar, un ID de video escrito a medias sigue en su campo", async () => {
+  const { user } = setup();
+  await ready();
+  await user.type(screen.getByLabelText("Título del día"), "!");
+  const input = within(exerciseItem(/Movilidad articular general/)).getByLabelText(/ID del video/);
+  await user.type(input, "BOX-GOL-00");
+
+  await user.click(screen.getByRole("button", { name: "Guardar día" }));
+  await screen.findByText("Día guardado");
+
+  expect(
+    within(exerciseItem(/Movilidad articular general/)).getByLabelText(/ID del video/),
+  ).toHaveValue("BOX-GOL-00");
+});
+
 it("salir con cambios sin guardar pide confirmación", async () => {
   const { user } = setup();
   await ready();

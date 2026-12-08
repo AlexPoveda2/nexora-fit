@@ -13,7 +13,11 @@ export function useLeaveGuard(active: boolean) {
 
   useEffect(() => {
     if (!active) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      // Chrome < 119 y Safari viejos solo preguntan si se asigna returnValue.
+      event.returnValue = "";
+    };
     window.addEventListener("beforeunload", warn);
 
     function intercept(event: MouseEvent) {
@@ -32,6 +36,7 @@ export function useLeaveGuard(active: boolean) {
     // En captura: antes de que el <Link> de Next navegue.
     document.addEventListener("click", intercept, true);
     return () => {
+      leaving.current = false;
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", intercept, true);
     };

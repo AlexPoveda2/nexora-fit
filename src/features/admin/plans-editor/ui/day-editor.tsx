@@ -31,6 +31,7 @@ import {
   MAX_BLOCKS,
   moveBlock,
   moveExercise,
+  rebaseDraft,
   removeBlock,
   removeExercise,
   restoreBlock,
@@ -69,6 +70,8 @@ export function DayEditor({ plan, day }: DayEditorProps) {
   }, [draft]);
 
   const [submitted, setSubmitted] = useState(false);
+  // El borrador con el que falló el último guardado: al editar, el error de la barra se va.
+  const [failedDraft, setFailedDraft] = useState<DayDraft | null>(null);
   const [unknownIds, setUnknownIds] = useState<string[]>([]);
   const [focusRequest, setFocusRequest] = useState(0);
   const undoToasts = useRef(new Set<string | number>());
@@ -160,21 +163,26 @@ export function DayEditor({ plan, day }: DayEditorProps) {
   );
 
   function handleSave() {
+    const sent = draft;
     setSubmitted(true);
     setUnknownIds([]);
+    setFailedDraft(null);
     save.mutate(
-      { dayId: day.id, draft },
+      { dayId: day.id, draft: sent },
       {
         onSuccess: (tree) => {
+          toast.success("Día guardado");
+          // Si se siguió editando mientras se guardaba, eso se queda (y la barra sigue). Si no,
+          // el borrador pasa a lo guardado con las mismas keys.
+          if (draftRef.current !== sent) return;
           const saved = findDay(tree, day.id)?.day;
-          // Sigue el contador: ninguna key vieja (de un «Deshacer») se repite.
-          if (saved) setDraft(toDraft(saved, draft.seq));
+          if (saved) setDraft(rebaseDraft(sent, saved));
           setSubmitted(false);
           undoToasts.current.forEach((id) => toast.dismiss(id));
           undoToasts.current.clear();
-          toast.success("Día guardado");
         },
         onError: (error) => {
+          setFailedDraft(sent);
           const ids = unknownVideoIds(error);
           if (ids.length > 0) setUnknownIds(ids);
           if (error instanceof InvalidDayError || ids.length > 0) {
@@ -186,7 +194,9 @@ export function DayEditor({ plan, day }: DayEditorProps) {
   }
 
   const saveError =
-    save.isError && !(save.error instanceof InvalidDayError) ? saveErrorMessage(save.error) : null;
+    save.isError && failedDraft === draft && !(save.error instanceof InvalidDayError)
+      ? saveErrorMessage(save.error)
+      : null;
 
   return (
     <div className={dirty ? "pb-20" : undefined}>

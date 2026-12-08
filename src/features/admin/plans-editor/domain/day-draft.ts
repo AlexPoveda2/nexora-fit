@@ -104,6 +104,31 @@ export function toDraft(
   return { title: day.title, durationMin: String(day.durationMin), blocks, seq };
 }
 
+/**
+ * El borrador del día recién guardado conservando las keys del que se envió (por posición): la UI
+ * no se vuelve a montar y lo que estaba escrito a medias (un ID de video sin agregar) sigue ahí.
+ */
+export function rebaseDraft(
+  previous: DayDraft,
+  saved: Pick<Day, "title" | "durationMin" | "blocks">,
+): DayDraft {
+  const next = toDraft(saved, previous.seq);
+  return {
+    ...next,
+    blocks: next.blocks.map((block, b) => {
+      const old = previous.blocks[b];
+      return {
+        ...block,
+        key: old?.key ?? block.key,
+        exercises: block.exercises.map((exercise, e) => ({
+          ...exercise,
+          key: old?.exercises[e]?.key ?? exercise.key,
+        })),
+      };
+    }),
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Utilidades de listas
 

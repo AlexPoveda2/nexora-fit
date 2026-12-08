@@ -17,6 +17,7 @@ import {
   nextBlockType,
   normalizeVideoId,
   position,
+  rebaseDraft,
   removeBlock,
   removeExercise,
   removeVideo,
@@ -677,4 +678,34 @@ it("InvalidDayError lleva los problemas y es un AppError INVALID_DAY", () => {
   const error = new InvalidDayError(issues);
   expect(error).toMatchObject({ code: "INVALID_DAY", status: 422, issues });
   expect(error.name).toBe("InvalidDayError");
+});
+
+describe("rebaseDraft", () => {
+  it("toma lo guardado y conserva las keys por posición", () => {
+    const sent = addBlock(setDayTitle(draft(), "  Guardia "));
+    const saved: Day = { ...savedDay, title: "Guardia", blocks: toContent(sent).blocks };
+
+    const next = rebaseDraft(sent, saved);
+
+    expect(next.title).toBe("Guardia");
+    expect(next.blocks.map((b) => b.key)).toEqual(sent.blocks.map((b) => b.key));
+    expect(next.blocks[0]!.exercises.map((e) => e.key)).toEqual(
+      sent.blocks[0]!.exercises.map((e) => e.key),
+    );
+    expect(isDirty(next, saved)).toBe(false);
+  });
+
+  it("si lo guardado trae más, lo nuevo recibe keys que no chocan", () => {
+    const sent = draft();
+    const saved: Day = {
+      ...savedDay,
+      blocks: [...savedDay.blocks, { type: "other", title: null, exercises: [] }],
+    };
+
+    const next = rebaseDraft(sent, saved);
+    const keys = next.blocks.map((b) => b.key);
+
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(next.seq).toBeGreaterThan(sent.seq);
+  });
 });
