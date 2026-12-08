@@ -37,7 +37,7 @@ describe("HttpAccessRepository", () => {
     });
   });
 
-  it("deja pasar los errores de la API", async () => {
+  it("no oculta los errores que ya tradujo el cliente HTTP", async () => {
     const { repo } = fakeHttp(jest.fn().mockRejectedValue(new AppError("CAPTCHA_REQUIRED", 403)));
 
     await expect(repo.redeem("NXF-7KQ4-P9DM")).rejects.toMatchObject({

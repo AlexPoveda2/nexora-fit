@@ -5,6 +5,10 @@
 import { AppError } from "@/shared/domain/errors";
 
 const BODY = /^[2-9A-HJKMNP-TV-Z]{8}$/;
+// Separadores que se ignoran: espacios (también el de no separación), el guion y los guiones y
+// rayas tipográficos que meten los teclados y los chats al pegar (U+2010–U+2015), y los
+// caracteres invisibles de ancho cero (U+200B–U+200D, U+2060, U+FEFF).
+const SEPARATORS = /[\s\-\u2010-\u2015\u200B-\u200D\u2060\uFEFF]/g;
 const PREFIX = "NXF";
 
 /**
@@ -13,7 +17,8 @@ const PREFIX = "NXF";
  */
 export class InvalidAccessCodeFormatError extends AppError {
   constructor() {
-    super("INVALID_CODE_FORMAT", 422, "El código tiene el formato NXF-XXXX-XXXX.");
+    // Sin texto para la persona: la UI lo traduce con errorMessage() (error-messages.ts).
+    super("INVALID_CODE_FORMAT", 422);
     this.name = "InvalidAccessCodeFormatError";
   }
 }
@@ -24,7 +29,7 @@ export class InvalidAccessCodeFormatError extends AppError {
  * quedan 8 caracteres del alfabeto del código.
  */
 export function normalizeAccessCode(raw: string): string {
-  const compact = raw.toUpperCase().replace(/[\s-]/g, "");
+  const compact = raw.toUpperCase().replace(SEPARATORS, "");
   // Se decide por la longitud, como el back: un cuerpo que empiece por azar con "NXF" (letras
   // válidas del alfabeto) no debe perder esos 3 caracteres.
   const body =

@@ -4,7 +4,8 @@ import { AppError } from "@/shared/domain/errors";
 // componentes nunca muestran el texto crudo del servidor: siempre pasan por aquí.
 const MESSAGES: Record<string, string> = {
   INVALID_CODE: "Ese código no existe. Revisa que esté bien escrito.",
-  INVALID_CODE_FORMAT: "El código tiene la forma NXF-XXXX-XXXX. Revisa que esté completo.",
+  INVALID_CODE_FORMAT:
+    "El código tiene la forma NXF-XXXX-XXXX. Revisa que esté completo y bien escrito.",
   INVALID_TOKEN: "El enlace venció o ya se usó. Pide uno nuevo.",
   CAPTCHA_REQUIRED: "Confirma que no eres un robot para seguir.",
   RATE_LIMITED: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",

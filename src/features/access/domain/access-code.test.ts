@@ -12,6 +12,10 @@ it("acepta el código como lo escriba la persona: minúsculas, espacios, guiones
     "7kq4p9dm",
     "7KQ4-P9DM",
     "n-x-f-7-k-q-4-p-9-d-m",
+    "NXF\u20137KQ4\u2013P9DM", // pegado de un chat, con rayas
+    "NXF\u20117KQ4\u2011P9DM", // guion de no separación
+    "\u200BNXF-7KQ4-P9DM\u200B", // espacio de ancho cero
+    "NXF\u00A07KQ4\u00A0P9DM", // espacio de no separación
   ]) {
     expect(normalizeAccessCode(raw)).toBe("NXF-7KQ4-P9DM");
   }

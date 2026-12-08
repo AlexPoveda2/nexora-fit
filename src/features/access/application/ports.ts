@@ -7,9 +7,12 @@ export type RedeemResult = {
 
 export interface AccessRepository {
   /**
-   * Abre la sesión del alumno con un código ya normalizado (`POST /access/redeem`). Falla con
-   * `INVALID_CODE`, con `CAPTCHA_REQUIRED` tras 5 fallos desde la misma IP (hay que repetir con
-   * `captchaToken`) o con `RATE_LIMITED`.
+   * Abre la sesión del alumno con un código ya normalizado (`POST /access/redeem`). Falla con:
+   * - `INVALID_CODE` si no existe.
+   * - `CAPTCHA_REQUIRED` desde el 5.º fallo en 15 min desde la misma IP: los siguientes intentos
+   *   fallidos necesitan `captchaToken`, uno nuevo cada vez (un token de Turnstile sirve una sola
+   *   vez). Un código correcto entra aunque no lleve captcha.
+   * - `RATE_LIMITED` con 30 fallos en una hora.
    */
   redeem(code: string, captchaToken?: string): Promise<RedeemResult>;
 }
