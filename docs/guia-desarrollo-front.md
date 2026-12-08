@@ -691,6 +691,12 @@ El design system vive en el repositorio [nexorafit-design-system](https://github
 - Los parámetros del Widget (incluida la firma) **vienen de la API** (`POST /orders`). El front no calcula firmas ni montos.
 - `/pago/resultado` usa `useQuery` con `refetchInterval: 3000` hasta un estado final (`isTerminal(status)` en el dominio), con un tope de 5 minutos. Después muestra *"Te enviaremos el código a tu correo apenas se apruebe"*.
 
+> **Ajuste aplicado en TF-19 (carga del Widget):**
+> - `PaymentWidgetScript` (`src/core/`) carga `widget.js` con `next/script` y `strategy="afterInteractive"`, no `lazyOnload`: `lazyOnload` espera al evento `load` de la página y, con una red lenta, la persona podía enviar el formulario antes de que el script empezara a bajar.
+> - Vive en `core/` porque nombra al proveedor concreto (Wompi); la página lo monta sin saberlo, igual que usa el contenedor.
+> - Si al pagar el script aún no está, `WompiPaymentWidget` espera el que está en la página (hasta 10 s) o lo vuelve a pedir: `next/script` no reintenta en la misma sesión un script que falló. Si no carga, falla con `PAYMENT_WIDGET_UNAVAILABLE`.
+> - El puerto recibe `{ onFinished, signal }`: `onFinished` solo se llama si la transacción termina dentro del Widget (si la persona lo cierra sin pagar, Wompi no avisa) y `signal` evita abrir el pago si la persona ya se fue de la página.
+
 ### 9.3 Turnstile
 Se usa en `/orders`, `/access/recover`, el login de admin y en `/access/redeem` cuando la API responde `CAPTCHA_REQUIRED`. Va detrás del puerto `CaptchaProvider`, y en pruebas se usa un fake que siempre devuelve un token.
 

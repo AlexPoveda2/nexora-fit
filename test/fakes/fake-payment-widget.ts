@@ -1,4 +1,8 @@
-import type { PaymentOutcome, PaymentWidget } from "@/features/checkout/application/ports";
+import type {
+  OpenPaymentOptions,
+  PaymentOutcome,
+  PaymentWidget,
+} from "@/features/checkout/application/ports";
 import type { PaymentParams } from "@/features/checkout/domain/order";
 
 /** Widget en memoria: guarda lo que se abrió y deja terminar la transacción desde la prueba. */
@@ -8,7 +12,7 @@ export class FakePaymentWidget implements PaymentWidget {
 
   constructor(private readonly failWith?: Error) {}
 
-  async open(params: PaymentParams, onFinished: (outcome: PaymentOutcome) => void): Promise<void> {
+  async open(params: PaymentParams, { onFinished }: OpenPaymentOptions): Promise<void> {
     if (this.failWith) throw this.failWith;
     this.opened.push(params);
     this.onFinished = onFinished;

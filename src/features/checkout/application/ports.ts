@@ -18,12 +18,18 @@ export type PaymentOutcome = {
   transactionId: string | null;
 };
 
+export type OpenPaymentOptions = {
+  /** Se llama si la transacción termina dentro del Widget (aprobada o no). */
+  onFinished: (outcome: PaymentOutcome) => void;
+  /** Cancela la apertura si la persona se fue de la página mientras el Widget cargaba. */
+  signal?: AbortSignal;
+};
+
 export interface PaymentWidget {
   /**
    * Abre el Widget de pago sobre la página con los parámetros que firmó la API y resuelve cuando
-   * está abierto. `onFinished` se llama cuando la transacción termina dentro del Widget (aprobada
-   * o no); si la persona lo cierra sin pagar, no se llama. Falla con
-   * `PAYMENT_WIDGET_UNAVAILABLE` si el Widget no cargó.
+   * está abierto. Si la persona lo cierra sin pagar, `onFinished` no se llama. Falla con
+   * `PAYMENT_WIDGET_UNAVAILABLE` si el Widget no cargó o no se pudo abrir.
    */
-  open(params: PaymentParams, onFinished: (outcome: PaymentOutcome) => void): Promise<void>;
+  open(params: PaymentParams, options: OpenPaymentOptions): Promise<void>;
 }

@@ -1,6 +1,6 @@
 import { AppError } from "@/shared/domain/errors";
 
-import type { PaymentOutcome, PaymentWidget } from "../application/ports";
+import type { OpenPaymentOptions, PaymentWidget } from "../application/ports";
 import type { PaymentParams } from "../domain/order";
 
 // API del Widget de Wompi (docs.wompi.co/docs/colombia/widget-checkout-web). Solo lo que se usa.
@@ -24,23 +24,29 @@ type WompiCheckout = {
   open(callback: (result: { transaction?: { id?: string } }) => void): void;
 };
 
+type WidgetCheckoutConstructor = new (config: WompiWidgetConfig) => WompiCheckout;
+
 declare global {
   interface Window {
-    WidgetCheckout?: new (config: WompiWidgetConfig) => WompiCheckout;
+    WidgetCheckout?: WidgetCheckoutConstructor;
   }
 }
 
-/** Script del Widget. Lo carga `PaymentWidgetScript` (core) con next/script solo en el checkout. */
+/** Script del Widget. Lo precarga `PaymentWidgetScript` (core) con next/script en el checkout. */
 export const WOMPI_WIDGET_SCRIPT_URL = "https://checkout.wompi.co/widget.js";
 
 type WompiPaymentWidgetOptions = {
-  /** Cuánto esperar a que `widget.js` termine de cargar antes de rendirse. */
+  /** Cuánto esperar a que `widget.js` cargue antes de rendirse. */
   timeoutMs?: number;
-  intervalMs?: number;
 };
+
+function unavailable(message: string): AppError {
+  return new AppError("PAYMENT_WIDGET_UNAVAILABLE", 0, message);
+}
 
 function toWompiConfig(params: PaymentParams): WompiWidgetConfig {
   const { customerData } = params;
+  const hasPhone = Boolean(customerData.phoneNumber && customerData.phoneNumberPrefix);
   return {
     currency: params.currency,
     amountInCents: params.amountInCents,
@@ -54,7 +60,7 @@ function toWompiConfig(params: PaymentParams): WompiWidgetConfig {
       fullName: customerData.fullName,
       // Wompi pide el número y su prefijo juntos: sin WhatsApp no se envía ninguno de los dos y
       // la persona lo escribe en el Widget si el medio de pago lo necesita.
-      ...(customerData.phoneNumber
+      ...(hasPhone
         ? {
             phoneNumber: customerData.phoneNumber,
             phoneNumberPrefix: customerData.phoneNumberPrefix,
@@ -70,34 +76,62 @@ function toWompiConfig(params: PaymentParams): WompiWidgetConfig {
  */
 export class WompiPaymentWidget implements PaymentWidget {
   private readonly timeoutMs: number;
-  private readonly intervalMs: number;
 
-  constructor({ timeoutMs = 10_000, intervalMs = 100 }: WompiPaymentWidgetOptions = {}) {
+  constructor({ timeoutMs = 10_000 }: WompiPaymentWidgetOptions = {}) {
     this.timeoutMs = timeoutMs;
-    this.intervalMs = intervalMs;
   }
 
-  async open(params: PaymentParams, onFinished: (outcome: PaymentOutcome) => void): Promise<void> {
-    const WidgetCheckout = await this.waitForWidget();
-    const checkout = new WidgetCheckout(toWompiConfig(params));
-    checkout.open((result) => onFinished({ transactionId: result?.transaction?.id ?? null }));
+  async open(params: PaymentParams, { onFinished, signal }: OpenPaymentOptions): Promise<void> {
+    const WidgetCheckout = await this.load();
+    // La persona se fue de la página mientras cargaba: no se abre el pago encima de otra.
+    if (signal?.aborted) return;
+    try {
+      new WidgetCheckout(toWompiConfig(params)).open((result) =>
+        onFinished({ transactionId: result?.transaction?.id ?? null }),
+      );
+    } catch {
+      throw unavailable("El Widget de Wompi rechazó la configuración.");
+    }
   }
 
-  // next/script carga widget.js con lazyOnload: casi siempre está listo cuando la persona termina
-  // el formulario, pero con una red lenta se espera un poco antes de dar el error.
-  private waitForWidget(): Promise<NonNullable<Window["WidgetCheckout"]>> {
+  /**
+   * Normalmente widget.js ya cargó con next/script cuando la persona termina el formulario. Si
+   * no, se espera el script que esté en la página, o se agrega uno: next/script no vuelve a pedir
+   * un script que falló en la misma sesión, así que el reintento lo hace el adaptador.
+   */
+  private load(): Promise<WidgetCheckoutConstructor> {
+    if (window.WidgetCheckout) return Promise.resolve(window.WidgetCheckout);
+
     return new Promise((resolve, reject) => {
-      const startedAt = Date.now();
-      const check = () => {
-        if (window.WidgetCheckout) return resolve(window.WidgetCheckout);
-        if (Date.now() - startedAt >= this.timeoutMs) {
-          return reject(
-            new AppError("PAYMENT_WIDGET_UNAVAILABLE", 0, "El Widget de Wompi no cargó."),
-          );
-        }
-        setTimeout(check, this.intervalMs);
+      const existing = document.querySelector<HTMLScriptElement>(
+        `script[src="${WOMPI_WIDGET_SCRIPT_URL}"]`,
+      );
+      const script = existing ?? document.createElement("script");
+
+      const finish = (error?: AppError) => {
+        clearTimeout(timer);
+        script.removeEventListener("load", onLoad);
+        script.removeEventListener("error", onError);
+        if (!error && window.WidgetCheckout) return resolve(window.WidgetCheckout);
+        // Se quita el script fallido (o que nunca respondió) para que el próximo intento lo
+        // vuelva a pedir.
+        script.remove();
+        reject(error ?? unavailable("widget.js cargó pero no definió WidgetCheckout."));
       };
-      check();
+      const onLoad = () => finish();
+      const onError = () => finish(unavailable("No se pudo cargar widget.js."));
+      const timer = setTimeout(
+        () => finish(unavailable("widget.js no cargó a tiempo.")),
+        this.timeoutMs,
+      );
+
+      script.addEventListener("load", onLoad);
+      script.addEventListener("error", onError);
+      if (!existing) {
+        script.src = WOMPI_WIDGET_SCRIPT_URL;
+        script.async = true;
+        document.head.appendChild(script);
+      }
     });
   }
 }
