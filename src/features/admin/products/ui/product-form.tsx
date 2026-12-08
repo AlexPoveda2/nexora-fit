@@ -32,7 +32,10 @@ import { Label } from "@/shared/ui/label";
 import {
   hasChanges,
   hasIssues,
+  MAX_PRICE_COP,
+  MIN_PRICE_COP,
   parsePrice,
+  PRICE_RANGE_MESSAGE,
   PRODUCT_TYPE_LABEL,
   productChanges,
   productFieldIssue,
@@ -84,6 +87,13 @@ export function ProductForm({
   );
 }
 
+/** Debajo del precio: lo que se cobra si está en el rango, el rango si no; el error va aparte. */
+function priceHint(price: number | null, issue: string | undefined): string {
+  if (price === null || issue) return "En pesos enteros, sin centavos.";
+  if (price < MIN_PRICE_COP || price > MAX_PRICE_COP) return PRICE_RANGE_MESSAGE;
+  return `Se cobra ${formatCop(price)}.`;
+}
+
 function FormBody({ product, onDone }: { product: Product; onDone: () => void }) {
   const [draft, setDraft] = useState<ProductDraft>(() => toProductDraft(product));
   const [submitted, setSubmitted] = useState(false);
@@ -103,7 +113,8 @@ function FormBody({ product, onDone }: { product: Product; onDone: () => void })
   function review(event: React.FormEvent) {
     event.preventDefault();
     setSubmitted(true);
-    const found = validateProduct(draft);
+    // Un tope que la API ya rechazó cuenta igual hasta que se edite el campo.
+    const found = { ...validateProduct(draft), ...serverIssues };
     const first = (Object.keys(FIELD_ID) as ProductField[]).find((field) => found[field]);
     if (first) {
       document.getElementById(FIELD_ID[first])?.focus();
@@ -159,9 +170,7 @@ function FormBody({ product, onDone }: { product: Product; onDone: () => void })
             aria-describedby={`${FIELD_ID.price}-ayuda${issues.price ? ` ${FIELD_ID.price}-error` : ""}`}
           />
           <p id={`${FIELD_ID.price}-ayuda`} className="text-muted-foreground text-sm tabular-nums">
-            {price !== null && !issues.price
-              ? `Se cobra ${formatCop(price)}.`
-              : "En pesos enteros, sin centavos."}
+            {priceHint(price, issues.price)}
           </p>
           <FieldError id={`${FIELD_ID.price}-error`}>{issues.price}</FieldError>
         </div>

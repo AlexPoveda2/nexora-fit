@@ -13,16 +13,22 @@ export function useProducts() {
   return useQuery({ queryKey: PRODUCTS, queryFn: () => products.list(), staleTime: 30_000 });
 }
 
-/** Guarda un producto y lo reemplaza en la lista con lo que devuelve la API. */
+/**
+ * Guarda un producto y lo reemplaza en la lista con lo que devuelve la API. Antes cancela una
+ * recarga en curso (traería el valor viejo encima del guardado) y después vuelve a pedir la lista.
+ */
 export function useUpdateProduct() {
   const { products } = useContainer();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ product, draft }: { product: Product; draft: ProductDraft }) =>
       updateProduct(products, product, draft),
-    onSuccess: (saved) =>
+    onMutate: () => queryClient.cancelQueries({ queryKey: PRODUCTS }),
+    onSuccess: (saved) => {
       queryClient.setQueryData<Product[]>(PRODUCTS, (list) =>
         list?.map((product) => (product.id === saved.id ? saved : product)),
-      ),
+      );
+      return queryClient.invalidateQueries({ queryKey: PRODUCTS });
+    },
   });
 }

@@ -72,6 +72,8 @@ it("cambia el precio y la duración tras confirmar", async () => {
 
   expect(await screen.findByText("Plan Boxeo actualizado")).toBeInTheDocument();
   expect(products.callsTo("update")).toEqual([["p-boxeo", { priceCop: 180_000, accessDays: 30 }]]);
+  // Después de guardar vuelve a pedir la lista (por si otro admin cambió algo).
+  await waitFor(() => expect(products.callsTo("list")).toHaveLength(2));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   const row = within(screen.getByRole("table")).getByRole("row", { name: /Plan Boxeo/ });
   expect(within(row).getByText(/180\.000/)).toBeInTheDocument();
@@ -104,6 +106,8 @@ it("sin cambios no se puede revisar; con errores los marca en el campo sin confi
   const price = within(dialog).getByLabelText("Precio (COP)");
   await user.clear(price);
   await user.type(price, "1.000");
+  // Antes de revisar, el rango va como ayuda y no dice «Se cobra».
+  expect(within(dialog).queryByText(/Se cobra/)).not.toBeInTheDocument();
   await user.click(review);
 
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -130,6 +134,11 @@ it("un tope de la API vuelve al campo que lo causó", async () => {
   await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   expect(days).toHaveAttribute("aria-invalid", "true");
   await waitFor(() => expect(days).toHaveFocus());
+
+  // Sin editar, «Revisar cambios» no vuelve a ofrecer el mismo valor rechazado.
+  await user.click(within(dialog).getByRole("button", { name: "Revisar cambios" }));
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(products.callsTo("update")).toHaveLength(1);
 });
 
 it("otro error se muestra en la confirmación y se puede reintentar", async () => {
