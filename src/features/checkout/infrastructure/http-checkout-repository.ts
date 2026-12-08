@@ -24,10 +24,11 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // El OpenAPI expone `status` como string libre. A diferencia de un nivel desconocido en una
 // página de venta, aquí no hay un valor seguro por defecto: tomarlo por `pending` dejaría a
 // /pago/resultado preguntando hasta el tope y tomarlo por final cortaría un pago en curso.
-// Se falla con un error que la UI traduce a "Algo salió mal".
+// Se falla con un error que la UI traduce a "Algo salió mal". Status 502 y no 0: el 0 es
+// "sin conexión" (http/client.ts) y aquí la API sí respondió, pero con algo que no se entiende.
 function toOrderStatus(value: string): OrderStatus {
   if (isOrderStatus(value)) return value;
-  throw new AppError("UNEXPECTED_RESPONSE", 0, `Estado de orden desconocido: ${value}`);
+  throw new AppError("UNEXPECTED_RESPONSE", 502, `Estado de orden desconocido: ${value}`);
 }
 
 function toQuote(response: ProductQuoteResponse): Quote {
@@ -59,7 +60,6 @@ function toCreatedOrder(response: CreateOrderResponse): CreatedOrder {
   const { widget } = response;
   return {
     reference: response.reference,
-    status: toOrderStatus(response.status),
     priceCop: response.price_cop,
     creditCop: response.credit_cop,
     totalCop: response.total_cop,
@@ -119,8 +119,10 @@ export class HttpCheckoutRepository implements CheckoutRepository {
       const { data } = await this.http.get<CheckoutStatusResponse>("/api/v1/checkout/order");
       return toCurrentOrder(data);
     } catch (error) {
-      // Sin cookie nxf_checkout (otro navegador, o pasaron las 2 h) la API responde 404.
-      if (error instanceof AppError && error.status === 404) return null;
+      // Sin cookie nxf_checkout (otro navegador, o ya pasaron los 30 min de la ventana del
+      // Widget) la API responde 404 NOT_FOUND. Un 404 sin ese código (p. ej. el proxy mal
+      // configurado) no es "no hay orden" y se deja pasar.
+      if (error instanceof AppError && error.code === "NOT_FOUND") return null;
       throw error;
     }
   }

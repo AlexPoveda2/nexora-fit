@@ -129,7 +129,6 @@ describe("HttpCheckoutRepository", () => {
     });
     expect(order).toEqual({
       reference: "NXF-GT8J42",
-      status: "pending",
       priceCop: 160000,
       creditCop: 0,
       totalCop: 160000,
@@ -217,10 +216,21 @@ describe("HttpCheckoutRepository", () => {
     await expect(repo.getCurrentOrder()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
   });
 
+  it("un 404 que no viene de la API no se toma por 'no hay orden'", async () => {
+    const { repo } = fakeHttp({
+      get: jest.fn().mockRejectedValue(new AppError("UNKNOWN_ERROR", 404)),
+    });
+
+    await expect(repo.getCurrentOrder()).rejects.toMatchObject({ code: "UNKNOWN_ERROR" });
+  });
+
   it("falla con un estado de orden que el front no conoce", async () => {
     const { repo } = fakeHttp({ get: resolving({ ...pendingOrderResponse, status: "created" }) });
 
-    await expect(repo.getCurrentOrder()).rejects.toMatchObject({ code: "UNEXPECTED_RESPONSE" });
+    await expect(repo.getCurrentOrder()).rejects.toMatchObject({
+      code: "UNEXPECTED_RESPONSE",
+      status: 502,
+    });
   });
 
   it("abre la sesión sin body", async () => {

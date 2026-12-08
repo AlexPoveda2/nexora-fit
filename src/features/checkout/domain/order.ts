@@ -59,10 +59,12 @@ export type PaymentParams = {
   };
 };
 
-/** Orden recién creada: nace `pending` con los parámetros del Widget (ajuste A7). */
+/**
+ * Orden recién creada. Siempre nace `pending` con los parámetros del Widget (ajuste A7), así que
+ * no lleva estado: el que importa se consulta después con `getCurrentOrder`.
+ */
 export type CreatedOrder = {
   reference: string;
-  status: OrderStatus;
   priceCop: number;
   creditCop: number;
   totalCop: number;
