@@ -138,6 +138,13 @@
   padding-right: env(safe-area-inset-right);
 }
 
+/* Para una barra oscura `sticky` dentro del <body>: vuelve a llegar a los bordes por encima del
+   px-safe del body (junto con px-safe, su contenido sigue fuera de la muesca). */
+@utility bleed-safe {
+  margin-left: calc(-1 * env(safe-area-inset-left));
+  margin-right: calc(-1 * env(safe-area-inset-right));
+}
+
 @layer base {
   /* Los anclas (/#deportes, #como-funciona) no quedan debajo de la barra fija (h-14 md:h-16). */
   html {
