@@ -1,4 +1,12 @@
-import type { Sport, VideoPage } from "../domain/video";
+import type { CategoryChanges, NewCategory } from "../domain/category";
+import type {
+  Category,
+  Sport,
+  VideoChanges,
+  VideoDetail,
+  VideoDraft,
+  VideoPage,
+} from "../domain/video";
 import type { VideoFilters } from "../domain/video-filters";
 
 export interface VideosRepository {
@@ -9,4 +17,27 @@ export interface VideosRepository {
   list(filters: VideoFilters, pageSize: number): Promise<VideoPage>;
   /** Deportes con sus categorías de video (`GET /admin/sports`), para los filtros y el registro. */
   sports(): Promise<Sport[]>;
+  /**
+   * El siguiente ID libre de la categoría (`GET /admin/videos/next-id`): `BOX-GOL-003`. Falla con
+   * `NOT_FOUND` si la categoría no existe e `INVALID_VIDEO_ID` si ya tiene 999 videos.
+   */
+  nextId(sport: string, category: string): Promise<string>;
+  /**
+   * Registra el video en `draft` (`POST /admin/videos`). Falla con `VIDEO_ID_TAKEN` (409),
+   * `INVALID_VIDEO_ID` (el ID no es de ese deporte y categoría) o `INVALID_VIDEO` (422).
+   */
+  register(draft: VideoDraft): Promise<VideoDetail>;
+  /** Detalle con los planes que lo usan (`GET /admin/videos/{id}`). `NOT_FOUND` si no existe. */
+  get(id: string): Promise<VideoDetail>;
+  /** Cambia solo lo que viene (`PATCH /admin/videos/{id}`); `suggestedLevel: null` lo quita. */
+  update(id: string, changes: VideoChanges): Promise<VideoDetail>;
+  /** Borra el video (`DELETE`). `VIDEO_IN_USE` (409) si algún plan lo usa. */
+  remove(id: string): Promise<void>;
+  /**
+   * Nueva categoría (`POST /admin/sports/{sport}/categories`). `CATEGORY_EXISTS` (409) si el código
+   * ya está en ese deporte, `INVALID_CATEGORY` (422).
+   */
+  createCategory(sport: string, category: NewCategory): Promise<Category>;
+  /** Nombre y orden (`PATCH /admin/categories/{id}`); el código no cambia. */
+  updateCategory(id: string, changes: CategoryChanges): Promise<Category>;
 }
