@@ -7,6 +7,8 @@ const MESSAGES: Record<string, string> = {
   INVALID_CODE_FORMAT:
     "El código tiene la forma NXF-XXXX-XXXX. Revisa que esté completo y bien escrito.",
   INVALID_TOKEN: "El enlace venció o ya se usó. Pide uno nuevo.",
+  INVALID_OTP_FORMAT: "El código tiene 6 dígitos. Revisa que esté completo.",
+  CODE_NOT_SENT: "No pudimos enviarte el código. Pide otro enlace.",
   CAPTCHA_REQUIRED: "Confirma que no eres un robot para seguir.",
   RATE_LIMITED: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
   NO_ACCESS: "No tienes acceso a este plan.",

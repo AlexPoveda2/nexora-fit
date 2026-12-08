@@ -1,7 +1,7 @@
 import { CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** Error bajo un campo o al pie de un formulario de acceso; sin contenido no se pinta. */
+/** Error bajo un campo o al pie de un formulario (UX.md «Formularios»); sin contenido no se pinta. */
 export function FieldError({ id, children }: { id: string; children?: ReactNode }) {
   if (!children) return null;
   return (

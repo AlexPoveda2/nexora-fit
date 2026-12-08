@@ -11,11 +11,11 @@ import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { Button } from "@/shared/ui/button";
 import { Captcha } from "@/shared/ui/captcha";
+import { FieldError } from "@/shared/ui/field-error";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
 import { InvalidAccessCodeFormatError, normalizeAccessCode } from "../domain/access-code";
-import { FieldError } from "./field-error";
 import { useRedeemCode } from "./use-redeem-code";
 
 function hasCodeFormat(raw: string): boolean {
