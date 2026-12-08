@@ -22,14 +22,18 @@ type SessionGuard = {
   login: string;
 };
 
+// El login del panel cuelga del mismo prefijo que protege: el middleware nunca lo redirige.
 export const SESSION_GUARDS: readonly SessionGuard[] = [
   { prefix: STUDENT_HOME_PATH, cookie: "nxf_session", login: STUDENT_LOGIN_PATH },
+  { prefix: ADMIN_HOME_PATH, cookie: "nxf_admin", login: ADMIN_LOGIN_PATH },
 ];
 
+function isUnder(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
 function guardFor(pathname: string): SessionGuard | undefined {
-  return SESSION_GUARDS.find(
-    ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  return SESSION_GUARDS.find(({ prefix }) => isUnder(pathname, prefix));
 }
 
 /**
@@ -42,11 +46,11 @@ export function loginRedirectFor(
   hasCookie: (name: string) => boolean,
 ): string | null {
   const guard = guardFor(pathname);
-  if (!guard || hasCookie(guard.cookie)) return null;
+  if (!guard || isUnder(pathname, guard.login) || hasCookie(guard.cookie)) return null;
   return guard.login;
 }
 
-/** El login al que manda un 401 según la página donde ocurrió. */
+/** El login al que manda un 401 según la página donde ocurrió: el del panel en `/admin/**`. */
 export function loginPathFor(pathname: string): string {
   return guardFor(pathname)?.login ?? STUDENT_LOGIN_PATH;
 }

@@ -6,8 +6,8 @@ import { HttpAdminAuthRepository } from "./http-admin-auth-repository";
 
 // Prueba de contrato (guía front §11.2): respuestas reales de /api/v1/admin/auth/* en la API
 // local de develop.
-function fakeHttp(post: jest.Mock) {
-  const http = { post };
+function fakeHttp(post: jest.Mock, get: jest.Mock = jest.fn()) {
+  const http = { post, get };
   return { http, repo: new HttpAdminAuthRepository(http as unknown as AxiosInstance) };
 }
 
@@ -56,5 +56,24 @@ describe("HttpAdminAuthRepository", () => {
     await expect(repo.verifyOtp("desafio-1", "123456")).rejects.toMatchObject({
       code: "INVALID_CODE",
     });
+  });
+
+  it("lee el admin de la sesión", async () => {
+    const admin = {
+      id: "506eb9ca-2d4e-415c-b99d-c8e3072cb87f",
+      email: "sam@example.com",
+      name: "Sam",
+    };
+    const { http, repo } = fakeHttp(jest.fn(), jest.fn().mockResolvedValue({ data: admin }));
+
+    await expect(repo.me()).resolves.toEqual(admin);
+    expect(http.get).toHaveBeenCalledWith("/api/v1/admin/me");
+  });
+
+  it("cierra la sesión del panel (204 sin cuerpo)", async () => {
+    const { http, repo } = fakeHttp(jest.fn().mockResolvedValue({ data: "" }));
+
+    await expect(repo.logout()).resolves.toBeUndefined();
+    expect(http.post).toHaveBeenCalledWith("/api/v1/admin/auth/logout");
   });
 });

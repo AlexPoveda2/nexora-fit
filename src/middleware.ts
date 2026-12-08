@@ -35,4 +35,4 @@ export function middleware(request: NextRequest) {
 
 // Next admite un solo middleware: cada regla agrega su ruta aquí. Debe cubrir los prefijos de
 // SESSION_GUARDS (shared/lib/session-routes.ts); `:path*` incluye la ruta sin nada después.
-export const config = { matcher: ["/api/v1/:path*", "/mis-planes/:path*"] };
+export const config = { matcher: ["/api/v1/:path*", "/mis-planes/:path*", "/admin/:path*"] };

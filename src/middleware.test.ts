@@ -23,6 +23,16 @@ it("con nxf_session deja pasar (si está revocada, lo dice el 401 de la API)", (
   expect(response.headers.get("x-middleware-next")).toBe("1");
 });
 
+it("sin nxf_admin, /admin/** redirige a /admin/login, pero el login no se redirige", () => {
+  expect(middleware(request("/admin/videos")).headers.get("location")).toBe(
+    "http://localhost:3110/admin/login",
+  );
+  expect(middleware(request("/admin/login?token=abc")).headers.get("location")).toBeNull();
+  expect(
+    middleware(request("/admin", { cookie: "nxf_admin=abc" })).headers.get("location"),
+  ).toBeNull();
+});
+
 it("en /api/v1 no exige sesión y reescribe los encabezados de la IP (client-ip.test.ts)", () => {
   const response = middleware(request("/api/v1/me", { "x-nexora-client-ip": "1.2.3.4" }));
 
