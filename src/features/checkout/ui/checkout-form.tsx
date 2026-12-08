@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, LoaderCircle, Lock } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -20,7 +20,12 @@ import { isValidWhatsapp } from "../domain/checkout-form";
 import { useStartCheckout } from "./use-start-checkout";
 
 const schema = z.object({
-  name: z.string().trim().min(2, "Escribe tu nombre.").max(120, "El nombre es muy largo."),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Escribe tu nombre.")
+    .min(2, "Escribe tu nombre completo.")
+    .max(120, "El nombre es muy largo."),
   email: z
     .string()
     .trim()
@@ -30,7 +35,7 @@ const schema = z.object({
     .string()
     .refine(
       isValidWhatsapp,
-      "Revisa el número. Si no es de Colombia, escríbelo con su indicativo.",
+      "Escribe un celular de Colombia (por ejemplo 300 123 4567) o déjalo vacío.",
     ),
   terms: z.boolean().refine((accepted) => accepted, "Acepta los términos para continuar."),
 });
@@ -68,7 +73,9 @@ function LegalLink({ href, children }: { href: string; children: ReactNode }) {
 export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; totalCop: number }) {
   const { captcha } = useContainer();
   const startCheckout = useStartCheckout();
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  // Ref y no estado: se lee y se vacía en el mismo instante del envío, así un doble toque no
+  // manda dos órdenes con el mismo token (sirve para una sola petición).
+  const captchaToken = useRef<string | null>(null);
   // Un token de Turnstile sirve para una sola petición: tras cada intento se monta otro captcha.
   const [captchaKey, setCaptchaKey] = useState(0);
   const [captchaMissing, setCaptchaMissing] = useState(false);
@@ -82,10 +89,12 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
   const { errors } = form.formState;
 
   const onSubmit = form.handleSubmit((values) => {
-    if (!captchaToken) {
+    const token = captchaToken.current;
+    if (!token) {
       setCaptchaMissing(true);
       return;
     }
+    captchaToken.current = null;
     setCaptchaMissing(false);
     startCheckout.mutate(
       {
@@ -93,14 +102,14 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
         name: values.name,
         email: values.email,
         whatsapp: values.whatsapp,
-        captchaToken,
+        captchaToken: token,
       },
       { onSettled: () => setCaptchaKey((key) => key + 1) },
     );
   });
 
   function handleTokenChange(token: string | null) {
-    setCaptchaToken(token);
+    captchaToken.current = token;
     if (token) setCaptchaMissing(false);
   }
 
@@ -195,7 +204,7 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
       <div className="flex flex-col gap-2">
         <Captcha key={captchaKey} provider={captcha} onTokenChange={handleTokenChange} />
         <FieldError id="checkout-captcha-error">
-          {captchaMissing ? "Espera a que termine la verificación de seguridad." : null}
+          {captchaMissing ? "Completa la verificación de seguridad para continuar." : null}
         </FieldError>
       </div>
 
@@ -209,7 +218,7 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
           variant="cta"
           size="lg"
           className="w-full"
-          disabled={startCheckout.isPending}
+          disabled={startCheckout.isPending || form.formState.isSubmitting}
         >
           {startCheckout.isPending ? (
             <>
@@ -225,7 +234,9 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
           Pago seguro con Wompi
         </p>
         <p aria-live="polite" className="text-center text-sm">
-          {startCheckout.isSuccess ? "Completa el pago en la ventana de Wompi." : null}
+          {startCheckout.isSuccess
+            ? "Abrimos la ventana de pago de Wompi. Si la cerraste sin pagar, puedes intentarlo de nuevo."
+            : null}
         </p>
       </div>
     </form>

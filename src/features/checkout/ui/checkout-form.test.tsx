@@ -41,7 +41,7 @@ it("con los datos completos crea la orden con el token del captcha y abre el Wid
       captchaToken: FAKE_CAPTCHA_TOKEN,
     },
   ]);
-  expect(await screen.findByText("Completa el pago en la ventana de Wompi.")).toBeInTheDocument();
+  expect(await screen.findByText(/Abrimos la ventana de pago de Wompi/)).toBeInTheDocument();
 });
 
 it("al terminar el pago en el Widget lleva a /pago/resultado", async () => {
@@ -69,7 +69,7 @@ it("valida al enviar, marca los campos y lleva el foco al primero con error", as
   expect(alerts.map((alert) => alert.textContent)).toEqual([
     "Escribe tu nombre.",
     "Escribe tu correo: ahí te llega el código de acceso.",
-    "Revisa el número. Si no es de Colombia, escríbelo con su indicativo.",
+    "Escribe un celular de Colombia (por ejemplo 300 123 4567) o déjalo vacío.",
     "Acepta los términos para continuar.",
   ]);
   expect(screen.getByLabelText("Nombre")).toHaveAttribute("aria-invalid", "true");
@@ -86,7 +86,7 @@ it("no envía sin token del captcha y lo explica junto al captcha", async () => 
   await user.click(screen.getByRole("button", { name: /Pagar/ }));
 
   expect(
-    await screen.findByText("Espera a que termine la verificación de seguridad."),
+    await screen.findByText("Completa la verificación de seguridad para continuar."),
   ).toBeInTheDocument();
   expect(checkout.orders).toEqual([]);
 });
@@ -149,4 +149,15 @@ it("el error de los términos se va en cuanto se marca la casilla", async () => 
   await waitFor(() =>
     expect(screen.queryByText("Acepta los términos para continuar.")).not.toBeInTheDocument(),
   );
+});
+
+it("un doble toque en «Pagar» crea una sola orden", async () => {
+  const user = userEvent.setup();
+  const checkout = new FakeCheckoutRepository();
+  renderForm({ checkout });
+
+  await fillValidForm(user);
+  await user.dblClick(screen.getByRole("button", { name: /Pagar/ }));
+
+  await waitFor(() => expect(checkout.orders).toHaveLength(1));
 });

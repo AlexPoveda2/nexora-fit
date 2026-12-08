@@ -11,28 +11,24 @@ export const TERMS_VERSION = "2026-10";
 export const PAYMENT_RESULT_PATH = "/pago/resultado";
 
 const COLOMBIA_PREFIX = "+57";
+// Celular colombiano: 10 dígitos que empiezan por 3, con o sin +57 / 57 adelante.
+const COLOMBIAN_MOBILE = /^(?:\+?57)?(3\d{9})$/;
 
 /**
- * WhatsApp en formato internacional (`+573001234567`), o `null` si se dejó vacío. Se aceptan
- * espacios, guiones y paréntesis; un celular colombiano de 10 dígitos (3xx) recibe el +57, que es
- * el prefijo con el que la API arma los datos del Widget.
+ * WhatsApp como `+573001234567`, o `null` si se dejó vacío o no es un celular colombiano. Se
+ * aceptan espacios, guiones y paréntesis. Solo Colombia: la API arma los datos del Widget
+ * siempre con el prefijo +57 (`create_order.py`), así que un número de otro país llegaría a
+ * Wompi con el indicativo equivocado.
  */
 export function normalizeWhatsapp(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (trimmed === "") return null;
-  const digits = trimmed.replace(/\D/g, "");
-  if (!trimmed.startsWith("+") && digits.length === 10 && digits.startsWith("3")) {
-    return `${COLOMBIA_PREFIX}${digits}`;
-  }
-  return `+${digits}`;
+  const compact = raw.trim().replace(/[\s().-]/g, "");
+  const match = COLOMBIAN_MOBILE.exec(compact);
+  return match ? `${COLOMBIA_PREFIX}${match[1]}` : null;
 }
 
-/** `true` si está vacío o parece un número: solo dígitos y separadores, 8 a 15 dígitos (E.164). */
+/** `true` si está vacío (es opcional) o es un celular colombiano. */
 export function isValidWhatsapp(raw: string): boolean {
-  const normalized = normalizeWhatsapp(raw);
-  if (normalized === null) return true;
-  if (/[^\d\s()+-]/.test(raw.trim())) return false;
-  return /^\+\d{8,15}$/.test(normalized);
+  return raw.trim() === "" || normalizeWhatsapp(raw) !== null;
 }
 
 /** Duración del acceso para el resumen: "1 año", "2 años" o "30 días". */

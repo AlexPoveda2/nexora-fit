@@ -42,30 +42,30 @@ export function CheckoutView({ productSlug }: { productSlug: string }) {
       <h1 className="font-display text-display-2 mb-6 tracking-[0.01em] md:mb-8">
         Completa tu compra
       </h1>
-      {quote.isPending ? (
-        <CheckoutSkeleton />
-      ) : quote.isError ? (
-        quote.error instanceof AppError && quote.error.code === "PRODUCT_UNAVAILABLE" ? (
-          <EmptyState
-            icon={PackageX}
-            title={errorMessage(quote.error)}
-            description="Mira los planes que sí están a la venta."
-            action={
-              <Button asChild variant="outline">
-                <Link href="/#deportes">Ver planes</Link>
-              </Button>
-            }
-          />
-        ) : (
-          <ErrorState message={errorMessage(quote.error)} onRetry={() => quote.refetch()} />
-        )
-      ) : (
+      {quote.data ? (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,24rem)] lg:justify-between">
           <div className="lg:order-last">
             <OrderSummary quote={quote.data} />
           </div>
           <CheckoutForm productSlug={productSlug} totalCop={quote.data.totalCop} />
         </div>
+      ) : quote.isPending ? (
+        <CheckoutSkeleton />
+      ) : // Con datos ya cargados, un error al volver a pedir la cotización (p. ej. al volver de la
+      // pestaña de los términos) no reemplaza el formulario: se perdería lo escrito.
+      quote.error instanceof AppError && quote.error.code === "PRODUCT_UNAVAILABLE" ? (
+        <EmptyState
+          icon={PackageX}
+          title={errorMessage(quote.error)}
+          description="Mira los planes que sí están a la venta."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/#deportes">Ver planes</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <ErrorState message={errorMessage(quote.error)} onRetry={() => quote.refetch()} />
       )}
     </Container>
   );

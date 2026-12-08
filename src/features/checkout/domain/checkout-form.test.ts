@@ -6,28 +6,30 @@ describe("normalizeWhatsapp", () => {
     expect(normalizeWhatsapp("   ")).toBeNull();
   });
 
-  it("agrega +57 a un celular colombiano de 10 dígitos", () => {
+  it("lleva un celular colombiano a +57 con o sin indicativo y separadores", () => {
     expect(normalizeWhatsapp("300 123 4567")).toBe("+573001234567");
     expect(normalizeWhatsapp("(300) 123-4567")).toBe("+573001234567");
-  });
-
-  it("respeta un número que ya trae prefijo", () => {
     expect(normalizeWhatsapp("+57 300 123 4567")).toBe("+573001234567");
     expect(normalizeWhatsapp("573001234567")).toBe("+573001234567");
-    expect(normalizeWhatsapp("+1 (555) 010-9999")).toBe("+15550109999");
+  });
+
+  it("no acepta números de otros países: la API siempre usa el prefijo +57", () => {
+    expect(normalizeWhatsapp("+1 (555) 010-9999")).toBeNull();
+    expect(normalizeWhatsapp("0057 300 123 4567")).toBeNull();
   });
 });
 
 describe("isValidWhatsapp", () => {
-  it("acepta vacío y números de 8 a 15 dígitos", () => {
+  it("acepta vacío y celulares colombianos", () => {
     expect(isValidWhatsapp("")).toBe(true);
     expect(isValidWhatsapp("3001234567")).toBe(true);
-    expect(isValidWhatsapp("+1 555 010 9999")).toBe(true);
+    expect(isValidWhatsapp("+57 300 123 4567")).toBe(true);
   });
 
-  it("rechaza números muy cortos, muy largos o con letras", () => {
+  it("rechaza fijos, números cortos, de otro país o con letras", () => {
+    expect(isValidWhatsapp("601 234 5678")).toBe(false);
     expect(isValidWhatsapp("12345")).toBe(false);
-    expect(isValidWhatsapp("+1234567890123456")).toBe(false);
+    expect(isValidWhatsapp("+3001234567")).toBe(false);
     expect(isValidWhatsapp("300 abc 4567")).toBe(false);
   });
 });
