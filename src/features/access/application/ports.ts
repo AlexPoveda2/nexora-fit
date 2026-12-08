@@ -5,6 +5,15 @@ export type RedeemResult = {
   replacedOldestDevice: boolean;
 };
 
+/** El alumno de la sesión actual (`GET /me`). */
+export type Student = {
+  name: string;
+  /** También es la marca de agua de los videos (planeación §7.7). */
+  email: string;
+  /** ID corto para soporte (`A7K4Q9`). */
+  publicId: string;
+};
+
 export interface AccessRepository {
   /**
    * Abre la sesión del alumno con un código ya normalizado (`POST /access/redeem`). Falla con:
@@ -27,4 +36,19 @@ export interface AccessRepository {
    * 30 min y sirve una sola vez: vencido, usado o inexistente falla con `INVALID_TOKEN` (401).
    */
   redeemMagicLink(token: string): Promise<RedeemResult>;
+  /**
+   * El alumno de la sesión (`GET /me`). Sin sesión, revocada o con el acceso vencido falla con
+   * `UNAUTHENTICATED` (401), que el manejo global lleva a `/acceder`.
+   */
+  me(): Promise<Student>;
+  /**
+   * Cierra la sesión de este dispositivo (`POST /me/logout`). Siempre termina bien aunque la
+   * sesión ya no sirva: la API la revoca igual y borra la cookie.
+   */
+  logout(): Promise<void>;
+  /**
+   * Cierra las demás sesiones de la llave y deja abierta esta (`POST /me/sessions/revoke-others`).
+   * Falla con `UNAUTHENTICATED` si esta sesión ya no vale.
+   */
+  revokeOthers(): Promise<void>;
 }
