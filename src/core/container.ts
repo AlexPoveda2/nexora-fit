@@ -4,6 +4,8 @@ import type { AccessRepository } from "@/features/access/application/ports";
 import { HttpAccessRepository } from "@/features/access/infrastructure/http-access-repository";
 import type { AdminAuthRepository } from "@/features/admin/auth/application/ports";
 import { HttpAdminAuthRepository } from "@/features/admin/auth/infrastructure/http-admin-auth-repository";
+import type { VideosRepository } from "@/features/admin/videos/application/ports";
+import { HttpVideosRepository } from "@/features/admin/videos/infrastructure/http-videos-repository";
 import type { CatalogRepository } from "@/features/catalog/application/ports";
 import { HttpCatalogRepository } from "@/features/catalog/infrastructure/http-catalog-repository";
 import type { CheckoutRepository, PaymentWidget } from "@/features/checkout/application/ports";
@@ -26,6 +28,7 @@ export type Container = {
   checkout: CheckoutRepository;
   health: HealthPort;
   paymentWidget: PaymentWidget;
+  videos: VideosRepository;
 };
 
 // El cliente HTTP usa rutas relativas: el navegador siempre habla con el proxy /api/v1 de
@@ -39,5 +42,6 @@ export function createContainer(http: AxiosInstance = createHttpClient("")): Con
     checkout: new HttpCheckoutRepository(http),
     health: new HealthHttpRepository(http),
     paymentWidget: new WompiPaymentWidget(),
+    videos: new HttpVideosRepository(http),
   };
 }
