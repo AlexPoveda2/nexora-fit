@@ -23,6 +23,8 @@ services:
         value: "false"
       - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
         sync: false # sitio de Turnstile de dev (par de TURNSTILE_SECRET_KEY del back de dev)
+      - key: FRONT_PROXY_SECRET
+        sync: false # el mismo valor que FRONT_PROXY_SECRET de nexorafit-api-dev (issue #113)
 
   - type: web
     name: nexora-fit-prod
@@ -44,3 +46,5 @@ services:
         value: "false" # se cambia a "true" el día del lanzamiento (guía front §9.5)
       - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
         sync: false # sitio de Turnstile de prod (par de TURNSTILE_SECRET_KEY del back de prod)
+      - key: FRONT_PROXY_SECRET
+        sync: false # el mismo valor que FRONT_PROXY_SECRET de nexorafit-api-prod (issue #113)
