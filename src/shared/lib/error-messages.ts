@@ -13,6 +13,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_ORDER_STATE: "La orden ya cambió de estado. Recarga la página.",
   VALIDATION_ERROR: "Revisa los campos marcados.",
   NETWORK_ERROR: "Revisa tu conexión e intenta de nuevo.",
+  PAYMENT_WIDGET_UNAVAILABLE: "No pudimos abrir el pago. Revisa tu conexión e intenta de nuevo.",
 };
 
 const DEFAULT_MESSAGE = "Algo salió mal. Intenta de nuevo.";

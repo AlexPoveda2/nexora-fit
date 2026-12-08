@@ -1,4 +1,4 @@
-import type { CreatedOrder, CurrentOrder, OrderRequest } from "../domain/order";
+import type { CreatedOrder, CurrentOrder, OrderRequest, PaymentParams } from "../domain/order";
 import type { Quote } from "../domain/quote";
 
 export interface CheckoutRepository {
@@ -10,4 +10,20 @@ export interface CheckoutRepository {
   getCurrentOrder(): Promise<CurrentOrder | null>;
   /** Abre la sesión del alumno con la orden aprobada que creó su llave (`canStartSession`). */
   startSession(): Promise<void>;
+}
+
+/** Lo que devuelve el Widget al terminar una transacción. No confirma el pago: eso lo dice la API. */
+export type PaymentOutcome = {
+  /** ID de la transacción en Wompi, si el Widget lo entregó. */
+  transactionId: string | null;
+};
+
+export interface PaymentWidget {
+  /**
+   * Abre el Widget de pago sobre la página con los parámetros que firmó la API y resuelve cuando
+   * está abierto. `onFinished` se llama cuando la transacción termina dentro del Widget (aprobada
+   * o no); si la persona lo cierra sin pagar, no se llama. Falla con
+   * `PAYMENT_WIDGET_UNAVAILABLE` si el Widget no cargó.
+   */
+  open(params: PaymentParams, onFinished: (outcome: PaymentOutcome) => void): Promise<void>;
 }
