@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
@@ -19,6 +20,8 @@ import {
 } from "../domain/video";
 import { pageCount, pageRange } from "../domain/video-filters";
 
+import { videoPath } from "./paths";
+
 type VideosTableProps = {
   page: VideoPage;
   sports: readonly Sport[] | undefined;
@@ -29,7 +32,8 @@ type VideosTableProps = {
 
 /**
  * Lista de la biblioteca (spec «Listas del panel»): tabla desde `md`; en celular, una tarjeta por
- * video con el ID y la insignia de estado arriba, y el resto en `text-sm` (UX.md).
+ * video con el ID y la insignia de estado arriba, y el resto en `text-sm` (UX.md). Toda la tarjeta
+ * (o el título, en la tabla) lleva al detalle.
  */
 export function VideosTable({ page, sports, stale, onPageChange }: VideosTableProps) {
   return (
@@ -59,7 +63,12 @@ export function VideosTable({ page, sports, stale, onPageChange }: VideosTablePr
               <TableRow key={video.id}>
                 <TableCell className="font-mono whitespace-nowrap">{video.id}</TableCell>
                 <TableCell className="max-w-xs truncate font-medium" title={video.title}>
-                  {video.title}
+                  <Link
+                    href={videoPath(video.id)}
+                    className="underline-offset-4 hover:underline focus-visible:underline"
+                  >
+                    {video.title}
+                  </Link>
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {categoryLabel(sports, video.sport, video.category)}
@@ -115,14 +124,17 @@ function VideoCard({
   ].filter(Boolean);
 
   return (
-    <article className="border-border flex flex-col gap-1 rounded-lg border p-4">
+    <Link
+      href={videoPath(video.id)}
+      className="border-border hover:bg-muted/50 flex flex-col gap-1 rounded-lg border p-4 transition-colors"
+    >
       <div className="flex items-start justify-between gap-3">
         <p className="font-mono text-sm">{video.id}</p>
         <StatusCell video={video} />
       </div>
       <p className="font-medium break-words">{video.title}</p>
       <p className="text-muted-foreground text-sm">{details.join(" · ")}</p>
-    </article>
+    </Link>
   );
 }
 

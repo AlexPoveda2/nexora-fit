@@ -1,6 +1,7 @@
 "use client";
 
-import { Clapperboard, SearchX } from "lucide-react";
+import { Clapperboard, Plus, SearchX } from "lucide-react";
+import Link from "next/link";
 
 import { errorMessage } from "@/shared/lib/error-messages";
 import { Button } from "@/shared/ui/button";
@@ -10,12 +11,16 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 import { hasAnyFilter, NO_VIDEO_FILTERS, type VideoFilters } from "../domain/video-filters";
 
+import { CATEGORIES_PATH, NEW_VIDEO_PATH } from "./paths";
 import { useVideoFilters } from "./use-video-filters";
 import { useSports, useVideos } from "./use-videos";
 import { VideoFiltersBar } from "./video-filters-bar";
 import { VideosTable } from "./videos-table";
 
-/** /admin/videos (TF-32): la biblioteca con búsqueda, filtros y páginas. */
+/**
+ * /admin/videos (TF-32): la biblioteca con búsqueda, filtros y páginas; desde aquí se registra un
+ * video y se gestionan las categorías (TF-33).
+ */
 export function VideosLibrary() {
   const [filters, setFilters] = useVideoFilters();
   const sports = useSports();
@@ -23,8 +28,21 @@ export function VideosLibrary() {
 
   return (
     <div className="flex flex-col gap-6 px-4 py-6 lg:px-8 lg:py-10">
-      {/* En celular, el título ya está en la barra superior de AdminShell. */}
-      <h1 className="font-display text-display-2 tracking-[0.01em] max-lg:sr-only">Videos</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* En celular, el título ya está en la barra superior de AdminShell. */}
+        <h1 className="font-display text-display-2 tracking-[0.01em] max-lg:sr-only">Videos</h1>
+        <div className="flex w-full gap-3 lg:w-auto">
+          <Button asChild className="flex-1 lg:flex-none">
+            <Link href={NEW_VIDEO_PATH}>
+              <Plus aria-hidden />
+              Registrar video
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="flex-1 lg:flex-none">
+            <Link href={CATEGORIES_PATH}>Categorías</Link>
+          </Button>
+        </div>
+      </div>
       <VideoFiltersBar filters={filters} sports={sports.data} onChange={setFilters} />
       {sports.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -92,7 +110,7 @@ function Results({ query, filters, sports, onFiltersChange }: ResultsProps) {
       <EmptyState
         icon={Clapperboard}
         title="Todavía no hay videos"
-        description="Los videos que registres aparecerán aquí."
+        description="Registra el primero y súbelo desde su página."
       />
     );
   }

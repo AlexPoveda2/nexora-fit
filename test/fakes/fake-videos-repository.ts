@@ -1,5 +1,15 @@
 import type { VideosRepository } from "@/features/admin/videos/application/ports";
-import type { Sport, VideoPage, VideoSummary } from "@/features/admin/videos/domain/video";
+import type { CategoryChanges, NewCategory } from "@/features/admin/videos/domain/category";
+import type {
+  Category,
+  Sport,
+  VideoChanges,
+  VideoDetail,
+  VideoDraft,
+  VideoPage,
+  VideoSummary,
+} from "@/features/admin/videos/domain/video";
+import { AppError } from "@/shared/domain/errors";
 import type { VideoFilters } from "@/features/admin/videos/domain/video-filters";
 
 export const sampleSports: Sport[] = [
@@ -54,30 +64,93 @@ export const sampleVideos: VideoSummary[] = [
   }),
 ];
 
+export function sampleDetail(overrides: Partial<VideoDetail> = {}): VideoDetail {
+  return {
+    ...sampleVideo(),
+    description: "Golpe recto con la mano adelantada.",
+    version: 1,
+    sizeMb: 48.5,
+    usedIn: [
+      {
+        id: "03a46d0f-99ff-4260-ba29-ad7a3f68af44",
+        slug: "boxeo",
+        name: "Boxeo",
+        isCustom: false,
+      },
+    ],
+    ...overrides,
+  };
+}
+
 type FakeVideosOptions = {
   /** La biblioteca completa; `list` la filtra y pagina en memoria como la API. */
   videos?: VideoSummary[];
   sports?: Sport[] | Error;
   /** Errores sucesivos de `list`; `undefined` en la lista = ese intento sale bien. */
   listErrors?: (Error | undefined)[];
+  /** Detalles que conoce `get`; un `Error` hace que falle. Sin entrada: `NOT_FOUND`. */
+  details?: Record<string, VideoDetail | Error>;
+  /** Lo que responde `nextId` por `"BOX-GOL"`; sin entrada, `<prefijo>-001`. */
+  nextIds?: Record<string, string | Error>;
+  registerErrors?: (Error | undefined)[];
+  updateErrors?: (Error | undefined)[];
+  removeErrors?: (Error | undefined)[];
+  createCategoryErrors?: (Error | undefined)[];
+  updateCategoryErrors?: (Error | undefined)[];
 };
 
-/** Biblioteca de videos en memoria: guarda con qué filtros se pidió cada página. */
+type ErrorLists = Required<
+  Pick<
+    FakeVideosOptions,
+    | "registerErrors"
+    | "updateErrors"
+    | "removeErrors"
+    | "createCategoryErrors"
+    | "updateCategoryErrors"
+  >
+>;
+
+/** Biblioteca de videos en memoria: guarda con qué se llamó cada método. */
 export class FakeVideosRepository implements VideosRepository {
   readonly listCalls: { filters: VideoFilters; pageSize: number }[] = [];
+  readonly nextIdCalls: { sport: string; category: string }[] = [];
+  readonly registered: VideoDraft[] = [];
+  readonly updates: { id: string; changes: VideoChanges }[] = [];
+  readonly removed: string[] = [];
+  readonly createdCategories: { sport: string; category: NewCategory }[] = [];
+  readonly categoryUpdates: { id: string; changes: CategoryChanges }[] = [];
 
   private readonly videos: VideoSummary[];
   private readonly sportsResult: Sport[] | Error;
   private readonly listErrors: (Error | undefined)[];
+  private readonly details: Record<string, VideoDetail | Error>;
+  private readonly nextIds: Record<string, string | Error>;
+  private readonly errors: ErrorLists;
 
   constructor({
     videos = sampleVideos,
     sports = sampleSports,
     listErrors = [],
+    details = { [sampleDetail().id]: sampleDetail() },
+    nextIds = {},
+    registerErrors = [],
+    updateErrors = [],
+    removeErrors = [],
+    createCategoryErrors = [],
+    updateCategoryErrors = [],
   }: FakeVideosOptions = {}) {
     this.videos = videos;
     this.sportsResult = sports;
     this.listErrors = listErrors;
+    this.details = { ...details };
+    this.nextIds = nextIds;
+    this.errors = {
+      registerErrors,
+      updateErrors,
+      removeErrors,
+      createCategoryErrors,
+      updateCategoryErrors,
+    };
   }
 
   async list(filters: VideoFilters, pageSize: number): Promise<VideoPage> {
@@ -104,5 +177,74 @@ export class FakeVideosRepository implements VideosRepository {
   async sports(): Promise<Sport[]> {
     if (this.sportsResult instanceof Error) throw this.sportsResult;
     return this.sportsResult;
+  }
+
+  async nextId(sport: string, category: string): Promise<string> {
+    this.nextIdCalls.push({ sport, category });
+    const next = this.nextIds[`${sport}-${category}`] ?? `${sport}-${category}-001`;
+    if (next instanceof Error) throw next;
+    return next;
+  }
+
+  async register(draft: VideoDraft): Promise<VideoDetail> {
+    const error = this.errors.registerErrors[this.registered.length];
+    this.registered.push(draft);
+    if (error) throw error;
+    const detail: VideoDetail = {
+      ...draft,
+      status: "draft",
+      uploadStatus: null,
+      durationS: null,
+      version: 1,
+      sizeMb: null,
+      usedIn: [],
+    };
+    this.details[draft.id] = detail;
+    return detail;
+  }
+
+  async get(id: string): Promise<VideoDetail> {
+    const detail = this.details[id];
+    if (detail === undefined) throw new AppError("NOT_FOUND", 404);
+    if (detail instanceof Error) throw detail;
+    return detail;
+  }
+
+  async update(id: string, changes: VideoChanges): Promise<VideoDetail> {
+    const error = this.errors.updateErrors[this.updates.length];
+    this.updates.push({ id, changes });
+    if (error) throw error;
+    const updated = { ...(await this.get(id)), ...changes };
+    this.details[id] = updated;
+    return updated;
+  }
+
+  async remove(id: string): Promise<void> {
+    const error = this.errors.removeErrors[this.removed.length];
+    this.removed.push(id);
+    if (error) throw error;
+    delete this.details[id];
+  }
+
+  async createCategory(sport: string, category: NewCategory): Promise<Category> {
+    const error = this.errors.createCategoryErrors[this.createdCategories.length];
+    this.createdCategories.push({ sport, category });
+    if (error) throw error;
+    return {
+      id: `cat-${this.createdCategories.length}`,
+      code: category.code,
+      name: category.name,
+      position: category.position ?? 0,
+    };
+  }
+
+  async updateCategory(id: string, changes: CategoryChanges): Promise<Category> {
+    const error = this.errors.updateCategoryErrors[this.categoryUpdates.length];
+    this.categoryUpdates.push({ id, changes });
+    if (error) throw error;
+    const sports = this.sportsResult instanceof Error ? [] : this.sportsResult;
+    const current = sports.flatMap((sport) => sport.categories).find((c) => c.id === id);
+    if (!current) throw new AppError("NOT_FOUND", 404);
+    return { ...current, ...changes };
   }
 }

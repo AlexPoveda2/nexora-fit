@@ -72,3 +72,31 @@ export function categoryLabel(sports: readonly Sport[] | undefined, sport: strin
   const category = found?.categories.find((c) => c.code === code);
   return `${found?.name ?? sport} · ${category?.name ?? code}`;
 }
+
+export const VIDEO_TITLE_MAX = 120;
+export const VIDEO_DESCRIPTION_MAX = 2000;
+
+/** Un plan que usa el video: mientras haya alguno, no se puede borrar. */
+export type PlanRef = { id: string; slug: string; name: string; isCustom: boolean };
+
+export type VideoDetail = VideoSummary & {
+  description: string;
+  version: number;
+  sizeMb: number | null;
+  usedIn: PlanRef[];
+};
+
+/** Lo que se manda para registrar un video (queda en `draft` hasta subir el archivo). */
+export type VideoDraft = {
+  id: string;
+  title: string;
+  description: string;
+  sport: string;
+  category: string;
+  suggestedLevel: VideoLevel | null;
+};
+
+/** Cambios de un video ya registrado: solo lo que viene. El ID y el deporte no cambian. */
+export type VideoChanges = Partial<
+  Pick<VideoDraft, "title" | "description" | "category" | "suggestedLevel">
+>;

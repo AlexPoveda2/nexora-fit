@@ -14,6 +14,14 @@ const MESSAGES: Record<string, string> = {
   NO_ACCESS: "No tienes acceso a este plan.",
   PRODUCT_UNAVAILABLE: "Este producto no está disponible en este momento.",
   VIDEO_IN_USE: "Este video se usa en uno o más planes. Quítalo de ahí primero.",
+  VIDEO_ID_TAKEN: "Ya existe un video con ese ID. Usa el siguiente libre.",
+  INVALID_VIDEO_ID:
+    "El ID tiene la forma BOX-GOL-001 y empieza por el deporte y la categoría elegidos.",
+  INVALID_VIDEO: "Revisa los datos del video.",
+  CATEGORY_EXISTS: "Ese deporte ya tiene una categoría con ese código.",
+  INVALID_CATEGORY: "Revisa los datos de la categoría.",
+  VIDEO_PROVIDER_UNAVAILABLE:
+    "El servicio de video no está disponible. Intenta de nuevo en un momento.",
   INVALID_ORDER_STATE: "La orden ya cambió de estado. Recarga la página.",
   VALIDATION_ERROR: "Revisa los campos marcados.",
   NETWORK_ERROR: "Revisa tu conexión e intenta de nuevo.",
