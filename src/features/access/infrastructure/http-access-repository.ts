@@ -7,6 +7,7 @@ import type { AccessRepository, RedeemResult } from "../application/ports";
 type Schemas = components["schemas"];
 type RedeemCodeRequest = Schemas["RedeemCodeRequest"];
 type RedeemCodeResponse = Schemas["RedeemCodeResponse"];
+type RecoverAccessRequest = Schemas["RecoverAccessRequest"];
 
 function toRedeemResult(response: RedeemCodeResponse): RedeemResult {
   return { studentName: response.name, replacedOldestDevice: response.replaced_oldest_device };
@@ -21,5 +22,11 @@ export class HttpAccessRepository implements AccessRepository {
     const body: RedeemCodeRequest = { code, turnstile_token: captchaToken ?? null };
     const { data } = await this.http.post<RedeemCodeResponse>("/api/v1/access/redeem", body);
     return toRedeemResult(data);
+  }
+
+  async recover(email: string, captchaToken: string): Promise<void> {
+    const body: RecoverAccessRequest = { email, turnstile_token: captchaToken };
+    // El 202 trae siempre el mismo mensaje; la UI muestra el suyo (spec RecoverForm).
+    await this.http.post("/api/v1/access/recover", body);
   }
 }

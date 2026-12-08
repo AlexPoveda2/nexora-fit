@@ -44,4 +44,20 @@ describe("HttpAccessRepository", () => {
       code: "CAPTCHA_REQUIRED",
     });
   });
+
+  it("pide recuperar el acceso con el correo y el token del captcha", async () => {
+    // Respuesta real de la API (202), igual exista o no el correo.
+    const { http, repo } = fakeHttp(
+      jest.fn().mockResolvedValue({
+        data: { message: "Si el correo tiene compras, te llegará un mensaje con tu acceso." },
+      }),
+    );
+
+    await expect(repo.recover("laura@correo.com", "token-turnstile")).resolves.toBeUndefined();
+
+    expect(http.post).toHaveBeenCalledWith("/api/v1/access/recover", {
+      email: "laura@correo.com",
+      turnstile_token: "token-turnstile",
+    });
+  });
 });
