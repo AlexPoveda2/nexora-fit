@@ -23,3 +23,11 @@ it("el botón lleva al checkout del pack y no es rojo sobre rojo", () => {
   expect(buy).toHaveAttribute("href", "/checkout/pack-completo");
   expect(buy).toHaveAttribute("data-variant", "default");
 });
+
+it("como encabezado de /pack-completo el título es el h1", () => {
+  render(<PackBanner pack={pack} headingLevel={1} />);
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Llévate los 4 deportes" }),
+  ).toBeInTheDocument();
+});

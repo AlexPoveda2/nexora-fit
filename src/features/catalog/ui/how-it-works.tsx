@@ -2,7 +2,9 @@ import { CreditCard, Dumbbell, KeyRound, type LucideIcon } from "lucide-react";
 
 import { Container } from "@/shared/ui/container";
 
-const STEPS: { icon: LucideIcon; title: string; description: string }[] = [
+export type Step = { icon: LucideIcon; title: string; description: string };
+
+const STEPS: Step[] = [
   {
     icon: CreditCard,
     title: "Elige tu deporte y paga en línea",
@@ -22,8 +24,14 @@ const STEPS: { icon: LucideIcon; title: string; description: string }[] = [
 
 // Cómo funciona (planeación §3.4, COMPONENTES.md del design system): 3 pasos con número, ícono de
 // 32 px en un círculo de 56 px, título y una línea. Fondo humo (muted) para alternar con la
-// bienvenida.
-export function HowItWorks() {
+// bienvenida. /acceso-directo la usa con sus propios pasos (DirectAccessSteps).
+export function HowItWorks({
+  title = "Cómo funciona",
+  steps = STEPS,
+}: {
+  title?: string;
+  steps?: Step[];
+}) {
   return (
     <section
       aria-labelledby="como-funciona-titulo"
@@ -32,10 +40,10 @@ export function HowItWorks() {
     >
       <Container>
         <h2 id="como-funciona-titulo" className="font-display text-display-2 tracking-[0.01em]">
-          Cómo funciona
+          {title}
         </h2>
         <ol className="mt-12 grid gap-8 md:grid-cols-3">
-          {STEPS.map((step, index) => (
+          {steps.map((step, index) => (
             <li key={step.title} className="flex gap-4 md:flex-col">
               <div className="bg-background flex size-14 shrink-0 items-center justify-center rounded-full">
                 <step.icon className="size-8" aria-hidden />

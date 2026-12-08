@@ -57,3 +57,18 @@ it("con foto reserva la proporción 4:5 antes de cargarla", () => {
   expect(img).toHaveAttribute("src", imageUrl);
   expect(img?.parentElement).toHaveClass("aspect-4/5");
 });
+
+it("acepta otro título (en /pack-completo)", () => {
+  render(<SportCards plans={[boxeo]} title="Los deportes del pack" />);
+
+  expect(screen.getByRole("region", { name: "Los deportes del pack" })).toBeInTheDocument();
+});
+
+it("sin precios (en /pack-completo) no muestra el precio ni «Pronto a la venta»", () => {
+  const sinProducto: PlanSummary = { ...boxeo, slug: "running", name: "Running", product: null };
+  render(<SportCards plans={[boxeo, sinProducto]} showPrices={false} />);
+
+  expect(screen.queryByText("$ 160.000")).not.toBeInTheDocument();
+  expect(screen.queryByText("Pronto a la venta")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+});
