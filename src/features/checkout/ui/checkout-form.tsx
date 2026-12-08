@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, LoaderCircle, Lock } from "lucide-react";
+import { LoaderCircle, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -13,6 +13,7 @@ import { formatCop } from "@/shared/lib/format-cop";
 import { Button } from "@/shared/ui/button";
 import { Captcha } from "@/shared/ui/captcha";
 import { Checkbox } from "@/shared/ui/checkbox";
+import { FieldError } from "@/shared/ui/field-error";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
@@ -41,16 +42,6 @@ const schema = z.object({
 });
 
 type CheckoutValues = z.infer<typeof schema>;
-
-function FieldError({ id, children }: { id: string; children?: ReactNode }) {
-  if (!children) return null;
-  return (
-    <p id={id} role="alert" className="text-danger flex items-start gap-1.5 text-sm">
-      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {children}
-    </p>
-  );
-}
 
 function LegalLink({ href, children }: { href: string; children: ReactNode }) {
   return (

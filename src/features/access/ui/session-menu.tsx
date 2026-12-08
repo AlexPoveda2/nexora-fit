@@ -25,9 +25,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
+import { FieldError } from "@/shared/ui/field-error";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import { FieldError } from "./field-error";
 import { useLogout, useRevokeOtherSessions } from "./use-session-actions";
 import { useStudent } from "./use-student";
 

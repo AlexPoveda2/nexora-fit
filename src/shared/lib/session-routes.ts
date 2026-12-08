@@ -9,6 +9,11 @@ import { STUDENT_HOME_PATH } from "./student-session";
 /** Login del alumno: entrar con el código o con el enlace del correo. */
 export const STUDENT_LOGIN_PATH = "/acceder";
 
+/** Login del panel: correo → enlace → código de 6 dígitos (planeación front §2.3). */
+export const ADMIN_LOGIN_PATH = "/admin/login";
+/** Inicio del panel, a donde se llega al entrar. */
+export const ADMIN_HOME_PATH = "/admin";
+
 type SessionGuard = {
   /** Prefijo de las rutas protegidas: la ruta exacta y todo lo que cuelga de ella. */
   prefix: string;

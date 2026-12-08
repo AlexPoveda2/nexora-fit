@@ -11,10 +11,10 @@ import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { Button } from "@/shared/ui/button";
 import { Captcha } from "@/shared/ui/captcha";
+import { FieldError } from "@/shared/ui/field-error";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
-import { FieldError } from "./field-error";
 import { useRecoverAccess } from "./use-recover-access";
 
 /** Siempre la misma confirmación, exista o no el correo (spec RecoverForm, planeación §5.6). */
