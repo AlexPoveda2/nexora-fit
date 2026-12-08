@@ -11,6 +11,7 @@ import { FakeCatalogRepository } from "./fakes/fake-catalog-repository";
 import { FakeCheckoutRepository } from "./fakes/fake-checkout-repository";
 import { FakeHealthRepository } from "./fakes/fake-health-repository";
 import { FakePaymentWidget } from "./fakes/fake-payment-widget";
+import { FakeVideosRepository } from "./fakes/fake-videos-repository";
 
 /** Contenedor de fakes por defecto: cada fake nuevo de test/fakes/ se agrega aquí. */
 export function emptyContainer(): Container {
@@ -22,6 +23,7 @@ export function emptyContainer(): Container {
     checkout: new FakeCheckoutRepository(),
     health: new FakeHealthRepository(),
     paymentWidget: new FakePaymentWidget(),
+    videos: new FakeVideosRepository(),
   };
 }
 
