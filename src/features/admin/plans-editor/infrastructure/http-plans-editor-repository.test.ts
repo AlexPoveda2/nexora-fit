@@ -312,6 +312,53 @@ it("lista los deportes con código y nombre", async () => {
   expect(get).toHaveBeenCalledWith("/api/v1/admin/sports");
 });
 
+describe("datos públicos", () => {
+  it("PATCH del plan solo con lo que viene, en snake_case; null quita", async () => {
+    const { respond, repo } = fakeHttp();
+
+    const tree = await repo.updatePlan("plan-1", {
+      tagline: "Frase",
+      audience: ["Nunca has boxeado"],
+      published: true,
+      imageKey: null,
+      sampleVideoId: "BOX-GOL-001",
+      sampleDayId: null,
+    });
+
+    expect(respond).toHaveBeenCalledWith("/api/v1/admin/plans/plan-1", {
+      tagline: "Frase",
+      audience: ["Nunca has boxeado"],
+      published: true,
+      image_key: null,
+      sample_video_id: "BOX-GOL-001",
+      sample_day_id: null,
+    });
+    expect(tree.slug).toBe("boxeo");
+  });
+
+  it("PATCH del nivel con los números en snake_case", async () => {
+    const { respond, repo } = fakeHttp();
+
+    await repo.updateLevel("nivel-1", { weeksCount: 6, minutesPerSession: 0, outcome: "" });
+
+    expect(respond).toHaveBeenCalledWith("/api/v1/admin/levels/nivel-1", {
+      weeks_count: 6,
+      minutes_per_session: 0,
+      outcome: "",
+    });
+  });
+
+  it("PUT de la biblioteca extra con la lista completa", async () => {
+    const { respond, repo } = fakeHttp();
+
+    await repo.setExtraVideos("plan-1", ["BOX-GUA-001"]);
+
+    expect(respond).toHaveBeenCalledWith("/api/v1/admin/plans/plan-1/extra-videos", {
+      video_ids: ["BOX-GUA-001"],
+    });
+  });
+});
+
 it("ordena semanas y días por número aunque lleguen desordenados", async () => {
   const messy = JSON.parse(JSON.stringify(treeResponse)) as typeof treeResponse;
   const week = messy.levels[1]!.weeks[0]!;

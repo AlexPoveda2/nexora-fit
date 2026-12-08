@@ -1,4 +1,5 @@
 import type { DayContent } from "../domain/day-draft";
+import type { LevelChanges, PlanChanges } from "../domain/plan-public";
 import type { PlanSummary, PlanTree } from "../domain/plan-tree";
 import type { SportOption, VideoResults, VideoSearch } from "../domain/video-search";
 
@@ -44,4 +45,13 @@ export interface PlansEditorRepository {
   searchVideos(search: VideoSearch): Promise<VideoResults>;
   /** Deportes para filtrar el buscador (`GET /admin/sports`). */
   sports(): Promise<SportOption[]>;
+  /**
+   * Datos públicos del plan (`PATCH /admin/plans/{id}`, parcial). `UNKNOWN_VIDEO_IDS` si la muestra
+   * no existe; `INVALID_PLAN` si no está lista, el día es de otro plan o algo está fuera de rango.
+   */
+  updatePlan(planId: string, changes: PlanChanges): Promise<PlanTree>;
+  /** Resumen público de un nivel (`PATCH /admin/levels/{id}`, parcial). */
+  updateLevel(levelId: string, changes: LevelChanges): Promise<PlanTree>;
+  /** Reemplaza la biblioteca extra del plan (`PUT /admin/plans/{id}/extra-videos`). */
+  setExtraVideos(planId: string, videoIds: string[]): Promise<PlanTree>;
 }

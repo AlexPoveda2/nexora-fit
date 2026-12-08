@@ -39,8 +39,14 @@ const SEARCH_DELAY_MS = 300;
 type VideoPickerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Nombre del ejercicio, para la descripción («A "Golpe recto". Busca por ID o título.»). */
-  exerciseLabel: string;
+  /** Título del diálogo (por defecto «Agregar video»). */
+  title?: string;
+  /** Para qué es («A "Golpe recto". Busca por ID o título.»). */
+  description: string;
+  /** Solo se pueden elegir videos listos (la muestra gratis: la API rechaza los demás). */
+  onlyReady?: boolean;
+  /** Cómo se marcan los que ya están (por defecto «Agregado»). */
+  selectedLabel?: string;
   /** El deporte del plan: el buscador arranca filtrado por él. */
   sport: string;
   /** Los que ya tiene el ejercicio: salen marcados y no se pueden volver a elegir. */
@@ -61,7 +67,10 @@ type VideoPickerProps = {
 export function VideoPicker({
   open,
   onOpenChange,
-  exerciseLabel,
+  title = "Agregar video",
+  description,
+  onlyReady = false,
+  selectedLabel = "Agregado",
   sport,
   selectedIds,
   onPick,
@@ -84,16 +93,16 @@ export function VideoPicker({
         )}
       >
         <DialogHeader className="pr-10">
-          <DialogTitle className="text-lg">Agregar video</DialogTitle>
-          <DialogDescription className="break-words">
-            A «{exerciseLabel}». Busca por ID o título.
-          </DialogDescription>
+          <DialogTitle className="text-lg">{title}</DialogTitle>
+          <DialogDescription className="break-words">{description}</DialogDescription>
         </DialogHeader>
         {/* Solo se monta abierto: cada vez arranca de cero. */}
         {open ? (
           <PickerBody
             sport={sport}
             selectedIds={selectedIds}
+            onlyReady={onlyReady}
+            selectedLabel={selectedLabel}
             onPick={(video) => {
               onPick(video);
               onOpenChange(false);
@@ -108,10 +117,14 @@ export function VideoPicker({
 function PickerBody({
   sport: planSport,
   selectedIds,
+  onlyReady,
+  selectedLabel,
   onPick,
 }: {
   sport: string;
   selectedIds: readonly string[];
+  onlyReady: boolean;
+  selectedLabel: string;
   onPick: (video: PlanVideoRef) => void;
 }) {
   const [text, setText] = useState("");
@@ -142,7 +155,9 @@ function PickerBody({
   // El resaltado (↑↓ y Enter) lo lleva el componente: al llegar resultados nuevos queda en el
   // primero que se puede elegir. cmdk solo lo hace al escribir, y aquí los resultados llegan después.
   const [active, setActive] = useState("");
-  const firstPickable = results.data?.items.find((video) => !selectedIds.includes(video.id))?.id;
+  const pickable = (video: PlanVideoRef) =>
+    !selectedIds.includes(video.id) && (!onlyReady || video.status === "ready");
+  const firstPickable = results.data?.items.find(pickable)?.id;
   useEffect(() => {
     setActive(firstPickable ?? "");
   }, [results.data, firstPickable]);
@@ -220,7 +235,7 @@ function PickerBody({
               <CommandItem
                 key={video.id}
                 value={video.id}
-                disabled={added || stale}
+                disabled={!pickable(video) || stale}
                 data-checked={added}
                 onSelect={() => onPick(video)}
                 className="min-h-11 gap-3 py-2"
@@ -230,7 +245,7 @@ function PickerBody({
                   <span className="text-muted-foreground truncate text-xs">{video.title}</span>
                 </span>
                 {added ? (
-                  <span className="text-muted-foreground text-xs">Agregado</span>
+                  <span className="text-muted-foreground text-xs">{selectedLabel}</span>
                 ) : video.status !== "ready" ? (
                   <Badge variant={STATUS_VARIANT[video.status]}>
                     {VIDEO_STATUS_LABEL[video.status]}

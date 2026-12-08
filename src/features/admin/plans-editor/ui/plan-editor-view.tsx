@@ -10,11 +10,13 @@ import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 
 import type { PlanTree } from "../domain/plan-tree";
 
 import { BackLink } from "./back-link";
 import { PLANS_PATH } from "./paths";
+import { PlanPublicSection } from "./plan-public-section";
 import { PlanTreeEditor } from "./plan-tree-editor";
 import { usePlan } from "./use-plans";
 
@@ -64,12 +66,25 @@ function PlanEditorContent({ plan }: { plan: PlanTree }) {
         </div>
         <h1 className="font-display text-display-2 tracking-[0.01em] break-words">{plan.name}</h1>
       </header>
-      <section aria-labelledby="plan-rutinas" className="flex flex-col gap-2">
-        <h2 id="plan-rutinas" className="text-xl font-medium">
-          Rutinas
-        </h2>
-        <PlanTreeEditor plan={plan} />
-      </section>
+      {/* Las dos pestañas quedan montadas: cambiar de una a otra no pierde lo escrito. */}
+      <Tabs defaultValue="rutinas" className="gap-6">
+        <TabsList className="w-full sm:w-fit">
+          <TabsTrigger value="rutinas">Rutinas</TabsTrigger>
+          <TabsTrigger value="publica">Página pública</TabsTrigger>
+        </TabsList>
+        <TabsContent value="rutinas" forceMount className="data-[state=inactive]:hidden">
+          <section aria-labelledby="plan-rutinas" className="flex flex-col gap-2">
+            {/* La pestaña ya lo dice a la vista; el título queda para navegar por encabezados. */}
+            <h2 id="plan-rutinas" className="sr-only">
+              Rutinas
+            </h2>
+            <PlanTreeEditor plan={plan} />
+          </section>
+        </TabsContent>
+        <TabsContent value="publica" forceMount className="data-[state=inactive]:hidden">
+          <PlanPublicSection plan={plan} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

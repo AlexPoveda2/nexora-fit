@@ -6,16 +6,6 @@ import { toast } from "sonner";
 
 import { AppError, unknownVideoIds } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
 import { useBottomBar } from "@/shared/ui/bottom-bar";
 import { Button } from "@/shared/ui/button";
 import { FieldError } from "@/shared/ui/field-error";
@@ -50,6 +40,7 @@ import { findDay, type Day, type PlanTree, type PlanVideoRef } from "../domain/p
 import { BlockEditor } from "./block-editor";
 import { fieldId, issueFieldId } from "./day-editor-ids";
 import type { DraftUpdate, VideoLibrary } from "./exercise-editor";
+import { LeaveDialog } from "./leave-dialog";
 import { useLeaveGuard } from "./use-leave-guard";
 import { useSaveDay } from "./use-plans";
 
@@ -279,22 +270,7 @@ export function DayEditor({ plan, day }: DayEditorProps) {
 
       {dirty ? <SaveBar pending={save.isPending} error={saveError} onSave={handleSave} /> : null}
 
-      <AlertDialog open={guard.pendingHref !== null} onOpenChange={(open) => !open && guard.stay()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Salir sin guardar?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Los cambios de este día se pierden si sales ahora.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Seguir editando</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={guard.leave}>
-              Salir sin guardar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <LeaveDialog guard={guard} description="Los cambios de este día se pierden si sales ahora." />
     </div>
   );
 }

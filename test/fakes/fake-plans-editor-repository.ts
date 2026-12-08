@@ -3,6 +3,7 @@ import type {
   PlansEditorRepository,
 } from "@/features/admin/plans-editor/application/ports";
 import type { DayContent } from "@/features/admin/plans-editor/domain/day-draft";
+import type { LevelChanges, PlanChanges } from "@/features/admin/plans-editor/domain/plan-public";
 import {
   VIDEO_SEARCH_LIMIT,
   type SportOption,
@@ -370,5 +371,70 @@ export class FakePlansEditorRepository implements PlansEditorRepository {
   async sports(): Promise<SportOption[]> {
     this.track("sports", []);
     return clone(this.sportList);
+  }
+
+  private videoRef(id: string) {
+    return this.library.find((video) => video.id === id);
+  }
+
+  /** Como la API: la muestra tiene que existir y estar lista; el día, ser de este plan. */
+  async updatePlan(planId: string, changes: PlanChanges): Promise<PlanTree> {
+    this.track("updatePlan", [planId, clone(changes)]);
+    const tree = this.tree(planId);
+    if (changes.sampleVideoId) {
+      const video = this.videoRef(changes.sampleVideoId);
+      if (!video) {
+        throw new AppError("UNKNOWN_VIDEO_IDS", 422, undefined, {
+          video_ids: [changes.sampleVideoId],
+        });
+      }
+      if (video.status !== "ready") throw new AppError("INVALID_PLAN", 422);
+    }
+    if (changes.sampleDayId) {
+      const days = tree.levels.flatMap((l) => l.weeks.flatMap((w) => w.days.map((d) => d.id)));
+      if (!days.includes(changes.sampleDayId)) throw new AppError("INVALID_PLAN", 422);
+    }
+    Object.assign(tree, clone(changes));
+    this.refreshVideos(tree);
+    return clone(tree);
+  }
+
+  async updateLevel(levelId: string, changes: LevelChanges): Promise<PlanTree> {
+    this.track("updateLevel", [levelId, clone(changes)]);
+    const { tree, found: level } = this.findLevel(levelId);
+    Object.assign(level, clone(changes));
+    return clone(tree);
+  }
+
+  /** Como la API: normaliza, sin repetidos, ordenados por ID; todo o nada. */
+  async setExtraVideos(planId: string, videoIds: string[]): Promise<PlanTree> {
+    this.track("setExtraVideos", [planId, [...videoIds]]);
+    const tree = this.tree(planId);
+    const ids = [...new Set(videoIds.map((id) => id.trim().toUpperCase()))].sort();
+    const unknown = ids.filter((id) => !this.libraryIds.includes(id));
+    if (unknown.length > 0) {
+      throw new AppError("UNKNOWN_VIDEO_IDS", 422, undefined, { video_ids: unknown });
+    }
+    tree.extraVideoIds = ids;
+    this.refreshVideos(tree);
+    return clone(tree);
+  }
+
+  /** `videos` del árbol: los que el plan referencia (ejercicios, extra y muestra). */
+  private refreshVideos(tree: PlanTree) {
+    const ids = new Set([
+      ...tree.levels.flatMap((l) =>
+        l.weeks.flatMap((w) =>
+          w.days.flatMap((d) => d.blocks.flatMap((b) => b.exercises.flatMap((e) => e.videoIds))),
+        ),
+      ),
+      ...tree.extraVideoIds,
+      ...(tree.sampleVideoId ? [tree.sampleVideoId] : []),
+    ]);
+    const known = new Map(tree.videos.map((video) => [video.id, video]));
+    tree.videos = [...ids].flatMap((id) => {
+      const video = known.get(id) ?? this.videoRef(id);
+      return video ? [video] : [];
+    });
   }
 }
