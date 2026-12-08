@@ -4,6 +4,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { useState, type ReactNode } from "react";
 
 import { AppError } from "@/shared/domain/errors";
+import { hardNavigate } from "@/shared/lib/hard-navigation";
 import { isSessionEnded, loginPathFor } from "@/shared/lib/session-routes";
 
 import { createContainer, type Container } from "./container";
@@ -17,7 +18,7 @@ function goToLogin(): boolean {
   if (typeof window === "undefined") return false;
   const login = loginPathFor(window.location.pathname);
   if (window.location.pathname === login) return false;
-  window.location.assign(login);
+  hardNavigate(login);
   return true;
 }
 

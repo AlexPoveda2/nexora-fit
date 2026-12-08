@@ -8,8 +8,8 @@ import { HttpAccessRepository } from "./http-access-repository";
 // local de develop.
 const redeemResponse = { name: "Laura Prueba", replaced_oldest_device: true };
 
-function fakeHttp(post: jest.Mock) {
-  const http = { post };
+function fakeHttp(post: jest.Mock, get: jest.Mock = jest.fn()) {
+  const http = { post, get };
   return { http, repo: new HttpAccessRepository(http as unknown as AxiosInstance) };
 }
 
@@ -71,5 +71,34 @@ describe("HttpAccessRepository", () => {
       token: "a8YG2XPZwy_o8j05zdTgdMU1iGmGA5frc",
     });
     expect(result).toEqual({ studentName: "Laura Prueba", replacedOldestDevice: true });
+  });
+
+  it("lee el alumno de la sesión y mapea la respuesta", async () => {
+    // Respuesta real de GET /api/v1/me en la API local de develop.
+    const { http, repo } = fakeHttp(
+      jest.fn(),
+      jest.fn().mockResolvedValue({
+        data: { name: "Laura Prueba", email: "laura@correo.com", public_id: "A7K4Q9" },
+      }),
+    );
+
+    const student = await repo.me();
+
+    expect(http.get).toHaveBeenCalledWith("/api/v1/me");
+    expect(student).toEqual({
+      name: "Laura Prueba",
+      email: "laura@correo.com",
+      publicId: "A7K4Q9",
+    });
+  });
+
+  it("cierra la sesión y las de otros dispositivos (204 sin cuerpo)", async () => {
+    const { http, repo } = fakeHttp(jest.fn().mockResolvedValue({ data: "" }));
+
+    await expect(repo.logout()).resolves.toBeUndefined();
+    await expect(repo.revokeOthers()).resolves.toBeUndefined();
+
+    expect(http.post).toHaveBeenNthCalledWith(1, "/api/v1/me/logout");
+    expect(http.post).toHaveBeenNthCalledWith(2, "/api/v1/me/sessions/revoke-others");
   });
 });

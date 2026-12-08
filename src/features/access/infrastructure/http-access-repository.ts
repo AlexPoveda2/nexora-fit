@@ -2,13 +2,14 @@ import type { AxiosInstance } from "axios";
 
 import type { components } from "@/shared/infrastructure/api/schema";
 
-import type { AccessRepository, RedeemResult } from "../application/ports";
+import type { AccessRepository, RedeemResult, Student } from "../application/ports";
 
 type Schemas = components["schemas"];
 type RedeemCodeRequest = Schemas["RedeemCodeRequest"];
 type RedeemCodeResponse = Schemas["RedeemCodeResponse"];
 type RecoverAccessRequest = Schemas["RecoverAccessRequest"];
 type RedeemMagicLinkRequest = Schemas["RedeemMagicLinkRequest"];
+type StudentResponse = Schemas["StudentResponse"];
 
 function toRedeemResult(response: RedeemCodeResponse): RedeemResult {
   return { studentName: response.name, replacedOldestDevice: response.replaced_oldest_device };
@@ -35,5 +36,18 @@ export class HttpAccessRepository implements AccessRepository {
     const body: RedeemMagicLinkRequest = { token };
     const { data } = await this.http.post<RedeemCodeResponse>("/api/v1/access/magic-link", body);
     return toRedeemResult(data);
+  }
+
+  async me(): Promise<Student> {
+    const { data } = await this.http.get<StudentResponse>("/api/v1/me");
+    return { name: data.name, email: data.email, publicId: data.public_id };
+  }
+
+  async logout(): Promise<void> {
+    await this.http.post("/api/v1/me/logout");
+  }
+
+  async revokeOthers(): Promise<void> {
+    await this.http.post("/api/v1/me/sessions/revoke-others");
   }
 }
