@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useContainer } from "@/core/use-container";
 
@@ -6,6 +6,7 @@ import type { PlansEditorRepository } from "../application/ports";
 import { saveDay } from "../application/use-cases/save-day";
 import type { DayDraft } from "../domain/day-draft";
 import type { PlanTree } from "../domain/plan-tree";
+import type { VideoSearch } from "../domain/video-search";
 
 export const planKey = (id: string) => ["admin", "plan", id] as const;
 const PLANS = ["admin", "plans"] as const;
@@ -49,4 +50,27 @@ export function useSaveDay(planId: string) {
   return usePlanEdit(planId, (repository, { dayId, draft }: { dayId: string; draft: DayDraft }) =>
     saveDay(repository, dayId, draft),
   );
+}
+
+/** Resultados del buscador de videos. Mientras llega la búsqueda nueva se ven los anteriores. */
+export function useVideoSearch(search: VideoSearch, enabled: boolean) {
+  const { plansEditor } = useContainer();
+  return useQuery({
+    queryKey: ["admin", "plans-editor", "videos", search.q, search.sport] as const,
+    queryFn: () => plansEditor.searchVideos(search),
+    enabled,
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Deportes para filtrar el buscador; cambian poco (5 min). */
+export function useSports(enabled: boolean) {
+  const { plansEditor } = useContainer();
+  return useQuery({
+    queryKey: ["admin", "plans-editor", "sports"] as const,
+    queryFn: () => plansEditor.sports(),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
 }

@@ -24,7 +24,7 @@ import {
 import type { BlockType } from "../domain/plan-tree";
 
 import { fieldId } from "./day-editor-ids";
-import { ExerciseEditor, type DraftUpdate } from "./exercise-editor";
+import { ExerciseEditor, type DraftUpdate, type VideoLibrary } from "./exercise-editor";
 
 type BlockEditorProps = {
   block: BlockDraft;
@@ -33,7 +33,7 @@ type BlockEditorProps = {
   isLast: boolean;
   issues: BlockIssues | undefined;
   exerciseIssues: Record<string, ExerciseIssues> | undefined;
-  videoTitles: ReadonlyMap<string, string>;
+  library: VideoLibrary;
   update: DraftUpdate;
   onMove: (blockKey: string, direction: -1 | 1) => void;
   onRemove: (blockKey: string) => void;
@@ -49,7 +49,7 @@ export const BlockEditor = memo(function BlockEditor({
   isLast,
   issues,
   exerciseIssues,
-  videoTitles,
+  library,
   update,
   onMove,
   onRemove,
@@ -150,7 +150,7 @@ export const BlockEditor = memo(function BlockEditor({
               isFirst={exerciseIndex === 0}
               isLast={exerciseIndex === block.exercises.length - 1}
               issues={exerciseIssues?.[exercise.key]}
-              videoTitles={videoTitles}
+              library={library}
               update={update}
               onMove={onMoveExercise}
               onRemove={onRemoveExercise}

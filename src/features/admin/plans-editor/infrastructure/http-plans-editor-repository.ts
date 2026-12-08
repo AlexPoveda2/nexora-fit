@@ -1,9 +1,15 @@
 import type { AxiosInstance } from "axios";
 
-import type { components } from "@/shared/infrastructure/api/schema";
+import type { components, operations } from "@/shared/infrastructure/api/schema";
 
 import type { DayChanges, PlansEditorRepository } from "../application/ports";
 import type { DayContent } from "../domain/day-draft";
+import {
+  VIDEO_SEARCH_LIMIT,
+  type SportOption,
+  type VideoResults,
+  type VideoSearch,
+} from "../domain/video-search";
 import type {
   Block,
   BlockType,
@@ -26,6 +32,11 @@ type BlockResponse = Schemas["BlockResponse"];
 type ExerciseResponse = Schemas["ExerciseResponse"];
 type UpdateDayRequest = Schemas["UpdateDayRequest"];
 type DayContentRequest = Schemas["DayContentRequest"];
+type VideoPageResponse = Schemas["VideoPageResponse"];
+type SportResponse = Schemas["SportResponse"];
+type ListVideosQuery = NonNullable<
+  operations["list_videos_api_v1_admin_videos_get"]["parameters"]["query"]
+>;
 
 const BLOCK_TYPES: readonly string[] = ["warmup", "main", "cooldown", "other"];
 const LEVEL_NAMES: readonly string[] = ["basic", "intermediate", "custom"];
@@ -195,5 +206,27 @@ export class HttpPlansEditorRepository implements PlansEditorRepository {
     };
     const { data } = await this.http.put<PlanTreeResponse>(`${path("days", dayId)}/content`, body);
     return toPlanTree(data);
+  }
+
+  async searchVideos({ q, sport }: VideoSearch): Promise<VideoResults> {
+    const params: ListVideosQuery = { page: 1, page_size: VIDEO_SEARCH_LIMIT };
+    if (q) params.q = q;
+    if (sport) params.sport = sport;
+    const { data } = await this.http.get<VideoPageResponse>("/api/v1/admin/videos", { params });
+    return {
+      items: data.items.map(({ id, title, status, sport, category }) => ({
+        id,
+        title,
+        status,
+        sport,
+        category,
+      })),
+      total: data.total,
+    };
+  }
+
+  async sports(): Promise<SportOption[]> {
+    const { data } = await this.http.get<SportResponse[]>("/api/v1/admin/sports");
+    return data.map(({ code, name }) => ({ code, name }));
   }
 }

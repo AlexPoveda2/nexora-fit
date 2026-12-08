@@ -263,6 +263,55 @@ describe("HttpPlansEditorRepository", () => {
   });
 });
 
+it("busca videos con q y deporte solo si vienen, en una página de 50", async () => {
+  const get = jest.fn().mockResolvedValue({
+    data: {
+      items: [
+        {
+          id: "BOX-GOL-001",
+          title: "Golpe recto",
+          sport: "BOX",
+          category: "GOL",
+          suggested_level: null,
+          status: "ready",
+          upload_status: null,
+          duration_s: null,
+        },
+      ],
+      total: 1,
+      page: 1,
+      page_size: 50,
+    },
+  });
+  const repo = new HttpPlansEditorRepository({ get } as unknown as AxiosInstance);
+
+  const results = await repo.searchVideos({ q: "golpe", sport: "BOX" });
+  await repo.searchVideos({ q: "", sport: null });
+
+  expect(get).toHaveBeenNthCalledWith(1, "/api/v1/admin/videos", {
+    params: { page: 1, page_size: 50, q: "golpe", sport: "BOX" },
+  });
+  expect(get).toHaveBeenNthCalledWith(2, "/api/v1/admin/videos", {
+    params: { page: 1, page_size: 50 },
+  });
+  expect(results).toEqual({
+    items: [
+      { id: "BOX-GOL-001", title: "Golpe recto", sport: "BOX", category: "GOL", status: "ready" },
+    ],
+    total: 1,
+  });
+});
+
+it("lista los deportes con código y nombre", async () => {
+  const get = jest.fn().mockResolvedValue({
+    data: [{ code: "BOX", name: "Boxeo", categories: [{ id: "c1", code: "GOL", name: "Golpes" }] }],
+  });
+  const repo = new HttpPlansEditorRepository({ get } as unknown as AxiosInstance);
+
+  await expect(repo.sports()).resolves.toEqual([{ code: "BOX", name: "Boxeo" }]);
+  expect(get).toHaveBeenCalledWith("/api/v1/admin/sports");
+});
+
 it("ordena semanas y días por número aunque lleguen desordenados", async () => {
   const messy = JSON.parse(JSON.stringify(treeResponse)) as typeof treeResponse;
   const week = messy.levels[1]!.weeks[0]!;

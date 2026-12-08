@@ -45,11 +45,11 @@ import {
   type DayDraft,
   type Restore,
 } from "../domain/day-draft";
-import { findDay, type Day, type PlanTree } from "../domain/plan-tree";
+import { findDay, type Day, type PlanTree, type PlanVideoRef } from "../domain/plan-tree";
 
 import { BlockEditor } from "./block-editor";
 import { fieldId, issueFieldId } from "./day-editor-ids";
-import type { DraftUpdate } from "./exercise-editor";
+import type { DraftUpdate, VideoLibrary } from "./exercise-editor";
 import { useLeaveGuard } from "./use-leave-guard";
 import { useSaveDay } from "./use-plans";
 
@@ -84,9 +84,19 @@ export function DayEditor({ plan, day }: DayEditorProps) {
     () => (submitted ? withUnknownVideos(validateDraft(draft), draft, unknownIds) : null),
     [submitted, draft, unknownIds],
   );
-  const videoTitles = useMemo(
-    () => new Map(plan.videos.map((video) => [video.id, video.title])),
-    [plan.videos],
+  // Títulos de los videos: los del plan y los que se eligen en el buscador (aún sin guardar).
+  const [picked, setPicked] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const remember = useCallback(
+    (video: PlanVideoRef) => setPicked((current) => new Map(current).set(video.id, video.title)),
+    [],
+  );
+  const library: VideoLibrary = useMemo(
+    () => ({
+      sport: plan.sport,
+      titles: new Map([...plan.videos.map((video) => [video.id, video.title] as const), ...picked]),
+      remember,
+    }),
+    [plan.sport, plan.videos, picked, remember],
   );
 
   // Después de un intento fallido, el foco y la pantalla van al primer problema (UX.md).
@@ -239,7 +249,7 @@ export function DayEditor({ plan, day }: DayEditorProps) {
                 isLast={index === draft.blocks.length - 1}
                 issues={issues?.block[block.key]}
                 exerciseIssues={issues?.exercise}
-                videoTitles={videoTitles}
+                library={library}
                 update={update}
                 onMove={onMoveBlock}
                 onRemove={onRemoveBlock}

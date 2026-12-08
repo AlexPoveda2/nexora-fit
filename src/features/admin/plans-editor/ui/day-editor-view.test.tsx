@@ -174,6 +174,124 @@ it("agrega y quita videos por ID; avisa si el ID no tiene la forma", async () =>
   expect(within(movilidad).queryByText("BOX-GOL-002")).not.toBeInTheDocument();
 });
 
+describe("buscador de videos", () => {
+  async function openPicker(user: ReturnType<typeof userEvent.setup>) {
+    const movilidad = exerciseItem(/Movilidad articular general/);
+    await user.click(
+      within(movilidad).getByRole("button", {
+        name: "Buscar video para «Movilidad articular general»",
+      }),
+    );
+    return screen.findByRole("dialog", { name: "Agregar video" });
+  }
+
+  it("arranca con el deporte del plan, busca por título y deja cambiar de deporte", async () => {
+    const { user, plansEditor } = setup();
+    await ready();
+
+    const dialog = await openPicker(user);
+
+    expect(within(dialog).getByRole("button", { name: "Boxeo" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(await within(dialog).findByRole("option", { name: /BOX-GOL-001/ })).toBeVisible();
+    expect(within(dialog).queryByRole("option", { name: /CAL-FUN-001/ })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("option", { name: /BOX-GOL-003/ })).toHaveTextContent(
+      "Procesando",
+    );
+
+    await user.type(within(dialog).getByRole("combobox", { name: /Buscar video/ }), "gancho");
+    await waitFor(() =>
+      expect(
+        within(dialog)
+          .getAllByRole("option")
+          .map((o) => o.textContent),
+      ).toEqual([expect.stringContaining("BOX-GOL-003")]),
+    );
+
+    await user.clear(within(dialog).getByRole("combobox", { name: /Buscar video/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Todos" }));
+    expect(await within(dialog).findByRole("option", { name: /CAL-FUN-001/ })).toBeVisible();
+    expect(plansEditor.callsTo("searchVideos")).toContainEqual([{ q: "gancho", sport: "BOX" }]);
+    expect(plansEditor.callsTo("searchVideos")).toContainEqual([{ q: "", sport: null }]);
+  });
+
+  it("elegir un video lo agrega con su título, cierra y se guarda", async () => {
+    const { user, plansEditor } = setup();
+    await ready();
+    const dialog = await openPicker(user);
+    await user.click(within(dialog).getByRole("button", { name: "Todos" }));
+    await user.type(within(dialog).getByRole("combobox", { name: /Buscar video/ }), "gen-mov");
+
+    await user.click(await within(dialog).findByRole("option", { name: /GEN-MOV-001/ }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const movilidad = exerciseItem(/Movilidad articular general/);
+    await waitFor(() =>
+      expect(within(movilidad).getByRole("button", { name: /^Buscar video para/ })).toHaveFocus(),
+    );
+    expect(within(movilidad).getByText("GEN-MOV-001")).toBeInTheDocument();
+    expect(within(movilidad).getByText("Movilidad general")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Guardar día" }));
+    await screen.findByText("Día guardado");
+    const [, content] = plansEditor.callsTo("saveDayContent")[0]! as [
+      string,
+      { blocks: { exercises: { videoIds: string[] }[] }[] },
+    ];
+    expect(content.blocks[0]!.exercises[0]!.videoIds).toEqual(["GEN-MOV-001"]);
+  });
+
+  it("los videos que el ejercicio ya tiene salen marcados y no se eligen otra vez", async () => {
+    const { user } = setup();
+    await ready();
+    const combo = exerciseItem(/Combinación 1-2/);
+    await user.click(
+      within(combo).getByRole("button", { name: "Buscar video para «Combinación 1-2»" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Agregar video" });
+
+    const option = await within(dialog).findByRole("option", { name: /BOX-GOL-001/ });
+    expect(option).toHaveAttribute("aria-disabled", "true");
+    expect(option).toHaveTextContent("Agregado");
+  });
+
+  it("se usa con el teclado: ↓ y Enter eligen", async () => {
+    const { user } = setup();
+    await ready();
+    const dialog = await openPicker(user);
+    await user.click(within(dialog).getByRole("button", { name: "Todos" }));
+    const input = within(dialog).getByRole("combobox", { name: /Buscar video/ });
+    await user.type(input, "cal-fun");
+    // Llegan los resultados de esta búsqueda (no los de «Todos»).
+    await waitFor(() => expect(within(dialog).getAllByRole("option")).toHaveLength(1));
+
+    await user.keyboard("{ArrowDown}{Enter}");
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(
+      within(exerciseItem(/Movilidad articular general/)).getByText("CAL-FUN-001"),
+    ).toBeInTheDocument();
+  });
+
+  it("si la búsqueda falla, lo dice y deja reintentar", async () => {
+    const { user, plansEditor } = setup(
+      new FakePlansEditorRepository({
+        errors: { searchVideos: [new AppError("FORBIDDEN", 403)] },
+      }),
+    );
+    await ready();
+    const dialog = await openPicker(user);
+
+    expect(await within(dialog).findByText("Algo salió mal. Intenta de nuevo.")).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "Reintentar" }));
+
+    expect(await within(dialog).findByRole("option", { name: /BOX-GOL-001/ })).toBeVisible();
+    expect(plansEditor.callsTo("searchVideos")).toHaveLength(2);
+  });
+});
+
 it("con errores no llama a la API: los marca y lleva el foco al primero", async () => {
   const { user, plansEditor } = setup();
   await ready();
