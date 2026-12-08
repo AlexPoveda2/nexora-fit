@@ -2,8 +2,8 @@ import { CirclePlay } from "lucide-react";
 
 import type { SyllabusGroup } from "../domain/public-plan";
 
-// Temario (planeación §4.4, design system §11.2): sale solo de los videos asociados al plan
-// (planeación §7.6) y la API manda solo títulos. Nada aquí se puede reproducir: el ícono es
+// Temario (planeación §4.4, COMPONENTES.md del design system): sale solo de los videos asociados al
+// plan (planeación §7.6) y la API manda solo títulos. Nada aquí se puede reproducir: el ícono es
 // decorativo y los títulos no son enlaces.
 export function Syllabus({ groups }: { groups: SyllabusGroup[] }) {
   const withVideos = groups.filter((group) => group.videos.length > 0);

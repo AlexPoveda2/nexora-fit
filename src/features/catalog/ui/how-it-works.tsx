@@ -20,8 +20,9 @@ const STEPS: { icon: LucideIcon; title: string; description: string }[] = [
   },
 ];
 
-// Cómo funciona (planeación §3.4, design system §11.2): 3 pasos con número, ícono de 32 px en
-// un círculo de 56 px, título y una línea. Fondo humo (muted) para alternar con la bienvenida.
+// Cómo funciona (planeación §3.4, COMPONENTES.md del design system): 3 pasos con número, ícono de
+// 32 px en un círculo de 56 px, título y una línea. Fondo humo (muted) para alternar con la
+// bienvenida.
 export function HowItWorks() {
   return (
     <section

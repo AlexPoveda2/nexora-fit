@@ -1,7 +1,7 @@
 import { Badge } from "@/shared/ui/badge";
 
-// Equipo necesario (planeación §4.7, design system §11.2): insignias `neutral`. Una lista vacía
-// también informa: el plan se hace sin equipo.
+// Equipo necesario (planeación §4.7, COMPONENTES.md del design system): insignias `neutral`. Una
+// lista vacía también informa: el plan se hace sin equipo.
 export function EquipmentList({ equipment }: { equipment: string[] }) {
   return (
     <section aria-labelledby="equipo-titulo">

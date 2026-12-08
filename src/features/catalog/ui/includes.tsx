@@ -2,7 +2,8 @@ import { CirclePlay, ClipboardList, Layers, type LucideIcon, Smartphone } from "
 
 import { Container } from "@/shared/ui/container";
 
-// Copy de la planeación §3.7, con los íconos del mapa del design system §8.1 (sin emojis).
+// Copy de la planeación §3.7, con los íconos del mapa de «Íconos» de VISUAL.md del design system
+// (sin emojis).
 const ITEMS: { icon: LucideIcon; title: string; description: string }[] = [
   {
     icon: CirclePlay,
@@ -26,8 +27,8 @@ const ITEMS: { icon: LucideIcon; title: string; description: string }[] = [
   },
 ];
 
-// Qué incluye cada plan (planeación §3.7, design system §11.2): 2 columnas desde md, ícono de
-// 24 px + título + una línea. Contenido fijo: no depende de la API.
+// Qué incluye cada plan (planeación §3.7, COMPONENTES.md del design system): 2 columnas desde md,
+// ícono de 24 px + título + una línea. Contenido fijo: no depende de la API.
 export function Includes() {
   return (
     <section aria-labelledby="incluye-titulo" id="que-incluye" className="py-16 md:py-24">

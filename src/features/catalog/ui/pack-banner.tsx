@@ -6,10 +6,10 @@ import { PriceTag } from "@/shared/ui/price-tag";
 
 import type { PackOffer } from "../domain/catalog";
 
-// Pack completo (planeación §3.6, design system §11.2): la única sección roja del sitio. El
-// precio tachado es `fullPriceCop`, la suma de los 4 planes que calcula la API (el front no
-// suma precios, guía §7). El botón es `default` en tema oscuro (blanco, texto negro): nunca
-// rojo sobre rojo (design system §3.3).
+// Pack completo (planeación §3.6, COMPONENTES.md del design system): la única sección roja del
+// sitio. El precio tachado es `fullPriceCop`, la suma de los 4 planes que calcula la API (el front
+// no suma precios, guía §7). El botón es `default` en tema oscuro (blanco, texto negro): nunca rojo
+// sobre rojo («Reglas del rojo» de VISUAL.md del design system).
 export function PackBanner({ pack }: { pack: PackOffer }) {
   return (
     <section

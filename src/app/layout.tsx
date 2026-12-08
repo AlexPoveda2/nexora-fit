@@ -8,7 +8,7 @@ import { Toaster } from "@/shared/ui/sonner";
 import "./globals.css";
 
 // Bebas Neue (títulos) e Inter (texto) con next/font: sin <link> a Google Fonts (design
-// system §9). Las variables alimentan --font-display y --font-sans en globals.css.
+// system, docs/ADOPCION.md). Las variables alimentan --font-display y --font-sans en globals.css.
 const bebasNeue = Bebas_Neue({
   weight: "400",
   subsets: ["latin"],
@@ -28,8 +28,9 @@ export const metadata: Metadata = {
   openGraph: { title: "Nexora Fit", description, type: "website", locale: "es_CO" },
 };
 
-// El <body> reserva el alto de la BuyBar fija de /planes/[deporte] (design system §5.4) solo
-// cuando está en la página y por debajo de lg, para que no tape el final del footer.
+// El <body> reserva el alto de la BuyBar fija de /planes/[deporte] («Elementos fijos» de
+// VISUAL.md del design system) solo cuando está en la página y por debajo de lg, para que no
+// tape el final del footer.
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es-CO" className={`${bebasNeue.variable} ${inter.variable}`}>

@@ -1,7 +1,7 @@
 import type { BlockType, SampleBlock } from "./public-plan";
 
-// Nombres fijos de los tipos de bloque (design system §11.5, `DayRoutine`): la UI nunca muestra
-// el valor crudo de la API.
+// Nombres fijos de los tipos de bloque (planeación de la página web, «Bloque (Calentamiento /
+// Principal / Vuelta a la calma)»): la UI nunca muestra el valor crudo de la API.
 const BLOCK_LABELS: Record<BlockType, string> = {
   warmup: "Calentamiento",
   main: "Trabajo principal",
@@ -20,8 +20,8 @@ export function blockTitle(block: Pick<SampleBlock, "type" | "title">): string {
 export const MAX_FILLER_BLOCKS = 4;
 
 /**
- * Cuántos bloques de relleno se dibujan para `hiddenBlocks` bloques ocultos (design system
- * §12.3): nunca negativo ni fraccionario, y con tope.
+ * Cuántos bloques de relleno se dibujan para `hiddenBlocks` bloques ocultos («Contenido
+ * bloqueado» de UX.md del design system): nunca negativo ni fraccionario, y con tope.
  */
 export function fillerBlockCount(hiddenBlocks: number): number {
   if (!Number.isFinite(hiddenBlocks) || hiddenBlocks <= 0) return 0;

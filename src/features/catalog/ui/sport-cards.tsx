@@ -10,8 +10,8 @@ import { PriceTag } from "@/shared/ui/price-tag";
 import type { PlanSummary } from "../domain/catalog";
 import { formatLevels } from "../domain/levels";
 
-// Deportes (planeación §3.5, design system §11.2): sección oscura con una tarjeta por plan.
-// `id="deportes"` es el destino de "Ver planes" (hero) y de "Planes" (barra superior).
+// Deportes (planeación §3.5, COMPONENTES.md del design system): sección oscura con una tarjeta por
+// plan. `id="deportes"` es el destino de "Ver planes" (hero) y de "Planes" (barra superior).
 export function SportCards({ plans }: { plans: PlanSummary[] }) {
   if (plans.length === 0) return null;
   return (
@@ -37,8 +37,8 @@ export function SportCards({ plans }: { plans: PlanSummary[] }) {
 }
 
 // Toda la tarjeta es el enlace, pero con un solo foco: el enlace es el nombre y se estira con
-// after:inset-0 (design system §10.4); el anillo de foco se dibuja en la tarjeta. "Ver plan" es
-// solo visual: el nombre ya dice adónde va.
+// after:inset-0 (spec Card del design system); el anillo de foco se dibuja en la tarjeta. "Ver
+// plan" es solo visual: el nombre ya dice adónde va.
 function SportCard({ plan }: { plan: PlanSummary }) {
   return (
     <article className="group bg-card text-card-foreground has-[a:focus-visible]:outline-ring relative flex h-full flex-col overflow-hidden rounded-lg border has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2">

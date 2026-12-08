@@ -22,12 +22,12 @@ const FILLER_ROWS = [
   { name: "w-4/5", detail: "w-2/5" },
 ] as const;
 
-// Ejemplo de un día de rutina (planeación §4.6, design system §12.3). La API entrega solo el
-// primer bloque real y cuántos más tiene el día (`hiddenBlocks`). Lo demás se dibuja con barras
-// de relleno: no son texto, están fuera del árbol de accesibilidad y no se pueden seleccionar.
-// El contenido real del resto del día nunca llega al navegador.
-// `blur-xs` (4 px) es el `blur-sm` del design system §12.3: Tailwind v4 corrió la escala y su
-// `blur-sm` ahora son 8 px, con lo que las barras ya no se leen como renglones.
+// Ejemplo de un día de rutina (planeación §4.6, «Contenido bloqueado» de UX.md del design system).
+// La API entrega solo el primer bloque real y cuántos más tiene el día (`hiddenBlocks`). Lo demás
+// se dibuja con barras de relleno: no son texto, están fuera del árbol de accesibilidad y no se
+// pueden seleccionar. El contenido real del resto del día nunca llega al navegador.
+// `blur-xs` (4 px) es el `blur-sm` que pide UX.md del design system: Tailwind v4 corrió la escala
+// y su `blur-sm` ahora son 8 px, con lo que las barras ya no se leen como renglones.
 export function SampleDayPreview({ day, planName, product }: SampleDayPreviewProps) {
   const fillers = fillerBlockCount(day.hiddenBlocks);
 

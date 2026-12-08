@@ -22,8 +22,8 @@ const STATS = [
   { value: "500+", label: "personas entrenadas" },
 ];
 
-// Bienvenida / Sobre Sam (planeación §3.3, design system §11.2): texto en primera persona,
-// 3 cifras y 3 fotos 4:5. En celular se ven 2 fotos para no dejar un hueco en la rejilla.
+// Bienvenida / Sobre Sam (planeación §3.3, COMPONENTES.md del design system): texto en primera
+// persona, 3 cifras y 3 fotos 4:5. En celular se ven 2 fotos para no dejar un hueco en la rejilla.
 export function About() {
   return (
     <section aria-labelledby="sobre-sam-titulo" id="sobre-sam" className="py-16 md:py-24">

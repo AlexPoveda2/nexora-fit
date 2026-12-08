@@ -7,10 +7,10 @@ import type { PublicPlan } from "../domain/public-plan";
 
 type PlanHeaderProps = Pick<PublicPlan, "name" | "description" | "imageUrl" | "audience">;
 
-// Encabezado y "Para quién es" de /planes/[deporte] (planeación §4.1–§4.2, design system
-// §11.2): sección oscura con la foto 3:2 (21:9 desde md) y el nombre sobre la capa (§8.3). La
-// descripción va debajo de la foto y no encima: en 360 px la foto mide 240 px de alto y no
-// caben el nombre y 3 líneas sobre la zona oscura.
+// Encabezado y "Para quién es" de /planes/[deporte] (planeación §4.1–§4.2, COMPONENTES.md
+// del design system): sección oscura con la foto 3:2 (21:9 desde md) y el nombre sobre la capa
+// («Imágenes» de VISUAL.md). La descripción va debajo de la foto y no encima: en 360 px la foto
+// mide 240 px de alto y no caben el nombre y 3 líneas sobre la zona oscura.
 export function PlanHeader({ name, description, imageUrl, audience }: PlanHeaderProps) {
   return (
     <section aria-labelledby="plan-titulo" className="dark bg-background text-foreground">
@@ -18,7 +18,8 @@ export function PlanHeader({ name, description, imageUrl, audience }: PlanHeader
         {imageUrl && (
           // `unoptimized` por la misma razón que en SportCards: el dominio del bucket de fotos
           // aún no está en images.remotePatterns. Sin foto queda el bloque `bg-muted` con la
-          // misma proporción (design system §8.2). Es el LCP de la página: `priority`.
+          // misma proporción («Imágenes» de VISUAL.md del design system). Es el LCP de la página:
+          // `priority`.
           <Image
             src={imageUrl}
             alt=""
