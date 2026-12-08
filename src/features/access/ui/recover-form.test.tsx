@@ -90,3 +90,52 @@ it("un doble toque envía un solo pedido", async () => {
   await screen.findByRole("status");
   expect(access.recovered).toHaveLength(1);
 });
+
+it("un doble toque que termina en error no pide el captcha de nuevo", async () => {
+  const access = new FakeAccessRepository({ recoverErrors: [new AppError("RATE_LIMITED", 429)] });
+  const { user, email } = setup(access);
+
+  await user.type(email, "laura@correo.com");
+  await user.dblClick(screen.getByRole("button", { name: "Enviarme el código" }));
+
+  expect(
+    await screen.findByText("Demasiados intentos. Espera unos minutos e inténtalo de nuevo."),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("Completa la verificación de seguridad para continuar."),
+  ).not.toBeInTheDocument();
+  expect(access.recovered).toHaveLength(1);
+});
+
+it("si la API rechaza el correo, marca el campo", async () => {
+  const access = new FakeAccessRepository({
+    recoverErrors: [new AppError("VALIDATION_ERROR", 422)],
+  });
+  const { user, email, submit } = setup(access);
+
+  await user.type(email, "laura@correo.com");
+  await submit();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Revisa el correo: parece incompleto.",
+  );
+  expect(email).toHaveAttribute("aria-invalid", "true");
+  expect(email).toHaveFocus();
+  expect(screen.queryByText("Revisa los campos marcados.")).not.toBeInTheDocument();
+});
+
+it("el error de la API se va al corregir el correo y el botón lo anuncia mientras está", async () => {
+  const access = new FakeAccessRepository({ recoverErrors: [new AppError("RATE_LIMITED", 429)] });
+  const { user, email, submit } = setup(access);
+
+  await user.type(email, "laura@correo.com");
+  await submit();
+  const message = "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.";
+  await screen.findByText(message);
+  expect(screen.getByRole("button", { name: "Enviarme el código" })).toHaveAccessibleDescription(
+    message,
+  );
+
+  await user.type(email, "x");
+  expect(screen.queryByText(message)).not.toBeInTheDocument();
+});

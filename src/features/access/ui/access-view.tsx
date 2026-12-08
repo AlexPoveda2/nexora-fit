@@ -32,6 +32,7 @@ export function AccessView() {
   const [mode, setMode] = useState<Mode>("redeem");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const switched = useRef(false);
+  const [recoverOpened, setRecoverOpened] = useState(false);
 
   // Al cambiar de formulario el contenido se reemplaza: el foco va al título nuevo para que el
   // teclado y el lector de pantalla no queden en un botón que ya no existe. No al cargar.
@@ -41,6 +42,7 @@ export function AccessView() {
 
   function switchTo(next: Mode) {
     switched.current = true;
+    if (next === "recover") setRecoverOpened(true);
     setMode(next);
   }
 
@@ -59,20 +61,22 @@ export function AccessView() {
           </h1>
           <p className="text-muted-foreground">{intro}</p>
         </div>
-        {mode === "redeem" ? (
-          <>
-            <RedeemForm />
-            <Button
-              type="button"
-              variant="link"
-              className="h-11 self-center underline"
-              onClick={() => switchTo("recover")}
-            >
-              ¿Perdiste tu código?
-            </Button>
-          </>
-        ) : (
-          <>
+        {/* Los dos formularios siguen montados al cambiar: volver no borra el código escrito ni
+            el captcha que la API ya pidió. El de recuperar se monta la primera vez que se abre,
+            para no cargar Turnstile a quien solo entra con su código. */}
+        <div hidden={mode !== "redeem"} className="flex flex-col gap-6">
+          <RedeemForm />
+          <Button
+            type="button"
+            variant="link"
+            className="h-11 self-center underline"
+            onClick={() => switchTo("recover")}
+          >
+            ¿Perdiste tu código?
+          </Button>
+        </div>
+        {recoverOpened ? (
+          <div hidden={mode !== "recover"} className="flex flex-col gap-6">
             <RecoverForm />
             <Button
               type="button"
@@ -82,8 +86,8 @@ export function AccessView() {
             >
               Ya tengo mi código
             </Button>
-          </>
-        )}
+          </div>
+        ) : null}
       </div>
     </Container>
   );

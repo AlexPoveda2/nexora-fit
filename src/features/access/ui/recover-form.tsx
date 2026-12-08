@@ -1,43 +1,38 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { CircleCheck, LoaderCircle } from "lucide-react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { useContainer } from "@/core/use-container";
+import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { Button } from "@/shared/ui/button";
 import { Captcha } from "@/shared/ui/captcha";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
+import { FieldError } from "./field-error";
 import { useRecoverAccess } from "./use-recover-access";
 
 /** Siempre la misma confirmación, exista o no el correo (spec RecoverForm, planeación §5.6). */
 export const RECOVER_CONFIRMATION =
   "Si el correo tiene compras, te llegará un mensaje en unos minutos.";
 
+const EMAIL_INVALID = "Revisa el correo: parece incompleto.";
+
 const schema = z.object({
   email: z
     .string()
     .trim()
     .min(1, "Escribe el correo con el que compraste.")
-    .pipe(z.email("Revisa el correo: parece incompleto.")),
+    .max(254, EMAIL_INVALID)
+    .pipe(z.email(EMAIL_INVALID)),
 });
 
 type RecoverValues = z.infer<typeof schema>;
-
-function FieldError({ id, children }: { id: string; children?: ReactNode }) {
-  if (!children) return null;
-  return (
-    <p id={id} role="alert" className="text-danger flex items-start gap-1.5 text-sm">
-      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {children}
-    </p>
-  );
-}
 
 /**
  * «¿Perdiste tu código?» (spec RecoverForm): correo, `Captcha` y «Enviarme el código». Al
@@ -48,6 +43,9 @@ export function RecoverForm() {
   const recover = useRecoverAccess();
   // Ref y no estado: se lee y se vacía al enviar, así un doble toque no reutiliza el token.
   const captchaToken = useRef<string | null>(null);
+  // Un segundo toque llega antes de que el botón se deshabilite: con el token ya gastado no debe
+  // pedir el captcha de nuevo, solo ignorarse.
+  const sending = useRef(false);
   // Un token de Turnstile sirve para una sola petición: tras cada intento se monta otro captcha.
   const [captchaKey, setCaptchaKey] = useState(0);
   const [captchaMissing, setCaptchaMissing] = useState(false);
@@ -63,6 +61,7 @@ export function RecoverForm() {
   const emailError = form.formState.errors.email?.message;
 
   const onSubmit = form.handleSubmit(({ email }) => {
+    if (sending.current) return;
     const token = captchaToken.current;
     // A diferencia de /access/redeem, aquí la API no hace nada sin captcha.
     if (!token) {
@@ -70,10 +69,23 @@ export function RecoverForm() {
       return;
     }
     captchaToken.current = null;
+    sending.current = true;
     setCaptchaMissing(false);
     recover.mutate(
       { email, captchaToken: token },
-      { onSettled: () => setCaptchaKey((key) => key + 1) },
+      {
+        onError: (error) => {
+          // La API valida el correo distinto que Zod (p. ej. el largo): se marca el campo.
+          if (error instanceof AppError && error.code === "VALIDATION_ERROR") {
+            recover.reset();
+            form.setError("email", { message: EMAIL_INVALID }, { shouldFocus: true });
+          }
+        },
+        onSettled: () => {
+          sending.current = false;
+          setCaptchaKey((key) => key + 1);
+        },
+      },
     );
   });
 
@@ -97,6 +109,12 @@ export function RecoverForm() {
   }
 
   const busy = recover.isPending || form.formState.isSubmitting;
+  const apiError = recover.isError ? errorMessage(recover.error) : null;
+  // Los errores del pie se leen también al volver al botón, no solo cuando aparecen.
+  const buttonDescribedBy =
+    [captchaMissing && "recover-captcha-error", apiError && "recover-error"]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex w-full flex-col gap-5">
@@ -112,7 +130,12 @@ export function RecoverForm() {
           aria-describedby={
             emailError ? "recover-email-help recover-email-error" : "recover-email-help"
           }
-          {...form.register("email")}
+          {...form.register("email", {
+            // El error de la API deja de aplicar en cuanto se corrige el correo.
+            onChange: () => {
+              if (recover.isError) recover.reset();
+            },
+          })}
         />
         <p id="recover-email-help" className="text-muted-foreground text-sm">
           El mismo con el que compraste. Te enviamos tu código y un enlace para entrar.
@@ -127,11 +150,15 @@ export function RecoverForm() {
         </FieldError>
       </div>
 
-      <FieldError id="recover-error">
-        {recover.isError ? errorMessage(recover.error) : null}
-      </FieldError>
+      <FieldError id="recover-error">{apiError}</FieldError>
 
-      <Button type="submit" size="lg" className="w-full" disabled={busy}>
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full"
+        disabled={busy}
+        aria-describedby={buttonDescribedBy}
+      >
         {recover.isPending ? (
           <>
             <LoaderCircle className="motion-safe:animate-spin" aria-hidden />

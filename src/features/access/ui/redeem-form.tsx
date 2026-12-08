@@ -1,8 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, LoaderCircle } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { LoaderCircle } from "lucide-react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -15,6 +15,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
 import { InvalidAccessCodeFormatError, normalizeAccessCode } from "../domain/access-code";
+import { FieldError } from "./field-error";
 import { useRedeemCode } from "./use-redeem-code";
 
 function hasCodeFormat(raw: string): boolean {
@@ -48,16 +49,6 @@ function isCodeError(error: unknown): boolean {
 
 function isCaptchaRequired(error: unknown): boolean {
   return error instanceof AppError && error.code === "CAPTCHA_REQUIRED";
-}
-
-function FieldError({ id, children }: { id: string; children?: ReactNode }) {
-  if (!children) return null;
-  return (
-    <p id={id} role="alert" className="text-danger flex items-start gap-1.5 text-sm">
-      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {children}
-    </p>
-  );
 }
 
 /**
