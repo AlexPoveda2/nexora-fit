@@ -1,0 +1,36 @@
+import type { PlanSummary, PlanTree } from "../domain/plan-tree";
+
+/** Lo que cambia de un día sin tocar su contenido (`PATCH /admin/days/{id}`). */
+export type DayChanges = {
+  title?: string;
+  durationMin?: number;
+  /** Lleva el día a esa posición (1..N) dentro de su semana y corre los demás. */
+  number?: number;
+};
+
+/**
+ * Editor de planes y rutinas del panel (endpoints §10.3). Toda edición responde con el árbol
+ * completo del plan ya guardado: la UI reemplaza su estado con él.
+ */
+export interface PlansEditorRepository {
+  /** Todos los planes, estándar y personalizados, ordenados por nombre (`GET /admin/plans`). */
+  list(): Promise<PlanSummary[]>;
+  /** El árbol completo (`GET /admin/plans/{id}`). `NOT_FOUND` si no existe. */
+  get(planId: string): Promise<PlanTree>;
+  /**
+   * Agrega una semana al final del nivel: vacía, o copia de otra semana (de este u otro plan)
+   * con `copyFrom`. `INVALID_ROUTINE` si ya tiene 52 o la semana de origen no existe.
+   */
+  addWeek(levelId: string, copyFrom?: string): Promise<PlanTree>;
+  /** Borra la semana con su contenido y renumera las siguientes. */
+  removeWeek(weekId: string): Promise<PlanTree>;
+  /**
+   * Agrega un día al final de la semana: vacío («Día N», con los minutos por sesión del nivel) o
+   * copia de otro día con `copyFrom`. `INVALID_ROUTINE` si la semana ya tiene 7.
+   */
+  addDay(weekId: string, copyFrom?: string): Promise<PlanTree>;
+  /** Título, duración o posición del día. `INVALID_ROUTINE` fuera de rango. */
+  updateDay(dayId: string, changes: DayChanges): Promise<PlanTree>;
+  /** Borra el día y renumera los siguientes. Si era el día de ejemplo, el plan queda sin él. */
+  removeDay(dayId: string): Promise<PlanTree>;
+}
