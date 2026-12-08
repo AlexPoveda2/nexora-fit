@@ -56,6 +56,7 @@ export class FakeCheckoutRepository implements CheckoutRepository {
   readonly orders: OrderRequest[] = [];
   sessionsStarted = 0;
   currentOrderCalls = 0;
+  quoteCalls = 0;
 
   // Map y no un objeto: "constructor" o "toString" no deben parecer productos existentes.
   private readonly quotes: Map<string, Quote>;
@@ -76,6 +77,7 @@ export class FakeCheckoutRepository implements CheckoutRepository {
   }
 
   async quote(productSlug: string): Promise<Quote> {
+    this.quoteCalls += 1;
     if (this.errors.quote) throw this.errors.quote;
     const quote = this.quotes.get(productSlug);
     if (!quote) throw new AppError("PRODUCT_UNAVAILABLE", 409);
