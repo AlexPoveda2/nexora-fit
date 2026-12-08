@@ -1,0 +1,233 @@
+import type { AxiosInstance } from "axios";
+
+import { AppError } from "@/shared/domain/errors";
+
+import { HttpCheckoutRepository } from "./http-checkout-repository";
+
+// Prueba de contrato (guía front §11.2): respuestas reales de la API local (`develop` con el
+// `make seed`) a GET /products/plan-boxeo, POST /orders y GET /checkout/order.
+const quoteResponse = {
+  slug: "plan-boxeo",
+  name: "Plan Boxeo",
+  type: "plan",
+  access_days: 365,
+  includes: ["boxeo"],
+  price_cop: 160000,
+  credit_cop: 0,
+  total_cop: 160000,
+  credit_reason: null,
+};
+
+const createOrderResponse = {
+  reference: "NXF-GT8J42",
+  status: "pending",
+  price_cop: 160000,
+  credit_cop: 0,
+  total_cop: 160000,
+  widget: {
+    public_key: "pub_test_…",
+    currency: "COP",
+    amount_in_cents: 16000000,
+    reference: "NXF-GT8J42",
+    signature_integrity: "9576180ba53eb57db74ab0e770c07bc71253e474b145598574ec7be2eef50fd5",
+    redirect_url: "http://localhost:5173/pago/resultado",
+    expiration_time: "2026-12-08T18:09:55.195Z",
+    customer_data: {
+      email: "laura@correo.com",
+      full_name: "Laura Gómez",
+      phone_number: "3001234567",
+      phone_number_prefix: "+57",
+    },
+  },
+};
+
+const pendingOrderResponse = {
+  reference: "NXF-GT8J42",
+  status: "pending",
+  product: { slug: "plan-boxeo", name: "Plan Boxeo" },
+  access: null,
+};
+
+function fakeHttp(overrides: { get?: jest.Mock; post?: jest.Mock }) {
+  const http = { get: jest.fn(), post: jest.fn(), ...overrides };
+  return { http, repo: new HttpCheckoutRepository(http as unknown as AxiosInstance) };
+}
+
+function resolving(data: unknown): jest.Mock {
+  return jest.fn().mockResolvedValue({ data });
+}
+
+describe("HttpCheckoutRepository", () => {
+  it("cotiza un producto con los montos tal cual los calcula la API", async () => {
+    const { http, repo } = fakeHttp({ get: resolving(quoteResponse) });
+
+    const quote = await repo.quote("plan-boxeo");
+
+    expect(http.get).toHaveBeenCalledWith("/api/v1/products/plan-boxeo");
+    expect(quote).toEqual({
+      slug: "plan-boxeo",
+      name: "Plan Boxeo",
+      accessDays: 365,
+      includes: ["boxeo"],
+      priceCop: 160000,
+      creditCop: 0,
+      totalCop: 160000,
+      creditReason: null,
+    });
+  });
+
+  it("mantiene el crédito y su motivo cuando la API lo aplica", async () => {
+    const { repo } = fakeHttp({
+      get: resolving({
+        ...quoteResponse,
+        slug: "pack-completo",
+        credit_cop: 160000,
+        total_cop: 80000,
+        price_cop: 240000,
+        credit_reason: "Ya pagaste Boxeo",
+      }),
+    });
+
+    const quote = await repo.quote("pack-completo");
+
+    expect(quote).toMatchObject({
+      priceCop: 240000,
+      creditCop: 160000,
+      totalCop: 80000,
+      creditReason: "Ya pagaste Boxeo",
+    });
+  });
+
+  it("no llama a la API con un slug que no puede ser un producto", async () => {
+    const { http, repo } = fakeHttp({});
+
+    await expect(repo.quote("../admin")).rejects.toMatchObject({
+      code: "PRODUCT_UNAVAILABLE",
+    });
+    expect(http.get).not.toHaveBeenCalled();
+  });
+
+  it("crea la orden en snake_case y devuelve los parámetros del Widget sin tocarlos", async () => {
+    const { http, repo } = fakeHttp({ post: resolving(createOrderResponse) });
+
+    const order = await repo.createOrder({
+      productSlug: "plan-boxeo",
+      name: "Laura Gómez",
+      email: "laura@correo.com",
+      whatsapp: "+573001234567",
+      acceptedTermsVersion: "2026-10",
+      captchaToken: "token-turnstile",
+    });
+
+    expect(http.post).toHaveBeenCalledWith("/api/v1/orders", {
+      product_slug: "plan-boxeo",
+      name: "Laura Gómez",
+      email: "laura@correo.com",
+      whatsapp: "+573001234567",
+      accepted_terms_version: "2026-10",
+      turnstile_token: "token-turnstile",
+    });
+    expect(order).toEqual({
+      reference: "NXF-GT8J42",
+      status: "pending",
+      priceCop: 160000,
+      creditCop: 0,
+      totalCop: 160000,
+      payment: {
+        publicKey: "pub_test_…",
+        currency: "COP",
+        amountInCents: 16000000,
+        reference: "NXF-GT8J42",
+        signatureIntegrity: "9576180ba53eb57db74ab0e770c07bc71253e474b145598574ec7be2eef50fd5",
+        redirectUrl: "http://localhost:5173/pago/resultado",
+        expirationTime: "2026-12-08T18:09:55.195Z",
+        customerData: {
+          email: "laura@correo.com",
+          fullName: "Laura Gómez",
+          phoneNumber: "3001234567",
+          phoneNumberPrefix: "+57",
+        },
+      },
+    });
+  });
+
+  it("envía el WhatsApp vacío cuando la persona no lo dio", async () => {
+    const { http, repo } = fakeHttp({ post: resolving(createOrderResponse) });
+
+    await repo.createOrder({
+      productSlug: "plan-boxeo",
+      name: "Laura Gómez",
+      email: "laura@correo.com",
+      whatsapp: null,
+      acceptedTermsVersion: "2026-10",
+      captchaToken: "token-turnstile",
+    });
+
+    expect(http.post).toHaveBeenCalledWith(
+      "/api/v1/orders",
+      expect.objectContaining({ whatsapp: "" }),
+    );
+  });
+
+  it("lee la orden pendiente de este navegador", async () => {
+    const { http, repo } = fakeHttp({ get: resolving(pendingOrderResponse) });
+
+    const order = await repo.getCurrentOrder();
+
+    expect(http.get).toHaveBeenCalledWith("/api/v1/checkout/order");
+    expect(order).toEqual({
+      reference: "NXF-GT8J42",
+      status: "pending",
+      product: { slug: "plan-boxeo", name: "Plan Boxeo" },
+      result: null,
+    });
+  });
+
+  it("mapea el código de una orden aprobada que creó la llave", async () => {
+    const { repo } = fakeHttp({
+      get: resolving({
+        ...pendingOrderResponse,
+        status: "approved",
+        access: { new_key: true, code: "NXF-7KQ4-P9DM", can_start_session: true },
+      }),
+    });
+
+    const order = await repo.getCurrentOrder();
+
+    expect(order?.result).toEqual({
+      newKey: true,
+      code: "NXF-7KQ4-P9DM",
+      canStartSession: true,
+    });
+  });
+
+  it("devuelve null si este navegador no tiene una orden vigente", async () => {
+    const { repo } = fakeHttp({
+      get: jest.fn().mockRejectedValue(new AppError("NOT_FOUND", 404)),
+    });
+
+    await expect(repo.getCurrentOrder()).resolves.toBeNull();
+  });
+
+  it("no oculta otros errores al leer la orden", async () => {
+    const { repo } = fakeHttp({
+      get: jest.fn().mockRejectedValue(new AppError("NETWORK_ERROR", 0)),
+    });
+
+    await expect(repo.getCurrentOrder()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
+  });
+
+  it("falla con un estado de orden que el front no conoce", async () => {
+    const { repo } = fakeHttp({ get: resolving({ ...pendingOrderResponse, status: "created" }) });
+
+    await expect(repo.getCurrentOrder()).rejects.toMatchObject({ code: "UNEXPECTED_RESPONSE" });
+  });
+
+  it("abre la sesión sin body", async () => {
+    const { http, repo } = fakeHttp({ post: jest.fn().mockResolvedValue({ data: "" }) });
+
+    await repo.startSession();
+
+    expect(http.post).toHaveBeenCalledWith("/api/v1/checkout/session");
+  });
+});

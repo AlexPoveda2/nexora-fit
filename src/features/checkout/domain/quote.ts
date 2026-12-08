@@ -1,0 +1,17 @@
+// Cotización de un producto para /checkout/[producto] (`GET /products/{slug}`, endpoints §4).
+// Los tres montos los calcula la API (con sesión de alumno aplica el crédito, ajuste A4): el
+// front los muestra tal cual y nunca hace la resta (guía front §7).
+
+export type Quote = {
+  slug: string;
+  name: string;
+  /** Días de acceso que da la compra (365 en planes y pack, 30 en acceso directo). */
+  accessDays: number;
+  /** Slugs de los planes que desbloquea (`["boxeo"]`, los 4 en el pack, vacío en acceso directo). */
+  includes: string[];
+  priceCop: number;
+  creditCop: number;
+  totalCop: number;
+  /** Por qué hay crédito ("Ya pagaste Boxeo"), o `null` si no hay. */
+  creditReason: string | null;
+};
