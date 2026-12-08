@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Plus, Trash2, X } from "lucide-react";
-import { memo, useState, type KeyboardEvent } from "react";
+import { ChevronDown, ChevronUp, Plus, Search, Trash2, X } from "lucide-react";
+import { memo, useRef, useState, type KeyboardEvent } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -12,6 +12,7 @@ import { Textarea } from "@/shared/ui/textarea";
 
 import {
   addVideo,
+  MAX_VIDEOS_PER_EXERCISE,
   removeVideo,
   updateExercise,
   videoProblem,
@@ -21,10 +22,21 @@ import {
   type ExerciseField,
   type ExerciseIssues,
 } from "../domain/day-draft";
+import type { PlanVideoRef } from "../domain/plan-tree";
 
 import { fieldId } from "./day-editor-ids";
+import { VideoPicker } from "./video-picker";
 
 export type DraftUpdate = (edit: (draft: DayDraft) => DayDraft) => void;
+
+/** Lo que el editor sabe de la biblioteca: el deporte del plan y los títulos para las fichas. */
+export type VideoLibrary = {
+  sport: string;
+  /** Títulos de los videos que el plan ya referencia y de los elegidos en el buscador. */
+  titles: ReadonlyMap<string, string>;
+  /** Guarda el título de un video elegido en el buscador (todavía no está en el plan). */
+  remember: (video: PlanVideoRef) => void;
+};
 
 const VIDEO_PROBLEM: Record<Exclude<AddVideoProblem, "missing">, string> = {
   format: "El ID tiene la forma BOX-GOL-001.",
@@ -40,8 +52,7 @@ type ExerciseEditorProps = {
   isFirst: boolean;
   isLast: boolean;
   issues: ExerciseIssues | undefined;
-  /** Títulos de los videos que el plan ya referencia, para mostrarlos junto al ID. */
-  videoTitles: ReadonlyMap<string, string>;
+  library: VideoLibrary;
   update: DraftUpdate;
   onMove: (blockKey: string, exerciseKey: string, direction: -1 | 1) => void;
   onRemove: (blockKey: string, exerciseKey: string) => void;
@@ -58,7 +69,7 @@ export const ExerciseEditor = memo(function ExerciseEditor({
   isFirst,
   isLast,
   issues,
-  videoTitles,
+  library,
   update,
   onMove,
   onRemove,
@@ -162,7 +173,7 @@ export const ExerciseEditor = memo(function ExerciseEditor({
         exercise={exercise}
         label={label}
         error={issues?.videos}
-        videoTitles={videoTitles}
+        library={library}
         update={update}
       />
     </li>
@@ -202,27 +213,34 @@ function TextField({
   );
 }
 
-/** Los videos del ejercicio como fichas (ID y título) y un campo para agregar por ID. */
+/**
+ * Los videos del ejercicio como fichas (ID y título). Se agregan con el buscador (`VideoPicker`) o
+ * escribiendo el ID, que es lo más rápido cuando Sam ya lo sabe.
+ */
 function ExerciseVideos({
   blockKey,
   exercise,
   label,
   error,
-  videoTitles,
+  library,
   update,
 }: {
   blockKey: string;
   exercise: ExerciseDraft;
   label: string;
   error: string | undefined;
-  videoTitles: ReadonlyMap<string, string>;
+  library: VideoLibrary;
   update: DraftUpdate;
 }) {
   const [value, setValue] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const limitNotice = useRef<HTMLParagraphElement>(null);
   const inputId = fieldId.exercise(exercise.key, "videos");
   const errorId = `${inputId}-error`;
   const shownError = problem ?? error;
+  const full = exercise.videoIds.length >= MAX_VIDEOS_PER_EXERCISE;
 
   function add() {
     if (!value.trim()) return;
@@ -234,6 +252,12 @@ function ExerciseVideos({
     update((draft) => addVideo(draft, blockKey, exercise.key, value).draft);
     setProblem(null);
     setValue("");
+  }
+
+  function pick(video: PlanVideoRef) {
+    library.remember(video);
+    update((draft) => addVideo(draft, blockKey, exercise.key, video.id).draft);
+    setProblem(null);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -248,7 +272,7 @@ function ExerciseVideos({
       {exercise.videoIds.length > 0 ? (
         <ul className="flex flex-wrap gap-2" aria-label={`Videos de «${label}»`}>
           {exercise.videoIds.map((id) => {
-            const title = videoTitles.get(id);
+            const title = library.titles.get(id);
             return (
               <li
                 key={id}
@@ -275,32 +299,67 @@ function ExerciseVideos({
       ) : (
         <p className="text-muted-foreground text-sm">Sin videos.</p>
       )}
-      <div className="flex gap-2">
-        <Label htmlFor={inputId} className="sr-only">
-          {`ID del video para «${label}»`}
-        </Label>
-        <Input
+      {full ? (
+        // Lleva el id del campo: con el ejercicio lleno, el foco del primer problema y el error
+        // de videos (UNKNOWN_VIDEO_IDS) llegan aquí.
+        <p
+          ref={limitNotice}
           id={inputId}
-          className="font-mono uppercase placeholder:normal-case"
-          value={value}
-          placeholder="BOX-GOL-001"
-          autoCapitalize="characters"
-          autoComplete="off"
-          spellCheck={false}
-          onChange={(event) => {
-            setValue(event.target.value);
-            setProblem(null);
-          }}
-          onKeyDown={handleKeyDown}
-          aria-invalid={shownError ? true : undefined}
+          tabIndex={-1}
           aria-describedby={shownError ? errorId : undefined}
-        />
-        <Button variant="outline" onClick={add} aria-label={`Agregar video a «${label}»`}>
-          <Plus aria-hidden />
-          Agregar
-        </Button>
-      </div>
+          className="text-muted-foreground text-sm outline-none"
+        >
+          {VIDEO_PROBLEM.limit}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button
+            ref={searchButton}
+            variant="outline"
+            className="sm:order-last"
+            onClick={() => setPicking(true)}
+            aria-label={`Buscar video para «${label}»`}
+          >
+            <Search aria-hidden />
+            Buscar video
+          </Button>
+          <div className="flex min-w-0 flex-1 gap-2">
+            <Label htmlFor={inputId} className="sr-only">
+              {`ID del video para «${label}»`}
+            </Label>
+            <Input
+              id={inputId}
+              className="font-mono uppercase placeholder:normal-case"
+              value={value}
+              placeholder="BOX-GOL-001"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => {
+                setValue(event.target.value);
+                setProblem(null);
+              }}
+              onKeyDown={handleKeyDown}
+              aria-invalid={shownError ? true : undefined}
+              aria-describedby={shownError ? errorId : undefined}
+            />
+            <Button variant="outline" onClick={add} aria-label={`Agregar video a «${label}»`}>
+              <Plus aria-hidden />
+              Agregar
+            </Button>
+          </div>
+        </div>
+      )}
       <FieldError id={errorId}>{shownError}</FieldError>
+      <VideoPicker
+        open={picking}
+        onOpenChange={setPicking}
+        exerciseLabel={label}
+        sport={library.sport}
+        selectedIds={exercise.videoIds}
+        onPick={pick}
+        returnFocus={() => searchButton.current ?? limitNotice.current}
+      />
     </div>
   );
 }

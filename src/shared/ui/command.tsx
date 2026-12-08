@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
-import { InputGroup, InputGroupAddon } from "@/shared/ui/input-group";
+import { Input } from "@/shared/ui/input";
 import { SearchIcon, CheckIcon } from "lucide-react";
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
@@ -56,25 +56,21 @@ function CommandDialog({
   );
 }
 
+// El campo es el `Input` del design system (44 px y 16 px de texto: Safari en iPhone no hace zoom)
+// con la lupa adentro, en vez del `InputGroup` de 32 px que trae shadcn.
 function CommandInput({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
-    <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="border-input/30 bg-input/30 h-8! rounded-lg! shadow-none! *:data-[slot=input-group-addon]:pl-2!">
-        <CommandPrimitive.Input
-          data-slot="command-input"
-          className={cn(
-            "w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
-            className,
-          )}
-          {...props}
-        />
-        <InputGroupAddon>
-          <SearchIcon className="size-4 shrink-0 opacity-50" />
-        </InputGroupAddon>
-      </InputGroup>
+    <div data-slot="command-input-wrapper" className="relative">
+      <SearchIcon
+        aria-hidden
+        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+      />
+      <CommandPrimitive.Input asChild {...props}>
+        <Input data-slot="command-input" className={cn("pl-9", className)} />
+      </CommandPrimitive.Input>
     </div>
   );
 }

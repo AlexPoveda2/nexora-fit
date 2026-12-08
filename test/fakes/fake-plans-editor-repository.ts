@@ -3,11 +3,18 @@ import type {
   PlansEditorRepository,
 } from "@/features/admin/plans-editor/application/ports";
 import type { DayContent } from "@/features/admin/plans-editor/domain/day-draft";
+import {
+  VIDEO_SEARCH_LIMIT,
+  type SportOption,
+  type VideoResults,
+  type VideoSearch,
+} from "@/features/admin/plans-editor/domain/video-search";
 import type {
   Day,
   Level,
   PlanSummary,
   PlanTree,
+  PlanVideoRef,
   Week,
 } from "@/features/admin/plans-editor/domain/plan-tree";
 import { AppError } from "@/shared/domain/errors";
@@ -134,12 +141,28 @@ type FakePlansEditorOptions = {
   trees?: Record<string, PlanTree | Error>;
   /** Errores sucesivos por método; `undefined` en la lista = ese intento sale bien. */
   errors?: Partial<Record<Method, (Error | undefined)[]>>;
-  /** IDs de la biblioteca: guardar un día con otro falla con `UNKNOWN_VIDEO_IDS`. */
+  /** La biblioteca: lo que encuentra el buscador y lo que se puede guardar en un ejercicio. */
+  library?: PlanVideoRef[];
+  /** IDs que existen al guardar (por defecto, los de `library`): otro falla con `UNKNOWN_VIDEO_IDS`. */
   libraryIds?: string[];
+  sports?: SportOption[];
 };
 
-/** Los videos de la biblioteca de prueba (los de `samplePlanTree` y uno general). */
-export const LIBRARY_IDS = ["BOX-GOL-001", "BOX-GOL-002", "BOX-GOL-003", "GEN-MOV-001"];
+/** La biblioteca de prueba: los videos de `samplePlanTree` y algunos más. */
+export const LIBRARY: PlanVideoRef[] = [
+  { id: "BOX-GOL-001", title: "Golpe recto", status: "ready", sport: "BOX", category: "GOL" },
+  { id: "BOX-GOL-002", title: "Golpe cruzado", status: "ready", sport: "BOX", category: "GOL" },
+  { id: "BOX-GOL-003", title: "Gancho", status: "processing", sport: "BOX", category: "GOL" },
+  { id: "CAL-FUN-001", title: "Australiana", status: "ready", sport: "CAL", category: "FUN" },
+  { id: "GEN-MOV-001", title: "Movilidad general", status: "ready", sport: "GEN", category: "MOV" },
+];
+export const LIBRARY_IDS = LIBRARY.map(({ id }) => id);
+
+export const SPORTS: SportOption[] = [
+  { code: "BOX", name: "Boxeo" },
+  { code: "CAL", name: "Calistenia" },
+  { code: "GEN", name: "General" },
+];
 
 let nextId = 1;
 const newId = () => `nuevo-${nextId++}`;
@@ -158,14 +181,20 @@ export class FakePlansEditorRepository implements PlansEditorRepository {
   private readonly errors: Partial<Record<Method, (Error | undefined)[]>>;
   private readonly counts: Partial<Record<Method, number>> = {};
   private readonly libraryIds: string[];
+  private readonly library: PlanVideoRef[];
+  private readonly sportList: SportOption[];
 
   constructor({
     plans = samplePlans,
     trees = { [PLAN_ID]: samplePlanTree() },
     errors = {},
-    libraryIds = LIBRARY_IDS,
+    library = LIBRARY,
+    libraryIds = library.map(({ id }) => id),
+    sports = SPORTS,
   }: FakePlansEditorOptions = {}) {
+    this.library = library;
     this.libraryIds = libraryIds;
+    this.sportList = sports;
     this.plans = plans;
     this.trees = clone(trees);
     for (const [id, tree] of Object.entries(trees))
@@ -325,5 +354,21 @@ export class FakePlansEditorRepository implements PlansEditorRepository {
     }
     Object.assign(found.day, clone(content));
     return clone(tree);
+  }
+
+  /** Como la API: `q` en el ID o el título (sin mayúsculas), ordenado por ID. */
+  async searchVideos(search: VideoSearch): Promise<VideoResults> {
+    this.track("searchVideos", [search]);
+    const q = search.q.toLowerCase();
+    const found = this.library
+      .filter((video) => !search.sport || video.sport === search.sport)
+      .filter((video) => `${video.id} ${video.title}`.toLowerCase().includes(q))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    return { items: clone(found.slice(0, VIDEO_SEARCH_LIMIT)), total: found.length };
+  }
+
+  async sports(): Promise<SportOption[]> {
+    this.track("sports", []);
+    return clone(this.sportList);
   }
 }

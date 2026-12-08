@@ -1,5 +1,6 @@
 import type { DayContent } from "../domain/day-draft";
 import type { PlanSummary, PlanTree } from "../domain/plan-tree";
+import type { SportOption, VideoResults, VideoSearch } from "../domain/video-search";
 
 /** Lo que cambia de un día sin tocar su contenido (`PATCH /admin/days/{id}`). */
 export type DayChanges = {
@@ -39,4 +40,8 @@ export interface PlansEditorRepository {
    * `details.video_ids` si algún video no existe; `INVALID_ROUTINE` si pasa un tope.
    */
   saveDayContent(dayId: string, content: DayContent): Promise<PlanTree>;
+  /** Videos de la biblioteca para adjuntar (`GET /admin/videos`), los primeros `VIDEO_SEARCH_LIMIT`. */
+  searchVideos(search: VideoSearch): Promise<VideoResults>;
+  /** Deportes para filtrar el buscador (`GET /admin/sports`). */
+  sports(): Promise<SportOption[]>;
 }
