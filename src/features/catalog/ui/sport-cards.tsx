@@ -12,7 +12,14 @@ import { formatLevels } from "../domain/levels";
 
 // Deportes (planeación §3.5, COMPONENTES.md del design system): sección oscura con una tarjeta por
 // plan. `id="deportes"` es el destino de "Ver planes" (hero) y de "Planes" (barra superior).
-export function SportCards({ plans }: { plans: PlanSummary[] }) {
+// /pack-completo la usa con otro título para mostrar los deportes que trae el pack.
+export function SportCards({
+  plans,
+  title = "Elige tu plan",
+}: {
+  plans: PlanSummary[];
+  title?: string;
+}) {
   if (plans.length === 0) return null;
   return (
     <section
@@ -22,7 +29,7 @@ export function SportCards({ plans }: { plans: PlanSummary[] }) {
     >
       <Container>
         <h2 id="deportes-titulo" className="font-display text-display-2 tracking-[0.01em]">
-          Elige tu plan
+          {title}
         </h2>
         <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((plan) => (

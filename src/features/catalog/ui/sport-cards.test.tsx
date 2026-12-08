@@ -57,3 +57,9 @@ it("con foto reserva la proporción 4:5 antes de cargarla", () => {
   expect(img).toHaveAttribute("src", imageUrl);
   expect(img?.parentElement).toHaveClass("aspect-4/5");
 });
+
+it("acepta otro título (en /pack-completo)", () => {
+  render(<SportCards plans={[boxeo]} title="Los deportes del pack" />);
+
+  expect(screen.getByRole("region", { name: "Los deportes del pack" })).toBeInTheDocument();
+});
