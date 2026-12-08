@@ -191,6 +191,7 @@ export default [
 > - `app` también puede importar `shared-infra` (TF-6), pero solo para los archivos de convención de Next sin lógica de negocio (`robots.ts`, `sitemap.ts`, `middleware.ts`) que necesitan leer `env.ts`. Una página o un componente de `src/app/` sigue sin poder tocar `infrastructure/` de una feature.
 > - `shared-ui` se permite a sí mismo (TF-7): los componentes de shadcn se componen entre ellos (`Dialog` usa `Button`, `Command` usa `InputGroup`). `shared-infra` y `shared-lib` siguen sin poder importar `shared-ui`.
 > - `shared-infra` se permite a sí mismo (TF-18): el adaptador de Turnstile (`shared/infrastructure/captcha/`) y su prueba se importan entre sí. `shared-ui` sigue sin poder importar `shared-infra`: el componente `Captcha` recibe el `CaptchaProvider` por props desde la feature, que lo saca del contenedor.
+> - `shared-domain` se permite a sí mismo (#139): la prueba de `shared/domain/errors.ts` lo importa. Sigue sin poder importar ninguna otra capa.
 
 ### 2.6 Receta: cómo se hace un cambio típico
 

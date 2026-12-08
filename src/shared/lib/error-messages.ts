@@ -1,4 +1,4 @@
-import { AppError } from "@/shared/domain/errors";
+import { AppError, unknownVideoIds } from "@/shared/domain/errors";
 
 // Traduce el `code` de la API a un mensaje para la persona (planeación front §7). Los
 // componentes nunca muestran el texto crudo del servidor: siempre pasan por aquí.
@@ -38,10 +38,11 @@ const MESSAGES: Record<string, string> = {
 
 const DEFAULT_MESSAGE = "Algo salió mal. Intenta de nuevo.";
 
-/** `UNKNOWN_VIDEO_IDS` lleva la lista de IDs en `details` (contrato §12). */
+/** `UNKNOWN_VIDEO_IDS` lleva la lista de IDs en `details.video_ids` (contrato §10.3). */
 function unknownVideoIdsMessage(error: AppError): string {
-  const ids = Array.isArray(error.details) ? error.details.join(", ") : "";
-  return `Estos videos no existen en la biblioteca: ${ids}.`;
+  const ids = unknownVideoIds(error);
+  if (ids.length === 0) return "Uno o más videos no existen en la biblioteca.";
+  return `Estos videos no existen en la biblioteca: ${ids.join(", ")}.`;
 }
 
 /**

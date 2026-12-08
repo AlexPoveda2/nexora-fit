@@ -8,10 +8,26 @@ it("traduce un código conocido de la API", () => {
   );
 });
 
-it("arma el mensaje de UNKNOWN_VIDEO_IDS con la lista de details", () => {
+it("arma el mensaje de UNKNOWN_VIDEO_IDS con details.video_ids, la forma del contrato", () => {
+  const error = new AppError("UNKNOWN_VIDEO_IDS", 422, "Hay videos que no existen.", {
+    video_ids: ["BOX-GOL-098", "BOX-GOL-099"],
+  });
+
+  expect(errorMessage(error)).toBe(
+    "Estos videos no existen en la biblioteca: BOX-GOL-098, BOX-GOL-099.",
+  );
+});
+
+it("acepta también details como arreglo de IDs", () => {
   const error = new AppError("UNKNOWN_VIDEO_IDS", 422, undefined, ["BOX-001", "BOX-002"]);
 
   expect(errorMessage(error)).toBe("Estos videos no existen en la biblioteca: BOX-001, BOX-002.");
+});
+
+it("no deja la lista vacía en el texto si UNKNOWN_VIDEO_IDS llega sin IDs", () => {
+  expect(errorMessage(new AppError("UNKNOWN_VIDEO_IDS", 422))).toBe(
+    "Uno o más videos no existen en la biblioteca.",
+  );
 });
 
 it("usa el mensaje por defecto para un código que no está en la tabla", () => {

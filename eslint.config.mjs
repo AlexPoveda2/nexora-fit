@@ -115,6 +115,9 @@ const eslintConfig = [
             },
             { from: ["core", "di"], allow: ["*"] },
             { from: "shared-lib", allow: ["shared-domain", "shared-lib"] },
+            // shared-domain se permite a sí mismo (#139): la prueba de errors.ts lo importa,
+            // igual que el dominio de una feature importa su propio dominio.
+            { from: "shared-domain", allow: ["shared-domain"] },
             // shared-infra se permite a sí mismo (TF-18): el adaptador de Turnstile y su prueba
             // viven en shared/infrastructure/captcha/, igual que un adaptador de una feature
             // importa su propia infrastructure.
