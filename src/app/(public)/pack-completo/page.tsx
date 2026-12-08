@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 // Página del pack (planeación §2 y §3.6): el bloque rojo del pack como encabezado, los 4
-// deportes que incluye (cada uno lleva a su página), qué incluye cada plan y la compra al final.
+// deportes que incluye (cada uno lleva a su página, sin su precio suelto), qué incluye cada plan y la compra al final.
 // Sin pack a la venta (`null`) la página no existe. Si el build corre sin API
 // (readOrSkipDuringBuild) se genera sin precios y la primera revalidación la completa.
 export default async function PackPage() {
@@ -33,7 +33,9 @@ export default async function PackPage() {
       ) : (
         <h1 className="sr-only">Pack completo</h1>
       )}
-      {catalog && <SportCards plans={catalog.plans} title="Los deportes del pack" />}
+      {catalog && (
+        <SportCards plans={catalog.plans} title="Los deportes del pack" showPrices={false} />
+      )}
       <Includes />
       {pack && (
         <OfferCta

@@ -36,12 +36,15 @@ it("explica el acceso directo, cómo funciona y el descuento, y cierra con la co
   buy.forEach((link) => expect(link).toHaveAttribute("href", "/checkout/acceso-directo"));
 });
 
-it("sin acceso directo a la venta responde 404", async () => {
+it("sin acceso directo a la venta dice «Pronto a la venta» y no ofrece la compra (no es 404)", async () => {
   catalog = new FakeCatalogRepository({ ...sampleCatalog, directAccess: null });
 
-  await DirectAccessPage();
+  render(await DirectAccessPage());
 
-  expect(notFound).toHaveBeenCalled();
+  expect(screen.getByRole("heading", { level: 1, name: "Acceso directo" })).toBeInTheDocument();
+  expect(screen.getByText("Pronto a la venta")).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Comprar acceso directo" })).not.toBeInTheDocument();
+  expect(notFound).not.toHaveBeenCalled();
 });
 
 it("en un build sin API se genera sin precios ni botones de compra, con su h1", async () => {
@@ -52,5 +55,6 @@ it("en un build sin API se genera sin precios ni botones de compra, con su h1", 
   expect(screen.getByRole("heading", { level: 1, name: "Acceso directo" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Comprar acceso directo" })).not.toBeInTheDocument();
   expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
+  expect(screen.queryByText("Pronto a la venta")).not.toBeInTheDocument();
   expect(notFound).not.toHaveBeenCalled();
 });

@@ -12,13 +12,16 @@ import { formatLevels } from "../domain/levels";
 
 // Deportes (planeación §3.5, COMPONENTES.md del design system): sección oscura con una tarjeta por
 // plan. `id="deportes"` es el destino de "Ver planes" (hero) y de "Planes" (barra superior).
-// /pack-completo la usa con otro título para mostrar los deportes que trae el pack.
+// /pack-completo la usa con otro título y sin el precio de cada plan (`showPrices={false}`): ahí
+// se vende el pack, y un plan sin producto propio no debe decir "Pronto a la venta".
 export function SportCards({
   plans,
   title = "Elige tu plan",
+  showPrices = true,
 }: {
   plans: PlanSummary[];
   title?: string;
+  showPrices?: boolean;
 }) {
   if (plans.length === 0) return null;
   return (
@@ -34,7 +37,7 @@ export function SportCards({
         <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((plan) => (
             <li key={plan.slug}>
-              <SportCard plan={plan} />
+              <SportCard plan={plan} showPrice={showPrices} />
             </li>
           ))}
         </ul>
@@ -46,7 +49,7 @@ export function SportCards({
 // Toda la tarjeta es el enlace, pero con un solo foco: el enlace es el nombre y se estira con
 // after:inset-0 (spec Card del design system); el anillo de foco se dibuja en la tarjeta. "Ver
 // plan" es solo visual: el nombre ya dice adónde va.
-function SportCard({ plan }: { plan: PlanSummary }) {
+function SportCard({ plan, showPrice }: { plan: PlanSummary; showPrice: boolean }) {
   return (
     <article className="group bg-card text-card-foreground has-[a:focus-visible]:outline-ring relative flex h-full flex-col overflow-hidden rounded-lg border has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2">
       {plan.imageUrl && (
@@ -77,11 +80,12 @@ function SportCard({ plan }: { plan: PlanSummary }) {
         <p className="text-muted-foreground text-sm">{plan.tagline}</p>
         {plan.levels.length > 0 && <Badge variant="outline">{formatLevels(plan.levels)}</Badge>}
         <div className="mt-auto flex flex-col gap-4 pt-2">
-          {plan.product ? (
-            <PriceTag priceCop={plan.product.priceCop} size="sm" />
-          ) : (
-            <p className="text-muted-foreground text-sm">Pronto a la venta</p>
-          )}
+          {showPrice &&
+            (plan.product ? (
+              <PriceTag priceCop={plan.product.priceCop} size="sm" />
+            ) : (
+              <p className="text-muted-foreground text-sm">Pronto a la venta</p>
+            ))}
           <span
             aria-hidden
             className={cn(

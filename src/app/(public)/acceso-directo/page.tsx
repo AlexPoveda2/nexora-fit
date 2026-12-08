@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
 import { readOrSkipDuringBuild } from "@/core/build-phase";
 import { getServerContainer } from "@/core/server-container";
@@ -25,16 +24,16 @@ export const metadata: Metadata = {
 
 // Página del acceso directo (planeación §9.3 y §9.4): qué incluye y su precio, cómo funciona,
 // el descuento en el plan personalizado y la compra al final. Sin acceso directo a la venta
-// (`null`) la página no existe. Si el build corre sin API (readOrSkipDuringBuild) se genera sin
-// precio ni días y la primera revalidación la completa.
+// (`null`) la página no responde 404, porque el hero de la landing siempre enlaza aquí: dice
+// "Pronto a la venta" y no ofrece la compra. Si el build corre sin API (readOrSkipDuringBuild)
+// se genera sin precio ni días y la primera revalidación la completa.
 export default async function DirectAccessPage() {
   const catalog = await readOrSkipDuringBuild(() => getServerContainer().catalog.getCatalog());
-  if (catalog && !catalog.directAccess) notFound();
   const offer = catalog?.directAccess ?? null;
 
   return (
     <>
-      {offer ? <DirectAccessHeader offer={offer} /> : <h1 className="sr-only">Acceso directo</h1>}
+      <DirectAccessHeader offer={offer} comingSoon={catalog !== null && offer === null} />
       <DirectAccessSteps accessDays={offer?.accessDays ?? null} />
       <CustomPlanDiscount />
       {offer && (

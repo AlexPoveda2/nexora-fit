@@ -20,9 +20,9 @@ type OfferCtaProps = {
 // («Reglas del rojo» de VISUAL.md del design system).
 export function OfferCta({ title, product, beforeCop, action }: OfferCtaProps) {
   return (
-    <section aria-labelledby="compra-titulo" className="bg-muted py-16 md:py-24">
+    <section aria-labelledby="oferta-titulo" className="bg-muted py-16 md:py-24">
       <Container className="flex flex-col items-start gap-6">
-        <h2 id="compra-titulo" className="font-display text-display-2 tracking-[0.01em]">
+        <h2 id="oferta-titulo" className="font-display text-display-2 tracking-[0.01em]">
           {title}
         </h2>
         <PriceTag priceCop={product.priceCop} beforeCop={beforeCop} />

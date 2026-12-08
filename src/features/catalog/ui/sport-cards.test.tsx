@@ -63,3 +63,12 @@ it("acepta otro título (en /pack-completo)", () => {
 
   expect(screen.getByRole("region", { name: "Los deportes del pack" })).toBeInTheDocument();
 });
+
+it("sin precios (en /pack-completo) no muestra el precio ni «Pronto a la venta»", () => {
+  const sinProducto: PlanSummary = { ...boxeo, slug: "running", name: "Running", product: null };
+  render(<SportCards plans={[boxeo, sinProducto]} showPrices={false} />);
+
+  expect(screen.queryByText("$ 160.000")).not.toBeInTheDocument();
+  expect(screen.queryByText("Pronto a la venta")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+});
