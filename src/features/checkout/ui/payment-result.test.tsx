@@ -73,20 +73,28 @@ it("con una llave que ya existía no muestra código: manda a entrar con el de s
 });
 
 it.each([
-  ["sin el código (la API no pudo leerlo)", { newKey: true, code: null, canStartSession: true }],
-  ["sin datos de acceso", null],
-] as const)("aprobada %s: remite al correo de la compra y a entrar", async (_, result) => {
-  renderResult({ ...sampleApprovedOrder, result });
+  [
+    "sin el código (la API no pudo leerlo)",
+    { newKey: true, code: null, canStartSession: true },
+    "button",
+    "Entrar a mi plan",
+  ],
+  ["sin datos de acceso", null, "link", "Entrar con mi código"],
+] as const)(
+  "aprobada %s: remite al correo de la compra y a entrar",
+  async (_, result, role, name) => {
+    renderResult({ ...sampleApprovedOrder, result });
 
-  expect(
-    await screen.findByText(
-      "Ya tienes acceso a Plan Boxeo. Te enviamos tu código de acceso al correo de la compra.",
-    ),
-  ).toBeInTheDocument();
-  expect(screen.queryByText("Tu código de acceso")).not.toBeInTheDocument();
-  expect(screen.queryByText(/código de siempre/)).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Entrar con mi código" })).toBeInTheDocument();
-});
+    expect(
+      await screen.findByText(
+        "Ya tienes acceso a Plan Boxeo. Te enviamos tu código de acceso al correo de la compra.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Tu código de acceso")).not.toBeInTheDocument();
+    expect(screen.queryByText(/código de siempre/)).not.toBeInTheDocument();
+    expect(screen.getByRole(role, { name })).toBeInTheDocument();
+  },
+);
 
 it.each([
   ["declined", "Tu pago fue rechazado"],

@@ -8,7 +8,10 @@ export interface CheckoutRepository {
   createOrder(order: OrderRequest): Promise<CreatedOrder>;
   /** La orden de la cookie `nxf_checkout`, o `null` si este navegador no tiene una vigente. */
   getCurrentOrder(): Promise<CurrentOrder | null>;
-  /** Abre la sesión del alumno con la orden aprobada que creó su llave (`canStartSession`). */
+  /**
+   * Abre la sesión del alumno con la orden aprobada que creó su llave (`canStartSession`). Falla
+   * con `CHECKOUT_SESSION_NOT_ALLOWED` si la orden no lo permite o este navegador ya no la tiene.
+   */
   startSession(): Promise<void>;
 }
 

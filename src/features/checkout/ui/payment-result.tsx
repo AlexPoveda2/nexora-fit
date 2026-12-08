@@ -18,6 +18,7 @@ import { Container } from "@/shared/ui/container";
 
 import type { CurrentOrder } from "../domain/order";
 import { AccessCodeCard } from "./access-code-card";
+import { EnterPlanButton } from "./enter-plan-button";
 import { useCheckoutOrder } from "./use-checkout-order";
 
 /** Lo que muestra cada estado (spec PaymentResult): ícono, título, explicación y acción. */
@@ -69,6 +70,8 @@ function approvedView(order: CurrentOrder): ResultView {
     };
   }
   const bought = order.product.name ? `Ya tienes acceso a ${order.product.name}.` : undefined;
+  // «Entrar a mi plan» abre la sesión sin escribir el código, solo si la API lo permite.
+  const enter = result?.canStartSession ? <EnterPlanButton /> : <EnterWithCodeLink />;
   if (!result?.code) {
     // Aprobada sin datos de acceso o sin el código (la API no pudo leerlo): el correo de la
     // compra sí lo trae.
@@ -77,10 +80,14 @@ function approvedView(order: CurrentOrder): ResultView {
       description: [bought, "Te enviamos tu código de acceso al correo de la compra."]
         .filter(Boolean)
         .join(" "),
-      content: <EnterWithCodeLink />,
+      content: enter,
     };
   }
-  return { ...APPROVED, description: bought, content: <AccessCodeCard code={result.code} /> };
+  return {
+    ...APPROVED,
+    description: bought,
+    content: <AccessCodeCard code={result.code} action={enter} />,
+  };
 }
 
 function orderView(order: CurrentOrder): ResultView {

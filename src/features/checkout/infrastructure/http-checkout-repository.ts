@@ -119,15 +119,24 @@ export class HttpCheckoutRepository implements CheckoutRepository {
       const { data } = await this.http.get<CheckoutStatusResponse>("/api/v1/checkout/order");
       return toCurrentOrder(data);
     } catch (error) {
-      // Sin cookie nxf_checkout (otro navegador, o ya pasaron los 30 min de la ventana del
-      // Widget) la API responde 404 NOT_FOUND. Un 404 sin ese código (p. ej. el proxy mal
-      // configurado) no es "no hay orden" y se deja pasar.
+      // Sin cookie nxf_checkout (otro navegador, o ya pasaron sus 2 h) la API responde 404
+      // NOT_FOUND. Un 404 sin ese código (p. ej. el proxy mal configurado) no es "no hay orden"
+      // y se deja pasar.
       if (error instanceof AppError && error.code === "NOT_FOUND") return null;
       throw error;
     }
   }
 
   async startSession(): Promise<void> {
-    await this.http.post("/api/v1/checkout/session");
+    try {
+      await this.http.post("/api/v1/checkout/session");
+    } catch (error) {
+      // Si la cookie nxf_checkout ya venció entre la consulta y el toque (404 NOT_FOUND), para la
+      // persona es lo mismo que una orden que no permite abrir sesión: que entre con su código.
+      if (error instanceof AppError && error.code === "NOT_FOUND") {
+        throw new AppError("CHECKOUT_SESSION_NOT_ALLOWED", 409);
+      }
+      throw error;
+    }
   }
 }
