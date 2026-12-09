@@ -33,7 +33,7 @@ const isSport = (value: string): value is QuestionnaireSport =>
 
 function toQuestionnaire(data: QuestionnaireResponse): Questionnaire {
   if (!(FITNESS_LEVELS as readonly string[]).includes(data.level)) {
-    throw new Error(`GET /me/questionnaire: nivel desconocido`);
+    throw new Error("/me/questionnaire: nivel desconocido");
   }
   return {
     goal: data.goal,

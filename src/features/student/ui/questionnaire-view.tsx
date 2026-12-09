@@ -6,10 +6,15 @@ import Link from "next/link";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { isSessionEnded } from "@/shared/lib/session-routes";
 import { STUDENT_HOME_PATH } from "@/shared/lib/student-session";
+import { cn } from "@/shared/lib/utils";
+import { buttonVariants } from "@/shared/ui/button";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
 
+import { isExpired } from "../domain/overview";
+
 import { QuestionnaireForm } from "./questionnaire-form";
+import { useOverview } from "./use-overview";
 import { useQuestionnaire } from "./use-questionnaire";
 
 /**
@@ -18,6 +23,10 @@ import { useQuestionnaire } from "./use-questionnaire";
  */
 export function QuestionnaireView() {
   const questionnaire = useQuestionnaire();
+  // Casi siempre ya está en caché (se llega desde «Mis planes»). Sin acceso directo vigente, la API
+  // no deja enviar: se ven las respuestas sin poder cambiarlas.
+  const directAccess = useOverview().data?.directAccess;
+  const readOnly = directAccess !== undefined && (!directAccess || isExpired(directAccess));
 
   return (
     <div className="flex flex-col gap-6 md:gap-8">
@@ -35,8 +44,22 @@ export function QuestionnaireView() {
           necesitas.
         </p>
       </div>
-      {questionnaire.isSuccess ? (
-        <QuestionnaireForm saved={questionnaire.data} />
+      {readOnly ? (
+        <div className="bg-card flex max-w-xl flex-col gap-3 rounded-lg border p-4" role="status">
+          <p className="text-sm">
+            Tu acceso directo no está vigente: puedes ver tus respuestas, pero no cambiarlas.
+          </p>
+          <Link
+            href="/acceso-directo"
+            className={cn(buttonVariants({ variant: "outline" }), "w-full sm:w-fit")}
+          >
+            Ver el acceso directo
+          </Link>
+        </div>
+      ) : null}
+      {/* Con datos, el formulario sigue montado aunque falle un refetch: no se pierde lo escrito. */}
+      {questionnaire.data !== undefined ? (
+        <QuestionnaireForm saved={questionnaire.data} readOnly={readOnly} />
       ) : questionnaire.isFetching ||
         questionnaire.isPending ||
         isSessionEnded(questionnaire.error) ? (

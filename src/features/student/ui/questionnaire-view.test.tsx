@@ -150,13 +150,34 @@ it("marca el campo que rechaza la API (INVALID_QUESTIONNAIRE)", async () => {
   expect(mockRouter.push).not.toHaveBeenCalled();
 });
 
-it("sin acceso directo vigente lo dice sin hablar de «este plan»", async () => {
+it("sin acceso directo vigente muestra las respuestas sin dejar cambiarlas", async () => {
   const student = new FakeStudentRepository({
     questionnaire: sampleQuestionnaire,
     overview: {
       ...sampleOverview,
       directAccess: { active: false, daysLeft: 0, questionnaireCompleted: true },
     },
+  });
+  setup(student);
+
+  expect(
+    await screen.findByText(
+      "Tu acceso directo no está vigente: puedes ver tus respuestas, pero no cambiarlas.",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ver el acceso directo" })).toHaveAttribute(
+    "href",
+    "/acceso-directo",
+  );
+  expect(await submitButton("Guardar cambios")).toBeDisabled();
+  expect(screen.getByLabelText("¿Qué quieres lograr?")).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: "Boxeo" })).toBeDisabled();
+});
+
+it("si la API responde NO_ACCESS al enviar, lo dice sin hablar de «este plan»", async () => {
+  const student = new FakeStudentRepository({
+    questionnaire: sampleQuestionnaire,
+    errors: { saveQuestionnaire: [new AppError("NO_ACCESS", 403)] },
   });
   const { user } = setup(student);
 

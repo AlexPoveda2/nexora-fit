@@ -152,9 +152,7 @@ function submitErrorMessage(error: unknown): string {
   if (error instanceof AppError && error.code === "NO_ACCESS") {
     return "Tu acceso directo no está vigente: ya no puedes enviar el cuestionario.";
   }
-  if (error instanceof AppError && error.code === "INVALID_QUESTIONNAIRE") {
-    return "Revisa la respuesta marcada.";
-  }
+  if (rejectedField(error)) return "Revisa la respuesta marcada.";
   return errorMessage(error);
 }
 
@@ -164,7 +162,14 @@ function submitErrorMessage(error: unknown): string {
  * «Solo Sam ve esta información». Con respuestas guardadas, llega precargado para editarlas.
  * Las respuestas son datos de salud: no se registran en consola, analítica ni logs.
  */
-export function QuestionnaireForm({ saved }: { saved: Questionnaire | null }) {
+export function QuestionnaireForm({
+  saved,
+  readOnly = false,
+}: {
+  saved: Questionnaire | null;
+  /** Sin acceso directo vigente: se ven las respuestas, pero la API ya no deja cambiarlas. */
+  readOnly?: boolean;
+}) {
   const router = useRouter();
   const submit = useSubmitQuestionnaire();
   const form = useForm<FormValues>({
@@ -208,186 +213,201 @@ export function QuestionnaireForm({ saved }: { saved: Questionnaire | null }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex w-full max-w-xl flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ID.goal}>¿Qué quieres lograr?</Label>
-        <Textarea
-          id={ID.goal}
-          rows={3}
-          placeholder="Por ejemplo: bajar de peso y aprender a boxear"
-          aria-invalid={errors.goal ? true : undefined}
-          aria-describedby={describedBy(ID.goal, errors.goal)}
-          {...form.register("goal")}
-        />
-        <FieldError id={`${ID.goal}-error`}>{errors.goal?.message}</FieldError>
-      </div>
+      {/* `disabled` en un fieldset apaga todos sus controles, también los botones de Radix. */}
+      <fieldset disabled={readOnly} className="contents">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={ID.goal}>¿Qué quieres lograr?</Label>
+          <Textarea
+            id={ID.goal}
+            rows={3}
+            placeholder="Por ejemplo: bajar de peso y aprender a boxear"
+            aria-invalid={errors.goal ? true : undefined}
+            aria-describedby={describedBy(ID.goal, errors.goal)}
+            {...form.register("goal")}
+          />
+          <FieldError id={`${ID.goal}-error`}>{errors.goal?.message}</FieldError>
+        </div>
 
-      <Controller
-        control={form.control}
-        name="sports"
-        render={({ field }) => (
-          <fieldset
-            className="flex flex-col gap-1"
-            aria-describedby={describedBy(ID.sports, errors.sports)}
-          >
-            <legend className="mb-1 text-sm font-medium">¿Qué deportes te interesan?</legend>
-            {QUESTIONNAIRE_SPORTS.map((sport, index) => (
-              <CheckRow
-                key={sport}
-                id={`${ID.sports}-${sport}`}
-                label={SPORT_LABEL[sport]}
-                checked={field.value.includes(sport)}
-                invalid={Boolean(errors.sports)}
-                inputRef={index === 0 ? field.ref : undefined}
-                onChange={(checked) =>
-                  field.onChange(toggle<QuestionnaireSport>(field.value, sport, checked))
-                }
-              />
-            ))}
-            <FieldError id={`${ID.sports}-error`}>{errors.sports?.message}</FieldError>
-          </fieldset>
-        )}
-      />
-
-      <Controller
-        control={form.control}
-        name="level"
-        render={({ field }) => (
-          <fieldset
-            className="flex flex-col gap-1"
-            aria-describedby={describedBy(ID.level, errors.level)}
-          >
-            <legend className="mb-1 text-sm font-medium">¿Cuál es tu nivel?</legend>
-            <RadioGroup
-              ref={field.ref}
-              value={field.value}
-              onValueChange={field.onChange}
-              aria-invalid={errors.level ? true : undefined}
-              className="gap-0"
+        <Controller
+          control={form.control}
+          name="sports"
+          render={({ field }) => (
+            <fieldset
+              className="flex flex-col gap-1"
+              aria-describedby={describedBy(ID.sports, errors.sports)}
             >
-              {FITNESS_LEVELS.map((level) => (
-                <div key={level} className="flex min-h-11 items-center gap-3">
-                  <RadioGroupItem
-                    id={`${ID.level}-${level}`}
-                    value={level}
-                    aria-invalid={errors.level ? true : undefined}
-                  />
-                  <Label htmlFor={`${ID.level}-${level}`} className="font-normal">
-                    {FITNESS_LEVEL_LABEL[level]}
-                  </Label>
-                </div>
-              ))}
-            </RadioGroup>
-            <FieldError id={`${ID.level}-error`}>{errors.level?.message}</FieldError>
-          </fieldset>
-        )}
-      />
-
-      <Controller
-        control={form.control}
-        name="daysAvailable"
-        render={({ field }) => (
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={ID.daysAvailable}>¿Cuántos días a la semana puedes entrenar?</Label>
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger
-                id={ID.daysAvailable}
-                ref={field.ref}
-                className="w-full sm:w-48"
-                aria-invalid={errors.daysAvailable ? true : undefined}
-                aria-describedby={describedBy(ID.daysAvailable, errors.daysAvailable)}
-              >
-                <SelectValue placeholder="Elige" />
-              </SelectTrigger>
-              <SelectContent>
-                {DAY_OPTIONS.map((days) => (
-                  <SelectItem key={days} value={days}>
-                    {days === "1" ? "1 día" : `${days} días`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldError id={`${ID.daysAvailable}-error`}>
-              {errors.daysAvailable?.message}
-            </FieldError>
-          </div>
-        )}
-      />
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ID.injuries}>Lesiones o molestias (opcional)</Label>
-        <Textarea
-          id={ID.injuries}
-          rows={3}
-          placeholder="Por ejemplo: rodilla derecha"
-          aria-invalid={errors.injuries ? true : undefined}
-          aria-describedby={describedBy(ID.injuries, errors.injuries, `${ID.injuries}-help`)}
-          {...form.register("injuries")}
-        />
-        <p id={`${ID.injuries}-help`} className="text-muted-foreground text-sm">
-          Solo Sam ve esta información.
-        </p>
-        <FieldError id={`${ID.injuries}-error`}>{errors.injuries?.message}</FieldError>
-      </div>
-
-      <Controller
-        control={form.control}
-        name="equipment"
-        render={({ field }) => (
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-medium">¿Qué equipo tienes? (opcional)</legend>
-            <div className="grid sm:grid-cols-2 sm:gap-x-4">
-              {EQUIPMENT_OPTIONS.map((option, index) => (
+              <legend className="mb-1 text-sm font-medium">¿Qué deportes te interesan?</legend>
+              {QUESTIONNAIRE_SPORTS.map((sport, index) => (
                 <CheckRow
-                  key={option}
-                  id={`${ID.equipment}-${index}`}
-                  label={option}
-                  checked={field.value.includes(option)}
-                  onChange={(checked) => field.onChange(toggle(field.value, option, checked))}
+                  key={sport}
+                  id={`${ID.sports}-${sport}`}
+                  label={SPORT_LABEL[sport]}
+                  checked={field.value.includes(sport)}
+                  invalid={Boolean(errors.sports)}
+                  inputRef={index === 0 ? field.ref : undefined}
+                  onChange={(checked) =>
+                    field.onChange(toggle<QuestionnaireSport>(field.value, sport, checked))
+                  }
                 />
               ))}
-            </div>
-          </fieldset>
-        )}
-      />
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ID.otherEquipment}>Otro equipo (opcional)</Label>
-        <Input
-          id={ID.otherEquipment}
-          placeholder="Por ejemplo: rueda abdominal, step"
-          aria-invalid={errors.otherEquipment ? true : undefined}
-          aria-describedby={describedBy(
-            ID.otherEquipment,
-            errors.otherEquipment,
-            `${ID.otherEquipment}-help`,
+              <FieldError id={`${ID.sports}-error`}>{errors.sports?.message}</FieldError>
+            </fieldset>
           )}
-          {...form.register("otherEquipment")}
         />
-        <p id={`${ID.otherEquipment}-help`} className="text-muted-foreground text-sm">
-          Sepáralos con comas.
-        </p>
-        <FieldError id={`${ID.otherEquipment}-error`}>{errors.otherEquipment?.message}</FieldError>
-      </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ID.age}>Edad</Label>
-        <Input
-          id={ID.age}
-          inputMode="numeric"
-          autoComplete="off"
-          className="sm:w-48"
-          aria-invalid={errors.age ? true : undefined}
-          aria-describedby={describedBy(ID.age, errors.age)}
-          {...form.register("age")}
+        <Controller
+          control={form.control}
+          name="level"
+          render={({ field }) => (
+            <fieldset
+              className="flex flex-col gap-1"
+              aria-describedby={describedBy(ID.level, errors.level)}
+            >
+              <legend className="mb-1 text-sm font-medium">¿Cuál es tu nivel?</legend>
+              <RadioGroup
+                ref={field.ref}
+                value={field.value}
+                onValueChange={field.onChange}
+                aria-invalid={errors.level ? true : undefined}
+                className="gap-0"
+              >
+                {FITNESS_LEVELS.map((level) => (
+                  <div key={level} className="flex min-h-11 items-center gap-3">
+                    <RadioGroupItem
+                      id={`${ID.level}-${level}`}
+                      value={level}
+                      aria-invalid={errors.level ? true : undefined}
+                    />
+                    <Label htmlFor={`${ID.level}-${level}`} className="font-normal">
+                      {FITNESS_LEVEL_LABEL[level]}
+                    </Label>
+                  </div>
+                ))}
+              </RadioGroup>
+              <FieldError id={`${ID.level}-error`}>{errors.level?.message}</FieldError>
+            </fieldset>
+          )}
         />
-        <FieldError id={`${ID.age}-error`}>{errors.age?.message}</FieldError>
-      </div>
+
+        <Controller
+          control={form.control}
+          name="daysAvailable"
+          render={({ field }) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={ID.daysAvailable}>¿Cuántos días a la semana puedes entrenar?</Label>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger
+                  id={ID.daysAvailable}
+                  ref={field.ref}
+                  className="w-full sm:w-48"
+                  aria-invalid={errors.daysAvailable ? true : undefined}
+                  aria-describedby={describedBy(ID.daysAvailable, errors.daysAvailable)}
+                >
+                  <SelectValue placeholder="Elige" />
+                </SelectTrigger>
+                <SelectContent>
+                  {DAY_OPTIONS.map((days) => (
+                    <SelectItem key={days} value={days}>
+                      {days === "1" ? "1 día" : `${days} días`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldError id={`${ID.daysAvailable}-error`}>
+                {errors.daysAvailable?.message}
+              </FieldError>
+            </div>
+          )}
+        />
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={ID.injuries}>Lesiones o molestias (opcional)</Label>
+          <Textarea
+            id={ID.injuries}
+            rows={3}
+            placeholder="Por ejemplo: rodilla derecha"
+            aria-invalid={errors.injuries ? true : undefined}
+            aria-describedby={describedBy(ID.injuries, errors.injuries, `${ID.injuries}-help`)}
+            {...form.register("injuries")}
+          />
+          <p id={`${ID.injuries}-help`} className="text-muted-foreground text-sm">
+            Solo Sam ve esta información.
+          </p>
+          <FieldError id={`${ID.injuries}-error`}>{errors.injuries?.message}</FieldError>
+        </div>
+
+        <Controller
+          control={form.control}
+          name="equipment"
+          render={({ field }) => (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-1 text-sm font-medium">¿Qué equipo tienes? (opcional)</legend>
+              <div className="grid sm:grid-cols-2 sm:gap-x-4">
+                {EQUIPMENT_OPTIONS.map((option, index) => (
+                  <CheckRow
+                    key={option}
+                    id={`${ID.equipment}-${index}`}
+                    label={option}
+                    checked={field.value.includes(option)}
+                    onChange={(checked) => {
+                      field.onChange(toggle(field.value, option, checked));
+                      // El tope de 20 se marca en «Otro equipo»: al desmarcar, se revisa de nuevo.
+                      if (form.formState.errors.otherEquipment) void form.trigger("otherEquipment");
+                    }}
+                  />
+                ))}
+              </div>
+            </fieldset>
+          )}
+        />
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={ID.otherEquipment}>Otro equipo (opcional)</Label>
+          <Input
+            id={ID.otherEquipment}
+            placeholder="Por ejemplo: rueda abdominal, step"
+            aria-invalid={errors.otherEquipment ? true : undefined}
+            aria-describedby={describedBy(
+              ID.otherEquipment,
+              errors.otherEquipment,
+              `${ID.otherEquipment}-help`,
+            )}
+            {...form.register("otherEquipment")}
+          />
+          <p id={`${ID.otherEquipment}-help`} className="text-muted-foreground text-sm">
+            Sepáralos con comas.
+          </p>
+          <FieldError id={`${ID.otherEquipment}-error`}>
+            {errors.otherEquipment?.message}
+          </FieldError>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={ID.age}>Edad</Label>
+          <Input
+            id={ID.age}
+            inputMode="numeric"
+            autoComplete="off"
+            className="sm:w-48"
+            aria-invalid={errors.age ? true : undefined}
+            aria-describedby={describedBy(ID.age, errors.age)}
+            {...form.register("age")}
+          />
+          <FieldError id={`${ID.age}-error`}>{errors.age?.message}</FieldError>
+        </div>
+      </fieldset>
 
       {submit.isError ? (
         <FieldError id="cuestionario-error">{submitErrorMessage(submit.error)}</FieldError>
       ) : null}
 
-      <Button type="submit" size="lg" className="w-full sm:w-fit" disabled={submit.isPending}>
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full sm:w-fit"
+        // Tras guardar se va a «Mis planes»: mientras navega, no se envía dos veces.
+        disabled={readOnly || submit.isPending || submit.isSuccess}
+      >
         {submit.isPending ? (
           <>
             <LoaderCircle className="motion-safe:animate-spin" aria-hidden />

@@ -12,14 +12,14 @@ import {
   type DirectAccessStatus,
 } from "../domain/overview";
 
+const QUESTIONNAIRE_PATH = "/mis-planes/cuestionario";
+
 /**
  * «Habla con Sam» (spec `DirectAccessCard`) con los días restantes: insignia `warning` con 3 o
  * menos. Vigente y sin cuestionario, invita a llenarlo (TF-51); con él enviado, deja editarlo. El
  * botón de WhatsApp llega con TF-52: el número de Sam solo lo entrega `GET /me/direct-access`
  * (`whatsapp_url`) a quien pagó y llenó el cuestionario.
  */
-const QUESTIONNAIRE_PATH = "/mis-planes/cuestionario";
-
 export function DirectAccessCard({ status }: { status: DirectAccessStatus }) {
   return (
     <article
