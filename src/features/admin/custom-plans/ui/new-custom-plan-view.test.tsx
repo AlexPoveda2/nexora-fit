@@ -39,7 +39,7 @@ it("busca al alumno, crea el plan y muestra el desglose de la API con el link", 
   expect(screen.queryByRole("combobox", { name: "Alumno" })).not.toBeInTheDocument();
   expect(screen.getByText(/laura@correo.com/)).toBeInTheDocument();
 
-  await user.click(screen.getByRole("button", { name: "Crear link de pago" }));
+  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
 
   expect(await screen.findByText("Link de pago listo")).toBeInTheDocument();
   expect(customPlans.callsTo("create")).toEqual([
@@ -60,7 +60,7 @@ it("busca al alumno, crea el plan y muestra el desglose de la API con el link", 
 it("copia el link y avisa si el navegador no deja copiar", async () => {
   const { user } = setup();
   await fill(user);
-  await user.click(screen.getByRole("button", { name: "Crear link de pago" }));
+  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
 
   await user.click(await screen.findByRole("button", { name: "Copiar link de pago" }));
   expect(await navigator.clipboard.readText()).toBe("https://checkout.wompi.co/l/abc123");
@@ -74,7 +74,7 @@ it("copia el link y avisa si el navegador no deja copiar", async () => {
 it("sin crédito lo dice, y «Crear otro» deja el formulario vacío", async () => {
   const { user } = setup(new FakeCustomPlansRepository({ credit: 0 }));
   await fill(user);
-  await user.click(screen.getByRole("button", { name: "Crear link de pago" }));
+  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
 
   expect(await screen.findByText("Sin crédito")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Crear otro" }));
@@ -86,7 +86,7 @@ it("sin crédito lo dice, y «Crear otro» deja el formulario vacío", async () 
 it("valida los tres campos antes de llamar a la API y enfoca al alumno", async () => {
   const { user, customPlans } = setup();
 
-  await user.click(screen.getByRole("button", { name: "Crear link de pago" }));
+  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
 
   expect(await screen.findByText("Elige al alumno.")).toBeInTheDocument();
   expect(screen.getByText("Escribe el nombre del plan.")).toBeInTheDocument();
@@ -122,7 +122,7 @@ it("marca el campo que rechaza la API sin repetir el error abajo", async () => {
   });
   const { user } = setup(customPlans);
   await fill(user);
-  await user.click(screen.getByRole("button", { name: "Crear link de pago" }));
+  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
 
   const price = screen.getByLabelText("Precio (COP)");
   await waitFor(() => expect(price).toHaveFocus());
@@ -137,10 +137,10 @@ it("si Wompi no responde, dice que no se creó nada y deja reintentar", async ()
   });
   const { user } = setup(customPlans);
   await fill(user);
-  await user.click(screen.getByRole("button", { name: "Crear link de pago" }));
+  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
 
   expect(await screen.findByText(/Wompi no respondió y no se creó nada/)).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Crear link de pago" }));
+  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
 
   expect(await screen.findByText("Link de pago listo")).toBeInTheDocument();
   expect(customPlans.callsTo("create")).toHaveLength(2);
@@ -152,7 +152,7 @@ it("si el alumno ya no existe, vuelve el buscador con el foco y el aviso", async
   });
   const { user } = setup(customPlans);
   await fill(user);
-  await user.click(screen.getByRole("button", { name: "Crear link de pago" }));
+  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
 
   expect(await screen.findByText("Ese alumno ya no existe. Búscalo de nuevo.")).toBeInTheDocument();
   expect(screen.getByRole("combobox", { name: "Alumno" })).toHaveFocus();
@@ -182,7 +182,7 @@ it("«Cambiar» tras un envío fallido no marca error antes de tiempo", async ()
   });
   const { user } = setup(customPlans);
   await fill(user);
-  await user.click(screen.getByRole("button", { name: "Crear link de pago" }));
+  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
   await screen.findByText(/Wompi no respondió/);
 
   await user.click(screen.getByRole("button", { name: "Cambiar" }));

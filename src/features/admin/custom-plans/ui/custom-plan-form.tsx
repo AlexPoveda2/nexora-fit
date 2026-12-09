@@ -183,8 +183,10 @@ export function CustomPlanForm({ onCreated }: { onCreated: (plan: CustomPlan) =>
 
       {submitError ? <FieldError id="personalizado-error">{submitError}</FieldError> : null}
 
+      {/* Uno de los dos rojos del panel (VISUAL.md, «Reglas del rojo»). */}
       <Button
         type="submit"
+        variant="cta"
         size="lg"
         className="w-full"
         disabled={create.isPending || create.isSuccess}
@@ -192,10 +194,10 @@ export function CustomPlanForm({ onCreated }: { onCreated: (plan: CustomPlan) =>
         {create.isPending ? (
           <>
             <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
-            Creando el link…
+            Generando el link…
           </>
         ) : (
-          "Crear link de pago"
+          "Generar link de pago"
         )}
       </Button>
     </form>
