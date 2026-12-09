@@ -28,7 +28,7 @@ export function DayCompletionButton({ slug, level, day }: DayCompletionButtonPro
       onClick={() => {
         // PUT y DELETE del mismo día en paralelo podrían llegar en otro orden: uno a la vez. El
         // botón no se deshabilita para no perder el foco; el clic se ignora mientras guarda.
-        if (completion.isPending) return;
+        if (completion.saving) return;
         completion.mutate(!completed);
       }}
     >

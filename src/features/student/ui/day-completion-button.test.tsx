@@ -1,3 +1,4 @@
+import { focusManager, onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -134,4 +135,70 @@ it("un segundo clic mientras guarda no manda otra petición", async () => {
   expect(student.callsTo("unmarkDay")).toHaveLength(0);
   expect(button).toHaveAccessibleName("Día completado");
   await act(async () => release());
+});
+
+it("cerrar y reabrir la semana mientras guarda no permite mandar la petición contraria", async () => {
+  const student = new FakeStudentRepository();
+  const release = student.holdProgress();
+  setup(student);
+
+  const first = within(await dayCard("Día 2 · Combinaciones")).getByRole("button", {
+    name: "Marcar día completado",
+  });
+  await userEvent.click(first);
+  await userEvent.click(week2());
+  await userEvent.click(week2());
+  const again = within(await dayCard("Día 2 · Combinaciones")).getByRole("button", {
+    name: "Día completado",
+  });
+  await userEvent.click(again);
+
+  expect(student.callsTo("markDay")).toHaveLength(1);
+  expect(student.callsTo("unmarkDay")).toHaveLength(0);
+  await act(async () => release());
+});
+
+it("un refetch del nivel por foco mientras guarda no deshace el cambio optimista", async () => {
+  const student = new FakeStudentRepository();
+  const release = student.holdProgress();
+  setup(student);
+
+  const button = within(await dayCard("Día 2 · Combinaciones")).getByRole("button", {
+    name: "Marcar día completado",
+  });
+  await userEvent.click(button);
+  const levelCalls = student.callsTo("level").length;
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+
+  expect(student.callsTo("level")).toHaveLength(levelCalls);
+  expect(button).toHaveAccessibleName("Día completado");
+  await act(async () => release());
+  act(() => focusManager.setFocused(undefined));
+});
+
+it("sin red no se queda pausado: falla, revierte y avisa", async () => {
+  const student = new FakeStudentRepository({
+    errors: { markDay: [new AppError("NETWORK_ERROR", 0)] },
+  });
+  setup(student);
+  const button = within(await dayCard("Día 2 · Combinaciones")).getByRole("button", {
+    name: "Marcar día completado",
+  });
+
+  // Los avisos de las pruebas anteriores siguen en el store de sonner: se cuenta uno más.
+  const toasts = () => screen.queryAllByText("No se guardó el día").length;
+  const before = toasts();
+  act(() => onlineManager.setOnline(false));
+  try {
+    await userEvent.click(button);
+
+    await waitFor(() => expect(toasts()).toBe(before + 1));
+    expect(student.callsTo("markDay")).toHaveLength(1);
+    expect(button).toHaveAccessibleName("Marcar día completado");
+  } finally {
+    act(() => onlineManager.setOnline(true));
+  }
 });
