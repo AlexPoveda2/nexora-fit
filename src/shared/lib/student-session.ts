@@ -12,3 +12,6 @@ export const STUDENT_HOME_PATH = "/mis-planes";
  * del área del alumno se agrega aquí.
  */
 export const STUDENT_QUERY_KEYS: readonly (readonly string[])[] = [["overview"], ["me"]];
+
+/** `GET /me/overview` (/mis-planes). La invalidan el progreso y el cuestionario. */
+export const OVERVIEW_QUERY_KEY = STUDENT_QUERY_KEYS[0]!;

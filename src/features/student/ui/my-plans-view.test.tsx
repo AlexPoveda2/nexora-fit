@@ -1,0 +1,151 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import { AppError } from "@/shared/domain/errors";
+import { formatDate } from "@/shared/lib/format-date";
+import { FakeStudentRepository, sampleOverview } from "@/test/fakes/fake-student-repository";
+import { renderWithContainer } from "@/test/render";
+
+import type { Overview } from "../domain/overview";
+
+import { MyPlansView } from "./my-plans-view";
+
+function setup(student = new FakeStudentRepository()) {
+  renderWithContainer(<MyPlansView />, { student });
+  return { student };
+}
+
+it("saluda por el primer nombre", async () => {
+  setup();
+
+  expect(await screen.findByText("Hola, Laura")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Mis planes" })).toBeInTheDocument();
+});
+
+it("muestra el plan personalizado arriba de todo", async () => {
+  setup();
+
+  const custom = await screen.findByRole("article", { name: "Plan de Laura" });
+  expect(within(custom).getByText("Tu plan personalizado")).toBeInTheDocument();
+  expect(within(custom).getByRole("link", { name: "Entrenar Plan de Laura" })).toHaveAttribute(
+    "href",
+    "/mis-planes/p-3h8k2q",
+  );
+  const articles = screen.getAllByRole("article");
+  expect(articles[0]).toBe(custom);
+});
+
+it("muestra los planes comprados con progreso y vencimiento", async () => {
+  setup();
+
+  const boxeo = await screen.findByRole("article", { name: "Boxeo" });
+  expect(within(boxeo).getByText("5 de 24 días")).toBeInTheDocument();
+  expect(within(boxeo).getByRole("progressbar", { name: "Avance en Boxeo" })).toHaveAttribute(
+    "aria-valuenow",
+    "21",
+  );
+  expect(
+    within(boxeo).getByText(`Vence el ${formatDate("2027-10-23T05:00:00Z")}`),
+  ).toBeInTheDocument();
+  expect(within(boxeo).getByRole("link", { name: "Entrenar Boxeo" })).toHaveAttribute(
+    "href",
+    "/mis-planes/boxeo",
+  );
+});
+
+it("muestra los planes que no tiene con Desbloquear hacia el checkout", async () => {
+  setup();
+
+  const gimnasio = await screen.findByRole("article", { name: "Gimnasio" });
+  expect(within(gimnasio).getByText(/160\.000/)).toBeInTheDocument();
+  expect(within(gimnasio).getByRole("link", { name: "Desbloquear Gimnasio" })).toHaveAttribute(
+    "href",
+    "/checkout/plan-gimnasio",
+  );
+  // Sin producto activo no se puede comprar suelto: sin botón.
+  const running = screen.getByRole("article", { name: "Running" });
+  expect(within(running).queryByRole("link")).not.toBeInTheDocument();
+  expect(within(running).getByText("No está a la venta por ahora.")).toBeInTheDocument();
+});
+
+it("muestra la tarjeta del acceso directo con los días restantes, sin WhatsApp", async () => {
+  setup();
+
+  const card = await screen.findByRole("article", { name: "Habla con Sam" });
+  expect(within(card).getByText("Quedan 21 días")).toBeInTheDocument();
+  expect(within(card).queryByRole("link", { name: /whatsapp/i })).not.toBeInTheDocument();
+});
+
+it("avisa cuando al acceso directo le quedan 3 días o menos", async () => {
+  const overview: Overview = {
+    ...sampleOverview,
+    directAccess: { active: true, daysLeft: 1, questionnaireCompleted: true },
+  };
+  setup(new FakeStudentRepository({ overview }));
+
+  const card = await screen.findByRole("article", { name: "Habla con Sam" });
+  expect(within(card).getByText("Queda 1 día")).toHaveClass("text-warning");
+});
+
+it("con el acceso directo vencido ofrece volver a tomarlo", async () => {
+  const overview: Overview = {
+    ...sampleOverview,
+    directAccess: { active: false, daysLeft: 0, questionnaireCompleted: true },
+  };
+  setup(new FakeStudentRepository({ overview }));
+
+  const card = await screen.findByRole("article", { name: "Habla con Sam" });
+  expect(within(card).getByText("Venció")).toBeInTheDocument();
+  expect(within(card).getByRole("link", { name: "Ver el acceso directo" })).toHaveAttribute(
+    "href",
+    "/acceso-directo",
+  );
+});
+
+it("sin planes propios muestra el estado vacío, y sigue el acceso directo", async () => {
+  const overview: Overview = { ...sampleOverview, customPlans: [], ownedPlans: [] };
+  setup(new FakeStudentRepository({ overview }));
+
+  expect(await screen.findByText("Aún no tienes planes")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ver planes" })).toHaveAttribute("href", "/#deportes");
+  expect(screen.getByRole("article", { name: "Habla con Sam" })).toBeInTheDocument();
+  expect(screen.getByRole("article", { name: "Gimnasio" })).toBeInTheDocument();
+});
+
+it("sin acceso directo no muestra su tarjeta", async () => {
+  setup(new FakeStudentRepository({ overview: { ...sampleOverview, directAccess: null } }));
+
+  await screen.findByRole("article", { name: "Boxeo" });
+  expect(screen.queryByRole("article", { name: "Habla con Sam" })).not.toBeInTheDocument();
+});
+
+it("muestra esqueletos mientras carga", () => {
+  setup();
+
+  expect(screen.getByRole("status", { name: "Cargando tus planes" })).toBeInTheDocument();
+});
+
+it("si falla, muestra el error y reintenta", async () => {
+  // Las queries reintentan una vez los errores que no son 4xx (core/providers.tsx).
+  const offline = new AppError("NETWORK_ERROR", 0);
+  const student = new FakeStudentRepository({ errors: { overview: [offline, offline] } });
+  setup(student);
+
+  expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent(
+    "Revisa tu conexión",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+
+  expect(await screen.findByRole("article", { name: "Boxeo" })).toBeInTheDocument();
+  expect(student.callsTo("overview")).toHaveLength(3);
+});
+
+it("con la sesión vencida no pinta un error (el 401 global lleva a /acceder)", async () => {
+  const student = new FakeStudentRepository({
+    errors: { overview: [new AppError("UNAUTHENTICATED", 401)] },
+  });
+  setup(student);
+
+  expect(await screen.findByRole("status", { name: "Cargando tus planes" })).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});

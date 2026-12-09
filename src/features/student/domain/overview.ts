@@ -71,17 +71,22 @@ export function progressLabel({ completedDays, totalDays }: PlanProgress): strin
   return `${completedDays} de ${totalDays} ${totalDays === 1 ? "día" : "días"}`;
 }
 
-/** «Quedan 21 días» / «Queda 1 día»; «Venció» si ya no está activo. */
-export function daysLeftLabel({ active, daysLeft }: DirectAccessStatus): string {
-  if (!active || daysLeft <= 0) return "Venció";
-  return daysLeft === 1 ? "Queda 1 día" : `Quedan ${daysLeft} días`;
+/** Vencido: inactivo o sin días (una sola regla para la insignia, el texto y el botón). */
+export function isExpired({ active, daysLeft }: DirectAccessStatus): boolean {
+  return !active || daysLeft <= 0;
+}
+
+/** «Quedan 21 días» / «Queda 1 día»; «Venció» si ya no está vigente. */
+export function daysLeftLabel(status: DirectAccessStatus): string {
+  if (isExpired(status)) return "Venció";
+  return status.daysLeft === 1 ? "Queda 1 día" : `Quedan ${status.daysLeft} días`;
 }
 
 /** Con 3 días o menos, la tarjeta del acceso directo avisa en `warning` (spec `DirectAccessCard`). */
 export const DIRECT_ACCESS_WARNING_DAYS = 3;
 
 export function isRunningOut(status: DirectAccessStatus): boolean {
-  return status.active && status.daysLeft <= DIRECT_ACCESS_WARNING_DAYS;
+  return !isExpired(status) && status.daysLeft <= DIRECT_ACCESS_WARNING_DAYS;
 }
 
 /**
