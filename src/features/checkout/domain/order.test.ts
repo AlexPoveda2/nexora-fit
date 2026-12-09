@@ -1,6 +1,9 @@
-import { sampleCreatedOrder } from "@/test/fakes/fake-checkout-repository";
+import {
+  sampleCreatedOrder,
+  samplePendingOrderWithWidget,
+} from "@/test/fakes/fake-checkout-repository";
 
-import { canReopenOrder, isOrderStatus, isTerminal } from "./order";
+import { canReopenOrder, isOrderStatus, isTerminal, reopenableOrder } from "./order";
 
 it("solo una orden pendiente sigue esperando el resultado del pago", () => {
   expect(isTerminal("pending")).toBe(false);
@@ -29,5 +32,55 @@ describe("canReopenOrder", () => {
     expect(
       canReopenOrder({ ...order, payment: { ...order.payment, expirationTime: "x" } }, 0),
     ).toBe(false);
+  });
+});
+
+describe("reopenableOrder", () => {
+  const now = Date.parse(sampleCreatedOrder.payment.expirationTime) - 10 * 60_000;
+
+  const wanted = { productSlug: "plan-boxeo", email: "laura@correo.com", shownTotalCop: 160000 };
+
+  it("la pendiente del mismo producto y correo (sin importar mayúsculas ni espacios)", () => {
+    expect(
+      reopenableOrder(
+        samplePendingOrderWithWidget,
+        { ...wanted, email: " Laura@Correo.com " },
+        now,
+      ),
+    ).toEqual({ reference: "NXF-8F3K2M", payment: sampleCreatedOrder.payment });
+  });
+
+  it("puede cobrar menos que el total que se ve (crédito reservado), nunca más", () => {
+    expect(
+      reopenableOrder(samplePendingOrderWithWidget, { ...wanted, shownTotalCop: 240000 }, now),
+    ).not.toBeNull();
+    expect(
+      reopenableOrder(samplePendingOrderWithWidget, { ...wanted, shownTotalCop: 159999 }, now),
+    ).toBeNull();
+  });
+
+  it("ninguna si no hay orden, no está pendiente, no trae Widget o es de otro producto o correo", () => {
+    expect(reopenableOrder(null, wanted, now)).toBeNull();
+    expect(
+      reopenableOrder({ ...samplePendingOrderWithWidget, status: "declined" }, wanted, now),
+    ).toBeNull();
+    expect(
+      reopenableOrder({ ...samplePendingOrderWithWidget, payment: null }, wanted, now),
+    ).toBeNull();
+    expect(
+      reopenableOrder(
+        samplePendingOrderWithWidget,
+        { ...wanted, productSlug: "pack-completo" },
+        now,
+      ),
+    ).toBeNull();
+    expect(
+      reopenableOrder(samplePendingOrderWithWidget, { ...wanted, email: "otra@correo.com" }, now),
+    ).toBeNull();
+  });
+
+  it("ninguna si el Widget vence en menos de un minuto", () => {
+    const expires = Date.parse(sampleCreatedOrder.payment.expirationTime);
+    expect(reopenableOrder(samplePendingOrderWithWidget, wanted, expires - 30_000)).toBeNull();
   });
 });

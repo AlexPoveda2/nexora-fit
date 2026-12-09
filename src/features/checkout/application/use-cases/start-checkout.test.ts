@@ -4,6 +4,7 @@ import {
   sampleApprovedOrder,
   sampleCreatedOrder,
   samplePendingOrder,
+  samplePendingOrderWithWidget,
 } from "@/test/fakes/fake-checkout-repository";
 import { FakePaymentWidget } from "@/test/fakes/fake-payment-widget";
 
@@ -14,6 +15,7 @@ const input = {
   name: "  Laura Gómez ",
   email: " laura@correo.com ",
   whatsapp: "300 123 4567",
+  shownTotalCop: 160000,
   captchaToken: "token-turnstile",
 };
 
@@ -170,4 +172,131 @@ it("orderKey depende del producto y del correo, no del nombre ni del WhatsApp", 
   expect(orderKey(input)).toBe(orderKey({ productSlug: "plan-boxeo", email: "LAURA@correo.com" }));
   expect(orderKey(input)).not.toBe(orderKey({ ...input, productSlug: "pack-completo" }));
   expect(orderKey(input)).not.toBe(orderKey({ ...input, email: "otra@correo.com" }));
+});
+
+describe("orden pendiente de este navegador, tras recargar (#168)", () => {
+  const before = Date.parse(sampleCreatedOrder.payment.expirationTime) - 10 * 60_000;
+  const deps = (currentOrders: ConstructorParameters<typeof FakeCheckoutRepository>[0]) => ({
+    checkout: new FakeCheckoutRepository(currentOrders),
+    paymentWidget: new FakePaymentWidget(),
+  });
+
+  it("reabre su Widget sin crear otra orden ni gastar el captcha", async () => {
+    const { checkout, paymentWidget } = deps({ currentOrders: [samplePendingOrderWithWidget] });
+
+    const started = await startCheckout(
+      { checkout, paymentWidget },
+      { ...input, captchaToken: "" },
+      { onPaymentFinished: jest.fn(), now: before },
+    );
+
+    expect(checkout.orders).toEqual([]);
+    expect(paymentWidget.opened).toEqual([sampleCreatedOrder.payment]);
+    expect(started).toEqual({
+      order: { reference: "NXF-8F3K2M", payment: sampleCreatedOrder.payment },
+      reopened: true,
+    });
+  });
+
+  it.each([
+    ["sin Widget (vencido o ya resuelta)", samplePendingOrder, input.productSlug, input.email],
+    [
+      "aprobada",
+      { ...samplePendingOrderWithWidget, status: "approved" as const },
+      input.productSlug,
+      input.email,
+    ],
+    ["de otro producto", samplePendingOrderWithWidget, "pack-completo", input.email],
+    ["de otro correo", samplePendingOrderWithWidget, input.productSlug, "otra@correo.com"],
+    ["sin orden en este navegador", null, input.productSlug, input.email],
+  ])("%s: crea otra orden", async (_case, current, productSlug, email) => {
+    const { checkout, paymentWidget } = deps({ currentOrders: [current] });
+
+    await startCheckout(
+      { checkout, paymentWidget },
+      { ...input, productSlug, email },
+      { onPaymentFinished: jest.fn(), now: before },
+    );
+
+    expect(checkout.orders).toHaveLength(1);
+  });
+
+  it("no reabre una orden a punto de vencer", async () => {
+    const { checkout, paymentWidget } = deps({ currentOrders: [samplePendingOrderWithWidget] });
+    const expiresAt = Date.parse(sampleCreatedOrder.payment.expirationTime);
+
+    await startCheckout({ checkout, paymentWidget }, input, {
+      onPaymentFinished: jest.fn(),
+      now: expiresAt - 30_000,
+    });
+
+    expect(checkout.orders).toHaveLength(1);
+  });
+
+  it("sin orden que reabrir y sin captcha falla con CAPTCHA_REQUIRED sin crear nada", async () => {
+    const { checkout, paymentWidget } = deps({ currentOrders: [null] });
+
+    await expect(
+      startCheckout(
+        { checkout, paymentWidget },
+        { ...input, captchaToken: "" },
+        { onPaymentFinished: jest.fn(), now: before },
+      ),
+    ).rejects.toMatchObject({ code: "CAPTCHA_REQUIRED" });
+    expect(checkout.orders).toEqual([]);
+    expect(paymentWidget.opened).toEqual([]);
+  });
+
+  it("si no se pudo consultar la orden, falla sin crear otra (el crédito sigue en la pendiente)", async () => {
+    const { checkout, paymentWidget } = deps({
+      errors: { getCurrentOrder: new AppError("NETWORK_ERROR", 0) },
+    });
+
+    await expect(
+      startCheckout({ checkout, paymentWidget }, input, {
+        onPaymentFinished: jest.fn(),
+        now: before,
+      }),
+    ).rejects.toMatchObject({ code: "NETWORK_ERROR" });
+    expect(checkout.orders).toEqual([]);
+  });
+
+  it("reabre una pendiente que cobra menos que el total que se ve (crédito reservado), no una que cobra más", async () => {
+    const credit = deps({ currentOrders: [samplePendingOrderWithWidget] });
+    await startCheckout(
+      credit,
+      { ...input, shownTotalCop: 240000 },
+      {
+        onPaymentFinished: jest.fn(),
+        now: before,
+      },
+    );
+    expect(credit.checkout.orders).toEqual([]);
+
+    const higher = deps({ currentOrders: [samplePendingOrderWithWidget] });
+    await startCheckout(
+      higher,
+      { ...input, shownTotalCop: 80000 },
+      {
+        onPaymentFinished: jest.fn(),
+        now: before,
+      },
+    );
+    expect(higher.checkout.orders).toHaveLength(1);
+  });
+
+  it("consulta la orden una sola vez aunque la de la página ya no sea la de la cookie", async () => {
+    const { checkout, paymentWidget } = deps({
+      currentOrders: [{ ...samplePendingOrder, reference: "NXF-OTRA00" }],
+    });
+
+    await startCheckout({ checkout, paymentWidget }, input, {
+      onPaymentFinished: jest.fn(),
+      previous: sampleCreatedOrder,
+      now: before,
+    });
+
+    expect(checkout.currentOrderCalls).toBe(1);
+    expect(checkout.orders).toHaveLength(1);
+  });
 });

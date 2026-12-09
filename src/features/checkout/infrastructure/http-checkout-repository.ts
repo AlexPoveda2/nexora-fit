@@ -10,6 +10,7 @@ import {
   type CurrentOrder,
   type OrderRequest,
   type OrderStatus,
+  type PaymentParams,
 } from "../domain/order";
 import type { Quote, SessionStudent } from "../domain/quote";
 
@@ -19,6 +20,7 @@ type CreateOrderRequest = Schemas["CreateOrderRequest"];
 type CreateOrderResponse = Schemas["CreateOrderResponse"];
 type CheckoutStatusResponse = Schemas["CheckoutStatusResponse"];
 type StudentResponse = Schemas["StudentResponse"];
+type WidgetResponse = Schemas["CheckoutWidgetSchema"];
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -42,6 +44,7 @@ function toQuote(response: ProductQuoteResponse): Quote {
     creditCop: response.credit_cop,
     totalCop: response.total_cop,
     creditReason: response.credit_reason || null,
+    hasSession: response.has_session,
   };
 }
 
@@ -57,28 +60,32 @@ function toCreateOrderRequest(order: OrderRequest): CreateOrderRequest {
   };
 }
 
+// `POST /orders` y `GET /checkout/order` entregan el Widget con la misma forma.
+function toPaymentParams(widget: WidgetResponse): PaymentParams {
+  return {
+    publicKey: widget.public_key,
+    currency: widget.currency,
+    amountInCents: widget.amount_in_cents,
+    reference: widget.reference,
+    signatureIntegrity: widget.signature_integrity,
+    redirectUrl: widget.redirect_url,
+    expirationTime: widget.expiration_time,
+    customerData: {
+      email: widget.customer_data.email,
+      fullName: widget.customer_data.full_name,
+      phoneNumber: widget.customer_data.phone_number,
+      phoneNumberPrefix: widget.customer_data.phone_number_prefix,
+    },
+  };
+}
+
 function toCreatedOrder(response: CreateOrderResponse): CreatedOrder {
-  const { widget } = response;
   return {
     reference: response.reference,
     priceCop: response.price_cop,
     creditCop: response.credit_cop,
     totalCop: response.total_cop,
-    payment: {
-      publicKey: widget.public_key,
-      currency: widget.currency,
-      amountInCents: widget.amount_in_cents,
-      reference: widget.reference,
-      signatureIntegrity: widget.signature_integrity,
-      redirectUrl: widget.redirect_url,
-      expirationTime: widget.expiration_time,
-      customerData: {
-        email: widget.customer_data.email,
-        fullName: widget.customer_data.full_name,
-        phoneNumber: widget.customer_data.phone_number,
-        phoneNumberPrefix: widget.customer_data.phone_number_prefix,
-      },
-    },
+    payment: toPaymentParams(response.widget),
   };
 }
 
@@ -91,6 +98,7 @@ function toCurrentOrder(response: CheckoutStatusResponse): CurrentOrder {
     result: access
       ? { newKey: access.new_key, code: access.code, canStartSession: access.can_start_session }
       : null,
+    payment: response.widget ? toPaymentParams(response.widget) : null,
   };
 }
 

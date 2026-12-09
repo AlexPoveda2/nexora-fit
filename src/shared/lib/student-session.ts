@@ -23,6 +23,8 @@ export const STUDENT_QUERY_KEYS: readonly (readonly string[])[] = [
   ["questionnaire"],
   // Trae el enlace a Sam con el ID público del alumno.
   ["direct-access"],
+  // La cotización del checkout: su crédito y `hasSession` dependen de la sesión.
+  ["quote"],
 ];
 
 /** `GET /me/overview` (/mis-planes). La invalidan el progreso y el cuestionario. */

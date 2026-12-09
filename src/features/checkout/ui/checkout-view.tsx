@@ -41,12 +41,18 @@ function CheckoutSkeleton() {
 export function CheckoutView({ productSlug }: { productSlug: string }) {
   const quote = useQuote(productSlug);
   // Con sesión, el formulario arranca con su nombre y su correo: se espera a saberlo para no
-  // cambiar los campos bajo los dedos. Si falla, se compra como visitante.
-  const session = useSessionStudent();
+  // cambiar los campos bajo los dedos. `/me` solo se pide si la cotización dice que hay sesión
+  // (`hasSession`); si falla, se compra como visitante.
+  const hasSession = quote.data?.hasSession === true;
+  const session = useSessionStudent(hasSession);
   // Se fija el primer resultado: si la consulta cambia después (otra pestaña abrió sesión), no
   // se bloquea de golpe un correo que la persona ya escribió.
+  // Con una cotización pedida en esta visita: una de la caché puede ser de antes de abrir sesión.
   const [student, setStudent] = useState<SessionStudent | null | undefined>(undefined);
-  if (student === undefined && !session.isPending) setStudent(session.data ?? null);
+  if (student === undefined && quote.data && quote.isFetchedAfterMount) {
+    if (!hasSession) setStudent(null);
+    else if (!session.isPending) setStudent(session.data ?? null);
+  }
 
   return (
     <Container className="py-8 md:py-12">

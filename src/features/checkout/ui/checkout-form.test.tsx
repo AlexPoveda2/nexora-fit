@@ -7,6 +7,7 @@ import {
   FakeCheckoutRepository,
   sampleCreatedOrder,
   samplePendingOrder,
+  samplePendingOrderWithWidget,
 } from "@/test/fakes/fake-checkout-repository";
 import { FakePaymentWidget } from "@/test/fakes/fake-payment-widget";
 import { mockRouter } from "@/test/next-navigation";
@@ -235,4 +236,89 @@ it("con sesión, llena nombre y correo y deja el correo fijo", async () => {
   expect(email).toHaveAccessibleDescription(
     "Es el correo de tu cuenta: la compra se suma a tus planes y se descuenta lo que ya pagaste.",
   );
+});
+
+describe("tras recargar, con una orden pendiente de este navegador (#168)", () => {
+  // La orden de la cookie nxf_checkout, con su Widget vigente.
+  const pending = {
+    ...samplePendingOrderWithWidget,
+    payment: {
+      ...sampleCreatedOrder.payment,
+      expirationTime: "2099-01-01T00:00:00.000Z",
+    },
+  };
+
+  it("no reabre nada al cargar: solo al pulsar «Pagar»", async () => {
+    const checkout = new FakeCheckoutRepository({ currentOrders: [pending] });
+    const paymentWidget = new FakePaymentWidget();
+    renderForm({ checkout, paymentWidget });
+
+    expect(await screen.findByRole("button", { name: /Pagar/ })).toBeEnabled();
+    expect(checkout.currentOrderCalls).toBe(0);
+    expect(paymentWidget.opened).toEqual([]);
+  });
+
+  it("«Pagar» con el mismo correo reabre su Widget sin crear otra orden ni pedir captcha", async () => {
+    const user = userEvent.setup();
+    const checkout = new FakeCheckoutRepository({ currentOrders: [pending] });
+    const paymentWidget = new FakePaymentWidget();
+    renderForm({ checkout, paymentWidget, captcha: new FakeCaptchaProvider("error") });
+
+    await fillValidForm(user);
+    await user.click(screen.getByRole("button", { name: /Pagar/ }));
+
+    await waitFor(() => expect(paymentWidget.opened).toEqual([pending.payment]));
+    expect(checkout.orders).toEqual([]);
+    expect(
+      screen.queryByText("Completa la verificación de seguridad para continuar."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("si cobra menos que el total que se ve (crédito reservado), lo dice al reabrir", async () => {
+    const user = userEvent.setup();
+    const checkout = new FakeCheckoutRepository({ currentOrders: [pending] });
+    const paymentWidget = new FakePaymentWidget();
+    renderWithContainer(<CheckoutForm productSlug="plan-boxeo" totalCop={240000} />, {
+      checkout,
+      paymentWidget,
+    });
+
+    await fillValidForm(user);
+    await user.click(screen.getByRole("button", { name: /Pagar/ }));
+
+    expect(
+      await screen.findByText(/Retomamos tu pago pendiente por \$\s160\.000\./),
+    ).toBeInTheDocument();
+    expect(checkout.orders).toEqual([]);
+  });
+
+  it("con otro correo es otra compra: pide el captcha y crea otra orden", async () => {
+    const user = userEvent.setup();
+    const checkout = new FakeCheckoutRepository({ currentOrders: [pending] });
+    const paymentWidget = new FakePaymentWidget();
+    renderForm({ checkout, paymentWidget });
+
+    await user.type(screen.getByLabelText("Nombre"), "Otra Persona");
+    await user.type(screen.getByLabelText("Correo"), "otra@correo.com");
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: /Pagar/ }));
+
+    await waitFor(() => expect(checkout.orders).toHaveLength(1));
+    expect(paymentWidget.opened).toEqual([sampleCreatedOrder.payment]);
+  });
+
+  it("sin Widget vigente (la orden venció o ya se resolvió) y sin captcha, lo pide", async () => {
+    const user = userEvent.setup();
+    const checkout = new FakeCheckoutRepository({ currentOrders: [samplePendingOrder] });
+    renderForm({ checkout, captcha: new FakeCaptchaProvider("error") });
+
+    await fillValidForm(user);
+    await user.click(screen.getByRole("button", { name: /Pagar/ }));
+
+    expect(
+      await screen.findByText("Completa la verificación de seguridad para continuar."),
+    ).toBeInTheDocument();
+    expect(checkout.orders).toEqual([]);
+    expect(screen.queryByText(/Algo salió mal/)).not.toBeInTheDocument();
+  });
 });
