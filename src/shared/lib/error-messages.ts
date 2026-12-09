@@ -43,6 +43,7 @@ const MESSAGES: Record<string, string> = {
     "Este navegador no reproduce el video. Actualízalo o abre Nexora Fit en Chrome o Safari.",
   PAYMENT_PROVIDER_UNAVAILABLE: "Wompi no está disponible. Intenta de nuevo en un momento.",
   INVALID_CUSTOM_PLAN: "Revisa los datos del plan personalizado.",
+  PAYMENT_LINK_NOT_RENEWABLE: "No se puede generar otro link para este plan.",
   PAYMENT_WIDGET_UNAVAILABLE: "No pudimos abrir el pago. Revisa tu conexión e intenta de nuevo.",
 };
 

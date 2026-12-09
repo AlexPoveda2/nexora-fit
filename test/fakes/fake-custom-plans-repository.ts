@@ -54,7 +54,8 @@ type Method = keyof CustomPlansRepository;
 
 /**
  * Planes personalizados en memoria. Busca en nombre, correo o `public_id` como la API; `credit`
- * es el crédito que descontaría para cualquier alumno. `errors[método][n]` hace fallar la llamada n.
+ * es el crédito que descontaría para cualquier alumno. `renewLink` responde como la API: solo un
+ * link vencido se renueva (si no, 409 con el motivo). `errors[método][n]` hace fallar la llamada n.
  */
 export class FakeCustomPlansRepository implements CustomPlansRepository {
   readonly calls: { method: Method; args: unknown[] }[] = [];
@@ -63,14 +64,17 @@ export class FakeCustomPlansRepository implements CustomPlansRepository {
   private readonly pageSize: number;
   private readonly errors: Partial<Record<Method, (Error | undefined)[]>>;
   private readonly counts: Partial<Record<Method, number>> = {};
-  readonly plans: CustomPlan[] = [];
+  readonly plans: CustomPlan[];
+  private links = 0;
 
   constructor({
     students = STUDENTS,
     credit = 80_000,
     pageSize = 8,
+    plans = [],
     errors = {},
   }: {
+    plans?: CustomPlan[];
     students?: StudentOption[];
     credit?: number;
     pageSize?: number;
@@ -79,6 +83,7 @@ export class FakeCustomPlansRepository implements CustomPlansRepository {
     this.students = students;
     this.credit = credit;
     this.pageSize = pageSize;
+    this.plans = plans.map((plan) => ({ ...plan }));
     this.errors = errors;
   }
 
@@ -125,5 +130,38 @@ export class FakeCustomPlansRepository implements CustomPlansRepository {
     });
     this.plans.unshift(plan);
     return { ...plan };
+  }
+
+  async list(): Promise<CustomPlan[]> {
+    this.track("list", []);
+    return this.plans.map((plan) => ({ ...plan }));
+  }
+
+  async get(id: string): Promise<CustomPlan> {
+    this.track("get", [id]);
+    return { ...this.find(id) };
+  }
+
+  async renewLink(id: string): Promise<CustomPlan> {
+    this.track("renewLink", [id]);
+    const plan = this.find(id);
+    if (plan.paymentStatus !== "expired") {
+      const reason = plan.paymentStatus === "approved" ? "paid" : "active";
+      throw new AppError("PAYMENT_LINK_NOT_RENEWABLE", 409, undefined, { reason });
+    }
+    this.links += 1;
+    Object.assign(plan, {
+      paymentStatus: "pending",
+      orderReference: `NXF-RENEW${this.links}`,
+      paymentLinkUrl: `https://checkout.wompi.co/l/renew${this.links}`,
+      paymentLinkExpiresAt: "2026-12-15T02:29:30Z",
+    } satisfies Partial<CustomPlan>);
+    return { ...plan };
+  }
+
+  private find(id: string): CustomPlan {
+    const plan = this.plans.find((p) => p.id === id);
+    if (!plan) throw new AppError("NOT_FOUND", 404);
+    return plan;
   }
 }

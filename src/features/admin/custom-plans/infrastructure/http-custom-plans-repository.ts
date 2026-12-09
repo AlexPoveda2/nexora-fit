@@ -77,4 +77,24 @@ export class HttpCustomPlansRepository implements CustomPlansRepository {
     const { data } = await this.http.post<CustomPlanResponse>("/api/v1/admin/custom-plans", body);
     return toCustomPlan(data);
   }
+
+  async list(): Promise<CustomPlan[]> {
+    const { data } = await this.http.get<CustomPlanResponse[]>("/api/v1/admin/custom-plans");
+    return data.map(toCustomPlan);
+  }
+
+  async get(id: string): Promise<CustomPlan> {
+    const { data } = await this.http.get<CustomPlanResponse>(
+      `/api/v1/admin/custom-plans/${encodeURIComponent(id)}`,
+    );
+    return toCustomPlan(data);
+  }
+
+  async renewLink(id: string): Promise<CustomPlan> {
+    // Sin cuerpo: el link nuevo vence a las 72 h por defecto, como el primero.
+    const { data } = await this.http.post<CustomPlanResponse>(
+      `/api/v1/admin/custom-plans/${encodeURIComponent(id)}/payment-link`,
+    );
+    return toCustomPlan(data);
+  }
 }

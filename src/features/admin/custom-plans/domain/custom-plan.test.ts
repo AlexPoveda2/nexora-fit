@@ -1,6 +1,14 @@
 import { AppError } from "@/shared/domain/errors";
 
-import { editorPath, parsePriceCop, priceIssue, rejectedField } from "./custom-plan";
+import {
+  canRenewLink,
+  editorPath,
+  parsePriceCop,
+  priceIssue,
+  rejectedField,
+  renewBlock,
+  renewBlockMessage,
+} from "./custom-plan";
 
 describe("parsePriceCop", () => {
   it.each([
@@ -61,4 +69,40 @@ describe("rejectedField", () => {
 
 it("editorPath lleva al editor de rutinas del plan", () => {
   expect(editorPath("9ac10434-a4c0")).toBe("/admin/planes/9ac10434-a4c0");
+});
+
+describe("renovar el link", () => {
+  it("se ofrece sin link que pagar y sin pago aprobado", () => {
+    expect(canRenewLink({ paymentStatus: "expired", paymentLinkUrl: null })).toBe(true);
+    expect(canRenewLink({ paymentStatus: "voided", paymentLinkUrl: null })).toBe(true);
+    expect(canRenewLink({ paymentStatus: "pending", paymentLinkUrl: "https://x" })).toBe(false);
+    expect(canRenewLink({ paymentStatus: "approved", paymentLinkUrl: null })).toBe(false);
+  });
+
+  it("lee el motivo del 409 y la hora desde la que se puede", () => {
+    const error = new AppError("PAYMENT_LINK_NOT_RENEWABLE", 409, undefined, {
+      reason: "recently_expired",
+      renewable_at: "2026-12-09T03:00:00Z",
+    });
+    expect(renewBlock(error)).toEqual({
+      reason: "recently_expired",
+      renewableAt: "2026-12-09T03:00:00Z",
+    });
+    expect(
+      renewBlock(new AppError("PAYMENT_LINK_NOT_RENEWABLE", 409, undefined, { reason: "x" })),
+    ).toBeNull();
+    expect(renewBlock(new AppError("CONFLICT", 409, undefined, { reason: "paid" }))).toBeNull();
+  });
+
+  it("explica cada motivo sin repetir el texto del servidor", () => {
+    expect(renewBlockMessage({ reason: "active", renewableAt: null }, null)).toMatch(/todavía/);
+    expect(
+      renewBlockMessage({ reason: "recently_expired", renewableAt: "x" }, "9/12/2026, 10:00 p. m."),
+    ).toBe("El link acaba de vencer: podrás generar otro desde el 9/12/2026, 10:00 p. m.");
+    expect(renewBlockMessage({ reason: "recently_expired", renewableAt: null }, null)).toMatch(
+      /menos de una hora/,
+    );
+    expect(renewBlockMessage({ reason: "paid", renewableAt: null }, null)).toMatch(/pagado/);
+    expect(renewBlockMessage({ reason: "review", renewableAt: null }, null)).toMatch(/soporte/);
+  });
 });
