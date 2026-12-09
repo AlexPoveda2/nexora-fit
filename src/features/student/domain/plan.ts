@@ -131,3 +131,31 @@ export function firstOpenWeek(weeks: Week[]): number | null {
   const pending = weeks.find((week) => week.days.some((day) => day.completedAt === null));
   return (pending ?? weeks.at(-1))?.number ?? null;
 }
+
+/** `completedAt` de un día del nivel; `undefined` si el día no está en él. */
+export function dayCompletedAt(level: PlanLevel, dayId: string): string | null | undefined {
+  for (const week of level.weeks) {
+    const day = week.days.find((candidate) => candidate.id === dayId);
+    if (day) return day.completedAt;
+  }
+  return undefined;
+}
+
+/** El nivel con ese día marcado (`completedAt` = fecha) o desmarcado (`null`), sin mutarlo. */
+export function withDayCompletedAt(
+  level: PlanLevel,
+  dayId: string,
+  completedAt: string | null,
+): PlanLevel {
+  return {
+    ...level,
+    weeks: level.weeks.map((week) =>
+      week.days.some((day) => day.id === dayId)
+        ? {
+            ...week,
+            days: week.days.map((day) => (day.id === dayId ? { ...day, completedAt } : day)),
+          }
+        : week,
+    ),
+  };
+}

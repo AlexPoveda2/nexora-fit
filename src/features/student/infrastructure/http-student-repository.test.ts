@@ -272,3 +272,15 @@ it("escapa el slug en la ruta", async () => {
 
   expect(get).toHaveBeenCalledWith("/api/v1/me/plans/p-3h8k2q%2F..%2Fx");
 });
+
+it("markDay hace PUT y unmarkDay DELETE a /me/progress/{day_id} (204 sin cuerpo)", async () => {
+  const put = jest.fn().mockResolvedValue({ status: 204, data: "" });
+  const del = jest.fn().mockResolvedValue({ status: 204, data: "" });
+  const repo = new HttpStudentRepository({ put, delete: del } as unknown as AxiosInstance);
+
+  await expect(repo.markDay("68f71995-3d3f-4748-b313-11a46d9f9c8e")).resolves.toBeUndefined();
+  await expect(repo.unmarkDay("68f71995-3d3f-4748-b313-11a46d9f9c8e")).resolves.toBeUndefined();
+
+  expect(put).toHaveBeenCalledWith("/api/v1/me/progress/68f71995-3d3f-4748-b313-11a46d9f9c8e");
+  expect(del).toHaveBeenCalledWith("/api/v1/me/progress/68f71995-3d3f-4748-b313-11a46d9f9c8e");
+});

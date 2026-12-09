@@ -1,17 +1,27 @@
-import { blockTitle, dayLabel, type Day, type Exercise, type ExerciseVideo } from "../domain/plan";
+import {
+  blockTitle,
+  dayLabel,
+  type Day,
+  type Exercise,
+  type ExerciseVideo,
+  type LevelName,
+} from "../domain/plan";
 
+import { DayCompletionButton } from "./day-completion-button";
 import { ExerciseRow } from "./exercise-row";
 
 type DayRoutineProps = {
+  slug: string;
+  level: LevelName;
   day: Day;
   onPlay: (video: ExerciseVideo, exercise: Exercise) => void;
 };
 
 /**
  * Un día de la rutina (spec `DayRoutine`): «Día 1 · Guardia y recto», «50 min» y sus bloques con
- * su lista de ejercicios. Un día sin bloques es de descanso.
+ * su lista de ejercicios. Un día sin bloques es de descanso. Al final, el botón de día completado.
  */
-export function DayRoutine({ day, onPlay }: DayRoutineProps) {
+export function DayRoutine({ slug, level, day, onPlay }: DayRoutineProps) {
   const headingId = `dia-${day.id}`;
   return (
     <article
@@ -42,6 +52,7 @@ export function DayRoutine({ day, onPlay }: DayRoutineProps) {
           </section>
         ))
       )}
+      <DayCompletionButton slug={slug} level={level} day={day} />
     </article>
   );
 }

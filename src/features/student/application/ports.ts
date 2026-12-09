@@ -19,4 +19,11 @@ export interface StudentRepository {
    * nivel (p. ej. `basic` en un personalizado).
    */
   level(slug: string, level: LevelName): Promise<PlanLevel>;
+  /**
+   * Marca un día como completado (`PUT /me/progress/{day_id}`, 204). Idempotente: repetirlo no
+   * cambia la fecha. `NO_ACCESS` (403) si el día es de un plan sin acceso vigente o no existe.
+   */
+  markDay(dayId: string): Promise<void>;
+  /** Lo desmarca (`DELETE /me/progress/{day_id}`, 204). Idempotente, mismos errores. */
+  unmarkDay(dayId: string): Promise<void>;
 }

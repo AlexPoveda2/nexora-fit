@@ -1,6 +1,7 @@
 import {
   type BlockType,
   blockTitle,
+  dayCompletedAt,
   dayLabel,
   defaultLevel,
   exerciseDetails,
@@ -8,8 +9,10 @@ import {
   isLevelName,
   weekProgress,
   weekProgressLabel,
+  withDayCompletedAt,
   type Day,
   type MyPlan,
+  type PlanLevel,
   type Week,
 } from "./plan";
 
@@ -94,5 +97,31 @@ describe("semanas", () => {
   it("con todo completo abre la última; sin semanas, ninguna", () => {
     expect(firstOpenWeek([weeks[0]!])).toBe(1);
     expect(firstOpenWeek([])).toBeNull();
+  });
+});
+
+describe("marcar un día en el nivel", () => {
+  const level: PlanLevel = {
+    plan: { slug: "boxeo", name: "Boxeo" },
+    level: "basic",
+    weeks: [
+      { number: 1, days: [{ ...day(1), id: "a" }] },
+      { number: 2, days: [{ ...day(1, "2026-12-01T00:00:00Z"), id: "b" }] },
+    ],
+  };
+
+  it("lee el completedAt de un día y undefined si no está", () => {
+    expect(dayCompletedAt(level, "a")).toBeNull();
+    expect(dayCompletedAt(level, "b")).toBe("2026-12-01T00:00:00Z");
+    expect(dayCompletedAt(level, "x")).toBeUndefined();
+  });
+
+  it("cambia solo ese día y no muta el original", () => {
+    const next = withDayCompletedAt(level, "a", "2026-12-08T00:00:00Z");
+
+    expect(dayCompletedAt(next, "a")).toBe("2026-12-08T00:00:00Z");
+    expect(dayCompletedAt(level, "a")).toBeNull();
+    expect(next.weeks[1]).toBe(level.weeks[1]);
+    expect(dayCompletedAt(withDayCompletedAt(next, "b", null), "b")).toBeNull();
   });
 });

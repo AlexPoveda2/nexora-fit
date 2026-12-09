@@ -159,6 +159,7 @@ export class FakeStudentRepository implements StudentRepository {
   private readonly levels: PlanLevel[];
   private readonly errors: Partial<Record<Method, (Error | undefined)[]>>;
   private readonly counts: Partial<Record<Method, number>> = {};
+  private gate: Promise<void> | null = null;
 
   constructor({
     overview = sampleOverview,
@@ -181,12 +182,50 @@ export class FakeStudentRepository implements StudentRepository {
     return this.calls.filter((call) => call.method === method).map((call) => call.args);
   }
 
-  private track(method: Method, args: unknown[]) {
+  private record(method: Method, args: unknown[]): Error | undefined {
     const index = this.counts[method] ?? 0;
     this.counts[method] = index + 1;
     this.calls.push({ method, args });
-    const error = this.errors[method]?.[index];
+    return this.errors[method]?.[index];
+  }
+
+  private track(method: Method, args: unknown[]) {
+    const error = this.record(method, args);
     if (error) throw error;
+  }
+
+  /**
+   * Retiene `markDay`/`unmarkDay` (y su error, si lo hay) hasta llamar a la función que devuelve:
+   * así la prueba ve el estado optimista antes de que «responda la API».
+   */
+  holdProgress(): () => void {
+    let release: () => void = () => {};
+    this.gate = new Promise((resolve) => (release = resolve));
+    return () => {
+      this.gate = null;
+      release();
+    };
+  }
+
+  /** `completedAt` del día en los datos del fake (lo que devolvería un nuevo `level`). */
+  completedAt(dayId: string): string | null | undefined {
+    return this.findDay(dayId)?.completedAt;
+  }
+
+  private findDay(dayId: string): Day | undefined {
+    return this.levels
+      .flatMap((level) => level.weeks.flatMap((week) => week.days))
+      .find((day) => day.id === dayId);
+  }
+
+  private async progress(method: "markDay" | "unmarkDay", dayId: string, completed: boolean) {
+    const error = this.record(method, [dayId]);
+    await this.gate;
+    if (error) throw error;
+    const day = this.findDay(dayId);
+    if (!day) throw new AppError("NO_ACCESS", 403);
+    // Como la API: repetir el PUT no cambia la fecha del primero.
+    day.completedAt = completed ? (day.completedAt ?? new Date().toISOString()) : null;
   }
 
   async overview(): Promise<Overview> {
@@ -200,6 +239,14 @@ export class FakeStudentRepository implements StudentRepository {
     const plan = this.plans.find((p) => p.slug === slug);
     if (!plan) throw new AppError("NO_ACCESS", 403);
     return clone(plan);
+  }
+
+  async markDay(dayId: string): Promise<void> {
+    await this.progress("markDay", dayId, true);
+  }
+
+  async unmarkDay(dayId: string): Promise<void> {
+    await this.progress("unmarkDay", dayId, false);
   }
 
   async level(slug: string, level: LevelName): Promise<PlanLevel> {
