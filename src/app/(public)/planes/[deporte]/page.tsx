@@ -6,7 +6,7 @@ import { getServerContainer } from "@/core/server-container";
 import {
   BuyBar,
   EquipmentList,
-  FreeSampleTeaser,
+  FreeSampleVideo,
   LevelCards,
   PlanHeader,
   SampleDayPreview,
@@ -66,7 +66,7 @@ export default async function PlanPage({ params }: { params: Params }) {
         <div className="flex flex-col gap-16 md:gap-20">
           <LevelCards levels={plan.levels} />
           <Syllabus groups={plan.syllabus} />
-          {plan.freeSample && <FreeSampleTeaser sample={plan.freeSample} />}
+          {plan.freeSample && <FreeSampleVideo sample={plan.freeSample} />}
           {plan.sampleDay && (
             <SampleDayPreview day={plan.sampleDay} planName={plan.name} product={plan.product} />
           )}
