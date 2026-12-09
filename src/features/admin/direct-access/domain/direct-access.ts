@@ -78,12 +78,18 @@ export function searchText(raw: string): string {
   return raw.trim().replace(/^#\s*/, "").slice(0, SEARCH_MAX_LENGTH);
 }
 
-/** «Quedan 12 días», «Queda 1 día», «Vence hoy» o «Venció el …» (la fecha la da quien llama). */
+/**
+ * «Quedan 12 días», «Queda 1 día» o «Venció el …» (la fecha la da quien llama). La API redondea
+ * hacia arriba: un acceso vigente siempre tiene al menos 1 día.
+ */
 export function accessText(buyer: DirectAccessBuyer, expiresAtText: string): string {
   if (!buyer.active) return `Venció el ${expiresAtText}`;
-  if (buyer.daysLeft <= 0) return "Vence hoy";
-  return buyer.daysLeft === 1 ? "Queda 1 día" : `Quedan ${buyer.daysLeft} días`;
+  const days = Math.max(1, buyer.daysLeft);
+  return days === 1 ? "Queda 1 día" : `Quedan ${days} días`;
 }
+
+/** Parece un ID público (6 letras y números), no un nombre ni un correo. */
+export const looksLikePublicId = (q: string) => /^[a-z0-9]{4,8}$/i.test(q);
 
 export const pageCount = (total: number, pageSize: number) =>
   Math.max(1, Math.ceil(total / pageSize));

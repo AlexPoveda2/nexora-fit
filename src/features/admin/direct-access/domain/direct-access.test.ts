@@ -1,6 +1,13 @@
 import { sampleBuyer } from "@/test/fakes/fake-direct-access-repository";
 
-import { accessText, pageCount, searchText, sportLabel } from "./direct-access";
+import { accessText, looksLikePublicId, pageCount, searchText, sportLabel } from "./direct-access";
+
+it("looksLikePublicId distingue un ID de un nombre o un correo", () => {
+  expect(looksLikePublicId("FRLAU2")).toBe(true);
+  expect(looksLikePublicId("frlau2")).toBe(true);
+  expect(looksLikePublicId("Laura Gómez")).toBe(false);
+  expect(looksLikePublicId("laura@correo.com")).toBe(false);
+});
 
 describe("searchText", () => {
   it("quita espacios y el «#» con que a veces se pega el ID", () => {
@@ -19,7 +26,7 @@ describe("accessText", () => {
   it("dice los días que quedan o cuándo venció", () => {
     expect(accessText(sampleBuyer({ daysLeft: 12 }), "x")).toBe("Quedan 12 días");
     expect(accessText(sampleBuyer({ daysLeft: 1 }), "x")).toBe("Queda 1 día");
-    expect(accessText(sampleBuyer({ daysLeft: 0 }), "x")).toBe("Vence hoy");
+    expect(accessText(sampleBuyer({ daysLeft: 0 }), "x")).toBe("Queda 1 día");
     expect(accessText(sampleBuyer({ active: false, daysLeft: 0 }), "3/12/2026")).toBe(
       "Venció el 3/12/2026",
     );

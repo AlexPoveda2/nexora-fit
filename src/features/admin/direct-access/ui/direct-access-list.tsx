@@ -24,6 +24,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import {
   accessText,
   DIRECT_ACCESS_PAGE_SIZE,
+  looksLikePublicId,
   NO_DIRECT_ACCESS_QUERY,
   pageCount,
   searchText,
@@ -52,7 +53,19 @@ const ACTIVE_OPTIONS: { value: ActiveFilter; label: string }[] = [
  */
 export function DirectAccessList() {
   const [query, setQuery] = useState<DirectAccessQuery>(NO_DIRECT_ACCESS_QUERY);
+  // «Ver todos» vuelve a montar los filtros vacíos (el buscador guarda lo escrito).
+  const [filtersKey, setFiltersKey] = useState(0);
   const list = useDirectAccessList(query);
+  const filtered = query.q !== "" || query.active !== "all";
+  const showAll = () => {
+    setQuery(NO_DIRECT_ACCESS_QUERY);
+    setFiltersKey((key) => key + 1);
+  };
+  const goToPage = (page: number) => {
+    setQuery((current) => ({ ...current, page }));
+    // En el celular, «Siguiente» queda al final de 20 filas: la página nueva se lee desde arriba.
+    window.scrollTo({ top: 0 });
+  };
   // Estable: el buscador la usa en su efecto de espera.
   const changeFilters = useCallback(
     (changes: Partial<Omit<DirectAccessQuery, "page">>) =>
@@ -73,30 +86,43 @@ export function DirectAccessList() {
         </p>
       </div>
 
-      <Filters query={query} onChange={changeFilters} />
+      <Filters key={filtersKey} query={query} onChange={changeFilters} />
 
-      {list.data === undefined ? (
-        list.isError ? (
-          <ErrorState message={errorMessage(list.error)} onRetry={() => void list.refetch()} />
-        ) : (
-          <ListSkeleton />
-        )
-      ) : list.data.items.length === 0 ? (
+      {/* Un error (también al volver a pedir) no deja ver como vigente una lista vieja. */}
+      {list.isError ? (
+        <ErrorState message={errorMessage(list.error)} onRetry={() => void list.refetch()} />
+      ) : list.data === undefined ? (
+        <ListSkeleton />
+      ) : list.data.items.length === 0 && list.data.total > 0 ? (
+        // Una página que se quedó sin filas (p. ej. vencieron accesos mientras estaba abierta).
         <EmptyState
           icon={MessageCircle}
-          title={
-            query.q || query.active !== "all"
-              ? "Nadie coincide con esa búsqueda"
-              : "Todavía nadie ha pagado el acceso directo"
+          title="Esta página ya no tiene compradores"
+          action={
+            <Button variant="outline" onClick={() => goToPage(1)}>
+              Ir a la primera página
+            </Button>
           }
-          description={query.q ? "Revisa el ID: son 6 letras y números." : undefined}
         />
+      ) : list.data.items.length === 0 ? (
+        filtered ? (
+          <EmptyState
+            icon={MessageCircle}
+            title="Nadie coincide con esa búsqueda"
+            description={
+              looksLikePublicId(query.q) ? "Revisa el ID: son 6 letras y números." : undefined
+            }
+            action={
+              <Button variant="outline" onClick={showAll}>
+                Ver todos
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState icon={MessageCircle} title="Todavía nadie ha pagado el acceso directo" />
+        )
       ) : (
-        <BuyersList
-          page={list.data}
-          stale={list.isPlaceholderData}
-          onPageChange={(page) => setQuery((current) => ({ ...current, page }))}
-        />
+        <BuyersList page={list.data} stale={list.isPlaceholderData} onPageChange={goToPage} />
       )}
     </div>
   );
@@ -224,7 +250,7 @@ function BuyerItem({ buyer }: { buyer: DirectAccessBuyer }) {
         </span>
       </AccordionTrigger>
       <AccordionContent className="flex flex-col gap-4 px-3 pb-4 md:px-4">
-        <p className="text-muted-foreground flex flex-col text-sm sm:flex-row sm:gap-2">
+        <div className="text-muted-foreground flex flex-col text-sm sm:flex-row sm:gap-2">
           <span className="[overflow-wrap:anywhere]">{buyer.email}</span>
           {buyer.whatsapp ? (
             <>
@@ -238,7 +264,7 @@ function BuyerItem({ buyer }: { buyer: DirectAccessBuyer }) {
             ·
           </span>
           <span>{buyer.active ? `Acceso hasta el ${expires}` : `Venció el ${expires}`}</span>
-        </p>
+        </div>
         {buyer.questionnaire ? (
           <QuestionnaireDetails questionnaire={buyer.questionnaire} />
         ) : (

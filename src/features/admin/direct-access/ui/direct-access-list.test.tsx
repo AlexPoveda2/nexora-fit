@@ -11,6 +11,7 @@ import { renderWithContainer } from "@/test/render";
 import { DirectAccessList } from "./direct-access-list";
 
 beforeAll(() => {
+  window.scrollTo = jest.fn();
   // Radix Select usa APIs de puntero y scroll que jsdom no trae.
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.releasePointerCapture ??= () => undefined;
@@ -145,4 +146,39 @@ it("sin compradores lo dice", async () => {
   setup(new FakeDirectAccessRepository());
 
   expect(await screen.findByText("Todavía nadie ha pagado el acceso directo")).toBeInTheDocument();
+});
+
+it("una página que se quedó sin filas (vencieron accesos) ofrece volver a la primera", async () => {
+  const buyers = Array.from({ length: 25 }, (_, i) =>
+    sampleBuyer({ keyId: `k${i}`, publicId: `ID${String(i).padStart(4, "0")}` }),
+  );
+  const directAccess = new FakeDirectAccessRepository({ buyers });
+  const { user } = setup(directAccess);
+  await user.click(await screen.findByRole("button", { name: "Siguiente" }));
+  await screen.findByText("21–25 de 25");
+  // Mientras tanto vencieron accesos y el filtro de vigentes deja la página 2 vacía.
+  jest
+    .spyOn(directAccess, "list")
+    .mockResolvedValueOnce({ items: [], total: 20, page: 1, pageSize: 20 });
+
+  await user.click(screen.getByRole("combobox", { name: "Acceso" }));
+  await user.click(await screen.findByRole("option", { name: "Vigentes" }));
+
+  expect(await screen.findByText("Esta página ya no tiene compradores")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Ir a la primera página" }));
+  expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
+});
+
+it("sin resultados de un nombre no habla del ID y «Ver todos» limpia la búsqueda", async () => {
+  const { user } = setup();
+  await screen.findByRole("button", { name: /A7K4Q9/ });
+
+  await user.type(screen.getByLabelText("Buscar"), "Juana Pérez");
+  expect(await screen.findByText("Nadie coincide con esa búsqueda")).toBeInTheDocument();
+  expect(screen.queryByText(/Revisa el ID/)).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Ver todos" }));
+
+  expect(await screen.findByRole("button", { name: /A7K4Q9/ })).toBeInTheDocument();
+  expect(screen.getByLabelText("Buscar")).toHaveValue("");
 });
