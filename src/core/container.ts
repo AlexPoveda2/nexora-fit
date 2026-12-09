@@ -16,6 +16,9 @@ import { HttpCatalogRepository } from "@/features/catalog/infrastructure/http-ca
 import type { CheckoutRepository, PaymentWidget } from "@/features/checkout/application/ports";
 import { HttpCheckoutRepository } from "@/features/checkout/infrastructure/http-checkout-repository";
 import { WompiPaymentWidget } from "@/features/checkout/infrastructure/wompi-payment-widget";
+import type { MediaEngine, PlaybackRepository } from "@/features/player/application/ports";
+import { HlsMediaEngine } from "@/features/player/infrastructure/hls-media-engine";
+import { HttpPlaybackRepository } from "@/features/player/infrastructure/http-playback-repository";
 import type { HealthPort } from "@/features/health/application/get-health";
 import { HealthHttpRepository } from "@/features/health/infrastructure/health-http-repository";
 import type { StudentRepository } from "@/features/student/application/ports";
@@ -34,7 +37,9 @@ export type Container = {
   catalog: CatalogRepository;
   checkout: CheckoutRepository;
   health: HealthPort;
+  mediaEngine: MediaEngine;
   paymentWidget: PaymentWidget;
+  playback: PlaybackRepository;
   plansEditor: PlansEditorRepository;
   products: ProductsRepository;
   student: StudentRepository;
@@ -52,7 +57,9 @@ export function createContainer(http: AxiosInstance = createHttpClient("")): Con
     catalog: new HttpCatalogRepository(http),
     checkout: new HttpCheckoutRepository(http),
     health: new HealthHttpRepository(http),
+    mediaEngine: new HlsMediaEngine(),
     paymentWidget: new WompiPaymentWidget(),
+    playback: new HttpPlaybackRepository(http),
     plansEditor: new HttpPlansEditorRepository(http),
     products: new HttpProductsRepository(http),
     student: new HttpStudentRepository(http),
