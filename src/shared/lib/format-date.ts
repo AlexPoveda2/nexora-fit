@@ -12,3 +12,15 @@ export function formatDate(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? "fecha por confirmar" : DATE.format(date);
 }
+
+const DATE_TIME = new Intl.DateTimeFormat("es-CO", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "America/Bogota",
+});
+
+/** Fecha y hora de Colombia, para lo que vence en horas (un link de pago de 72 h). */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "fecha por confirmar" : DATE_TIME.format(date);
+}

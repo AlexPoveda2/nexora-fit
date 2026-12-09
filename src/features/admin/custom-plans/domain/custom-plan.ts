@@ -1,0 +1,129 @@
+// Planes personalizados del panel (planeación §9.4, endpoints §10.2): Sam elige al alumno, escribe
+// el nombre y el precio, y la API crea el plan vacío, descuenta el crédito del acceso directo y
+// genera un link de pago de Wompi de un solo uso. Precio, crédito y total los calcula la API.
+
+import { AppError } from "@/shared/domain/errors";
+
+export type PaymentStatus = "pending" | "approved" | "declined" | "expired" | "voided" | "refunded";
+
+const PAYMENT_STATUSES: readonly string[] = [
+  "pending",
+  "approved",
+  "declined",
+  "expired",
+  "voided",
+  "refunded",
+];
+
+export const isPaymentStatus = (value: string): value is PaymentStatus =>
+  PAYMENT_STATUSES.includes(value);
+
+/** Nombres fijos del estado del pago: la UI nunca muestra el valor crudo de la API. */
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  pending: "Pendiente de pago",
+  approved: "Pagado",
+  declined: "Rechazado",
+  expired: "Link vencido",
+  voided: "Anulado",
+  refunded: "Reembolsado",
+};
+
+export const PAYMENT_STATUS_TONE: Record<
+  PaymentStatus,
+  "neutral" | "success" | "warning" | "danger"
+> = {
+  pending: "warning",
+  approved: "success",
+  declined: "danger",
+  expired: "neutral",
+  voided: "neutral",
+  refunded: "neutral",
+};
+
+/** Un alumno del buscador (`POST /admin/keys/search`). */
+export type StudentOption = {
+  keyId: string;
+  publicId: string;
+  name: string;
+  email: string;
+  /** Tiene algún acceso vigente (o en cola). */
+  active: boolean;
+};
+
+/** Lo que trae el buscador: pocos resultados y cuántos coinciden en total. */
+export type StudentMatches = { items: StudentOption[]; total: number };
+
+export type CustomPlanStudent = Omit<StudentOption, "active">;
+
+export type CustomPlan = {
+  /** El id del plan: se arma en el editor (`/admin/planes/{id}`). */
+  id: string;
+  planSlug: string;
+  name: string;
+  published: boolean;
+  accessDays: number;
+  /** `null` si la llave ya no existe. */
+  student: CustomPlanStudent | null;
+  orderReference: string | null;
+  /** El de la orden que cuenta: la aprobada o, si no, la más reciente. */
+  paymentStatus: PaymentStatus | null;
+  priceCop: number;
+  /** Descuento del acceso directo, ya restado. */
+  creditCop: number;
+  /** Lo que paga el alumno. */
+  totalCop: number;
+  /** Solo mientras el link se puede pagar; si no, `null`. */
+  paymentLinkUrl: string | null;
+  paymentLinkExpiresAt: string | null;
+  createdAt: string | null;
+};
+
+/** Lo que llena Sam: los 3 campos del formulario (spec `CustomPlanForm`). */
+export type NewCustomPlan = { keyId: string; name: string; priceCop: number };
+
+// Topes de la API (422 `INVALID_CUSTOM_PLAN`).
+export const PLAN_NAME_MAX = 120;
+export const PRICE_MIN_COP = 1_500;
+export const PRICE_MAX_COP = 20_000_000;
+
+/**
+ * El precio escrito como lo escribe una persona en Colombia: «400.000», «$ 400.000» o «400000».
+ * Solo pesos enteros: con decimales («400.000,50») o letras devuelve `null`.
+ */
+export function parsePriceCop(raw: string): number | null {
+  const compact = raw.replace(/[\s$]/g, "");
+  if (!/^\d{1,3}(\.\d{3})*$|^\d+$/.test(compact)) return null;
+  const value = Number(compact.replaceAll(".", ""));
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+/** Qué falla en el precio, o `undefined` si sirve. */
+export function priceIssue(raw: string): string | undefined {
+  if (raw.trim() === "") return "Escribe el precio del plan.";
+  const price = parsePriceCop(raw);
+  if (price === null) return "Escribe el precio en pesos, sin centavos (por ejemplo 400.000).";
+  if (price < PRICE_MIN_COP || price > PRICE_MAX_COP) {
+    return "El precio debe estar entre $ 1.500 y $ 20.000.000.";
+  }
+  return undefined;
+}
+
+export type CustomPlanField = keyof NewCustomPlan;
+
+const API_FIELDS: Record<string, CustomPlanField> = {
+  key_id: "keyId",
+  name: "name",
+  price_cop: "priceCop",
+};
+
+/** El campo que rechazó la API (422 `INVALID_CUSTOM_PLAN` con `details.field`), o `null`. */
+export function rejectedField(error: unknown): CustomPlanField | null {
+  if (!(error instanceof AppError) || error.code !== "INVALID_CUSTOM_PLAN") return null;
+  const { details } = error;
+  const field =
+    details !== null && typeof details === "object" && "field" in details ? details.field : null;
+  return typeof field === "string" ? (API_FIELDS[field] ?? null) : null;
+}
+
+/** Ruta del editor de rutinas del plan (el mismo de los planes estándar). */
+export const editorPath = (planId: string) => `/admin/planes/${encodeURIComponent(planId)}`;

@@ -1,0 +1,64 @@
+import { AppError } from "@/shared/domain/errors";
+
+import { editorPath, parsePriceCop, priceIssue, rejectedField } from "./custom-plan";
+
+describe("parsePriceCop", () => {
+  it.each([
+    ["400000", 400_000],
+    ["400.000", 400_000],
+    ["$ 400.000", 400_000],
+    [" 1.500 ", 1_500],
+    ["20.000.000", 20_000_000],
+  ])("lee «%s» como %d pesos", (raw, value) => {
+    expect(parsePriceCop(raw)).toBe(value);
+  });
+
+  it.each(["", "400.000,50", "40.00", "4000.000", "cuatrocientos", "-400000", "400k"])(
+    "no acepta «%s»",
+    (raw) => {
+      expect(parsePriceCop(raw)).toBeNull();
+    },
+  );
+});
+
+describe("priceIssue", () => {
+  it("pide el precio si falta", () => {
+    expect(priceIssue("  ")).toBe("Escribe el precio del plan.");
+  });
+
+  it("explica el formato si no es un número de pesos", () => {
+    expect(priceIssue("400.000,50")).toMatch(/sin centavos/);
+  });
+
+  it("aplica los topes de la API", () => {
+    expect(priceIssue("1.499")).toMatch(/entre \$ 1.500 y \$ 20.000.000/);
+    expect(priceIssue("20.000.001")).toMatch(/entre/);
+    expect(priceIssue("1.500")).toBeUndefined();
+    expect(priceIssue("20.000.000")).toBeUndefined();
+  });
+});
+
+describe("rejectedField", () => {
+  const invalid = (field: unknown) =>
+    new AppError("INVALID_CUSTOM_PLAN", 422, undefined, { field });
+
+  it("traduce el campo de la API al del formulario", () => {
+    expect(rejectedField(invalid("key_id"))).toBe("keyId");
+    expect(rejectedField(invalid("name"))).toBe("name");
+    expect(rejectedField(invalid("price_cop"))).toBe("priceCop");
+  });
+
+  it("ignora campos que el formulario no tiene y otros errores", () => {
+    expect(rejectedField(invalid("access_days"))).toBeNull();
+    expect(rejectedField(invalid(3))).toBeNull();
+    expect(rejectedField(new AppError("INVALID_CUSTOM_PLAN", 422))).toBeNull();
+    expect(
+      rejectedField(new AppError("VALIDATION_ERROR", 422, undefined, { field: "name" })),
+    ).toBeNull();
+    expect(rejectedField(new Error("x"))).toBeNull();
+  });
+});
+
+it("editorPath lleva al editor de rutinas del plan", () => {
+  expect(editorPath("9ac10434-a4c0")).toBe("/admin/planes/9ac10434-a4c0");
+});
