@@ -7,6 +7,8 @@ import { HttpAdminAuthRepository } from "@/features/admin/auth/infrastructure/ht
 import type { VideosRepository, VideoUploader } from "@/features/admin/videos/application/ports";
 import { HttpVideosRepository } from "@/features/admin/videos/infrastructure/http-videos-repository";
 import { TusVideoUploader } from "@/features/admin/videos/infrastructure/tus-video-uploader";
+import type { DirectAccessRepository } from "@/features/admin/direct-access/application/ports";
+import { HttpDirectAccessRepository } from "@/features/admin/direct-access/infrastructure/http-direct-access-repository";
 import type { CustomPlansRepository } from "@/features/admin/custom-plans/application/ports";
 import { HttpCustomPlansRepository } from "@/features/admin/custom-plans/infrastructure/http-custom-plans-repository";
 import type { PlansEditorRepository } from "@/features/admin/plans-editor/application/ports";
@@ -39,6 +41,7 @@ export type Container = {
   catalog: CatalogRepository;
   checkout: CheckoutRepository;
   customPlans: CustomPlansRepository;
+  directAccess: DirectAccessRepository;
   health: HealthPort;
   mediaEngine: MediaEngine;
   paymentWidget: PaymentWidget;
@@ -60,6 +63,7 @@ export function createContainer(http: AxiosInstance = createHttpClient("")): Con
     catalog: new HttpCatalogRepository(http),
     checkout: new HttpCheckoutRepository(http),
     customPlans: new HttpCustomPlansRepository(http),
+    directAccess: new HttpDirectAccessRepository(http),
     health: new HealthHttpRepository(http),
     mediaEngine: new HlsMediaEngine(),
     paymentWidget: new WompiPaymentWidget(),
