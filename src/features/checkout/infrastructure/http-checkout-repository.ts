@@ -136,11 +136,14 @@ export class HttpCheckoutRepository implements CheckoutRepository {
 
   async getCurrentOrder(): Promise<CurrentOrder | null> {
     try {
-      const { data } = await this.http.get<CheckoutStatusResponse>("/api/v1/checkout/order");
+      const { data, status } =
+        await this.http.get<CheckoutStatusResponse>("/api/v1/checkout/order");
+      // Sin cookie nxf_checkout (todavía no hay orden, es otro navegador o la cookie ya venció a
+      // las 2 h) la API responde 204 sin cuerpo (back #244).
+      if (status === 204) return null;
       return toCurrentOrder(data);
     } catch (error) {
-      // Sin cookie nxf_checkout (otro navegador, o ya pasaron sus 2 h) la API responde 404
-      // NOT_FOUND. Un 404 sin ese código (p. ej. el proxy mal configurado) no es "no hay orden"
+      // Con una cookie que no corresponde a ninguna orden la API responde 404 NOT_FOUND. Un 404 sin ese código (p. ej. el proxy mal configurado) no es "no hay orden"
       // y se deja pasar.
       if (error instanceof AppError && error.code === "NOT_FOUND") return null;
       throw error;

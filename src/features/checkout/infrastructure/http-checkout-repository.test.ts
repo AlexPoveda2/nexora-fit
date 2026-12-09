@@ -56,7 +56,7 @@ function fakeHttp(overrides: { get?: jest.Mock; post?: jest.Mock }) {
 }
 
 function resolving(data: unknown): jest.Mock {
-  return jest.fn().mockResolvedValue({ data });
+  return jest.fn().mockResolvedValue({ data, status: 200 });
 }
 
 describe("HttpCheckoutRepository", () => {
@@ -235,7 +235,13 @@ describe("HttpCheckoutRepository", () => {
     });
   });
 
-  it("devuelve null si este navegador no tiene una orden vigente", async () => {
+  it("devuelve null si este navegador no tiene cookie de checkout (204 sin cuerpo)", async () => {
+    const { repo } = fakeHttp({ get: jest.fn().mockResolvedValue({ data: "", status: 204 }) });
+
+    await expect(repo.getCurrentOrder()).resolves.toBeNull();
+  });
+
+  it("devuelve null si la cookie de este navegador no corresponde a ninguna orden (404)", async () => {
     const { repo } = fakeHttp({
       get: jest.fn().mockRejectedValue(new AppError("NOT_FOUND", 404)),
     });
