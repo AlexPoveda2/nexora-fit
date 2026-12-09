@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowLeft, ClipboardList } from "lucide-react";
+import { ArrowLeft, Clapperboard, ClipboardList } from "lucide-react";
 import Link from "next/link";
 
 import { errorMessage } from "@/shared/lib/error-messages";
 import { isSessionEnded } from "@/shared/lib/session-routes";
 import { STUDENT_HOME_PATH } from "@/shared/lib/student-session";
+import { buttonVariants } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -16,6 +17,7 @@ import { defaultLevel, LEVEL_LABEL, type MyPlan } from "../domain/plan";
 import { LevelRoutine } from "./level-routine";
 import { useMyPlan } from "./use-my-plan";
 import { isNoAccess, NoAccess } from "./no-access";
+import { planPath } from "./plan-cards";
 
 /**
  * /mis-planes/[plan] (planeación §6.2, TF-47): el plan con su selector Básico | Intermedio (los
@@ -58,7 +60,16 @@ function PlanContent({ plan }: { plan: MyPlan }) {
   const first = defaultLevel(plan);
   return (
     <>
-      <h1 className="font-display text-display-2 tracking-[0.01em] break-words">{plan.name}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+        <h1 className="font-display text-display-2 tracking-[0.01em] break-words">{plan.name}</h1>
+        <Link
+          href={`${planPath(plan.slug)}/tecnicas`}
+          className={buttonVariants({ variant: "outline" })}
+        >
+          <Clapperboard aria-hidden />
+          Técnicas
+        </Link>
+      </div>
       {first === null ? (
         <EmptyState
           icon={ClipboardList}

@@ -284,3 +284,32 @@ it("markDay hace PUT y unmarkDay DELETE a /me/progress/{day_id} (204 sin cuerpo)
   expect(put).toHaveBeenCalledWith("/api/v1/me/progress/68f71995-3d3f-4748-b313-11a46d9f9c8e");
   expect(del).toHaveBeenCalledWith("/api/v1/me/progress/68f71995-3d3f-4748-b313-11a46d9f9c8e");
 });
+
+it("techniques pide GET /me/plans/{slug}/techniques y mapea categorías y videos", async () => {
+  // Respuesta real de la API local (develop) para Boxeo: sin miniatura ni duración en local.
+  const response = [
+    {
+      category: { code: "GOL", name: "Golpes" },
+      videos: [
+        { id: "BOX-GOL-001", title: "Golpe recto", poster_url: null, duration_s: null },
+        { id: "BOX-GOL-002", title: "Golpe cruzado", poster_url: null, duration_s: null },
+      ],
+    },
+  ];
+  const get = jest.fn().mockResolvedValue({ data: response });
+  const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+  const techniques = await repo.techniques("boxeo");
+
+  expect(get).toHaveBeenCalledWith("/api/v1/me/plans/boxeo/techniques");
+  expect(techniques).toEqual([
+    {
+      code: "GOL",
+      name: "Golpes",
+      videos: [
+        { id: "BOX-GOL-001", title: "Golpe recto", posterUrl: null, durationS: null },
+        { id: "BOX-GOL-002", title: "Golpe cruzado", posterUrl: null, durationS: null },
+      ],
+    },
+  ]);
+});

@@ -18,6 +18,7 @@ export const STUDENT_QUERY_KEYS: readonly (readonly string[])[] = [
   ["playback"],
   ["plan"],
   ["level"],
+  ["techniques"],
 ];
 
 /** `GET /me/overview` (/mis-planes). La invalidan el progreso y el cuestionario. */
@@ -34,3 +35,6 @@ export const PLAN_QUERY_KEY = STUDENT_QUERY_KEYS[3]!;
  * cada día: marcar o desmarcar un día la actualiza.
  */
 export const LEVEL_QUERY_KEY = STUDENT_QUERY_KEYS[4]!;
+
+/** `GET /me/plans/{slug}/techniques`: `[...TECHNIQUES_QUERY_KEY, slug]`, 10 min en caché. */
+export const TECHNIQUES_QUERY_KEY = STUDENT_QUERY_KEYS[5]!;
