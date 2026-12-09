@@ -2,6 +2,7 @@ import {
   daysLeftLabel,
   firstName,
   hasNoPlans,
+  isExpired,
   isRunningOut,
   progressLabel,
   progressPercent,
@@ -48,6 +49,13 @@ describe("acceso directo", () => {
     const status = { active: true, questionnaireCompleted: false };
     expect(daysLeftLabel({ ...status, daysLeft: 21 })).toBe("Quedan 21 días");
     expect(daysLeftLabel({ ...status, daysLeft: 1 })).toBe("Queda 1 día");
+  });
+
+  it("activo pero sin días también cuenta como vencido", () => {
+    const status = { active: true, daysLeft: 0, questionnaireCompleted: false };
+    expect(isExpired(status)).toBe(true);
+    expect(daysLeftLabel(status)).toBe("Venció");
+    expect(isRunningOut(status)).toBe(false);
   });
 
   it("dice que venció cuando ya no está activo", () => {

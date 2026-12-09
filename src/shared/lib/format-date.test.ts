@@ -11,3 +11,7 @@ it("muestra la fecha en la hora de Colombia, no en UTC", () => {
 
   expect(formatDate(iso)).toBe(colombia.format(new Date("2027-10-22T12:00:00Z")));
 });
+
+it("una fecha ilegible no rompe la pantalla", () => {
+  expect(formatDate("")).toBe("fecha por confirmar");
+});

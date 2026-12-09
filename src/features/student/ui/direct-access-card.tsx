@@ -5,7 +5,12 @@ import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { buttonVariants } from "@/shared/ui/button";
 
-import { daysLeftLabel, isRunningOut, type DirectAccessStatus } from "../domain/overview";
+import {
+  daysLeftLabel,
+  isExpired,
+  isRunningOut,
+  type DirectAccessStatus,
+} from "../domain/overview";
 
 /**
  * «Habla con Sam» (spec `DirectAccessCard`) con los días restantes: insignia `warning` con 3 o
@@ -29,7 +34,7 @@ export function DirectAccessCard({ status }: { status: DirectAccessStatus }) {
           {daysLeftLabel(status)}
         </Badge>
       </div>
-      {status.active ? (
+      {!isExpired(status) ? (
         <p className="text-muted-foreground text-sm">
           Tienes acceso directo: chat con Sam para armar tu plan personalizado.
         </p>

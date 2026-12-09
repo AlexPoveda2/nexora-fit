@@ -27,12 +27,12 @@ export const planPath = (slug: string) => `/mis-planes/${encodeURIComponent(slug
 export function CustomPlanBanner({ plan }: { plan: CustomPlan }) {
   return (
     <article
-      aria-labelledby={`plan-${plan.slug}`}
+      aria-labelledby={`personalizado-${plan.slug}`}
       className={cn(CARD, "border-cta border-2 sm:flex-row sm:items-center sm:justify-between")}
     >
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-muted-foreground text-sm font-semibold">Tu plan personalizado</p>
-        <h3 id={`plan-${plan.slug}`} className="font-display text-display-3 break-words">
+        <h3 id={`personalizado-${plan.slug}`} className="font-display text-display-3 break-words">
           {plan.name}
         </h3>
         <p className="text-muted-foreground text-sm">Vence el {formatDate(plan.expiresAt)}</p>
@@ -74,10 +74,10 @@ export function PlanCard({ plan }: { plan: OwnedPlan }) {
  */
 export function LockedPlanCard({ plan }: { plan: LockedPlan }) {
   return (
-    <article aria-labelledby={`plan-${plan.slug}`} className={cn(CARD, "bg-muted/40")}>
+    <article aria-labelledby={`bloqueado-${plan.slug}`} className={cn(CARD, "bg-muted/40")}>
       <div className="text-muted-foreground flex items-center gap-2">
         <Lock className="size-5 shrink-0" aria-hidden />
-        <h3 id={`plan-${plan.slug}`} className="font-display text-display-3 break-words">
+        <h3 id={`bloqueado-${plan.slug}`} className="font-display text-display-3 break-words">
           {plan.name}
         </h3>
       </div>

@@ -122,7 +122,7 @@ it("sin acceso directo no muestra su tarjeta", async () => {
 it("muestra esqueletos mientras carga", () => {
   setup();
 
-  expect(screen.getByLabelText("Cargando tus planes")).toBeInTheDocument();
+  expect(screen.getByRole("status", { name: "Cargando tus planes" })).toBeInTheDocument();
 });
 
 it("si falla, muestra el error y reintenta", async () => {
@@ -146,6 +146,6 @@ it("con la sesión vencida no pinta un error (el 401 global lleva a /acceder)", 
   });
   setup(student);
 
-  expect(await screen.findByLabelText("Cargando tus planes")).toBeInTheDocument();
+  expect(await screen.findByRole("status", { name: "Cargando tus planes" })).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

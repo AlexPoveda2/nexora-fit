@@ -4,7 +4,11 @@
 // navegador pintan lo mismo.
 const DATE = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeZone: "America/Bogota" });
 
-/** «22 oct 2027» (el formato exacto lo decide `Intl` del navegador). */
+/**
+ * «22/10/2027» (el formato exacto lo decide `Intl` del navegador). Una fecha que no se puede leer
+ * no rompe la pantalla (`Intl` lanza `RangeError`): se muestra «fecha por confirmar».
+ */
 export function formatDate(iso: string): string {
-  return DATE.format(new Date(iso));
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "fecha por confirmar" : DATE.format(date);
 }

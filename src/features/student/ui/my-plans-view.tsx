@@ -30,8 +30,9 @@ export function MyPlansView() {
     <div className="flex flex-col gap-8 md:gap-12">
       {overview.data ? (
         <OverviewContent overview={overview.data} />
-      ) : overview.isPending || isSessionEnded(overview.error) ? (
+      ) : overview.isFetching || overview.isPending || isSessionEnded(overview.error) ? (
         // Con la sesión vencida, el 401 global ya está llevando a /acceder: no se pinta un error.
+        // Al reintentar vuelve el esqueleto: se ve que algo pasa y no se puede pulsar dos veces.
         <OverviewSkeleton />
       ) : (
         <>
@@ -62,7 +63,10 @@ function OverviewContent({ overview }: { overview: Overview }) {
     <>
       <Heading name={overview.student.name} />
       {customPlans.length > 0 && (
-        <section aria-label="Tu plan personalizado">
+        <section aria-labelledby="personalizado" className="flex flex-col gap-4">
+          <h2 id="personalizado" className="sr-only">
+            Tu plan personalizado
+          </h2>
           <ul className="flex flex-col gap-4">
             {customPlans.map((plan) => (
               <li key={plan.slug}>
@@ -120,7 +124,7 @@ function OverviewContent({ overview }: { overview: Overview }) {
 
 function OverviewSkeleton() {
   return (
-    <div className="flex flex-col gap-8" aria-busy aria-label="Cargando tus planes">
+    <div className="flex flex-col gap-8" role="status" aria-busy aria-label="Cargando tus planes">
       <div className="flex flex-col gap-2">
         <Skeleton className="h-6 w-32" />
         <Skeleton className="h-10 w-48" />
