@@ -3267,6 +3267,13 @@ export interface operations {
                     "application/json": components["schemas"]["CheckoutStatusResponse"];
                 };
             };
+            /** @description Este navegador no tiene cookie `nxf_checkout`. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     start_checkout_session_api_v1_checkout_session_post: {
