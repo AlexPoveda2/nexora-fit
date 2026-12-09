@@ -28,6 +28,8 @@ import {
   type KeySummary,
 } from "../domain/key";
 
+import { lastMoment } from "../domain/key-actions";
+
 import { keyPath } from "./paths";
 import { useKeySearch } from "./use-keys";
 
@@ -180,7 +182,9 @@ function StatusBadge({ keySummary }: { keySummary: KeySummary }) {
   );
 }
 
-const untilText = (key: KeySummary) => (key.expiresAt ? formatDate(key.expiresAt) : "—");
+// `expires_at` es exclusivo (termina a medianoche): se muestra el último día en que sirve.
+const untilText = (key: KeySummary) =>
+  key.expiresAt ? formatDate(lastMoment(key.expiresAt)) : "—";
 
 /**
  * Spec `KeySearch` (listas del panel): tabla desde `md` y tarjetas en celular; cada alumno lleva a
@@ -214,7 +218,7 @@ function KeysTable({
                 </p>
                 <p className="text-muted-foreground text-sm">
                   ID <span className="font-mono">{key.publicId}</span>
-                  {key.expiresAt ? ` · Hasta el ${formatDate(key.expiresAt)}` : null}
+                  {key.expiresAt ? ` · Hasta el ${untilText(key)}` : null}
                 </p>
               </Link>
             </li>

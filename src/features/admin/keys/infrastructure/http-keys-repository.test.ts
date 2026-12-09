@@ -223,4 +223,116 @@ describe("HttpKeysRepository", () => {
     expect(key.orders[0]!.productName).toBeNull();
     expect(key.questionnaire).toBeNull();
   });
+
+  it("edita el contacto mandando solo lo que cambió", async () => {
+    const patch = jest.fn().mockResolvedValue({ data: { ...summary, whatsapp: "+573009998877" } });
+    const repo = new HttpKeysRepository({ patch } as unknown as AxiosInstance);
+
+    const updated = await repo.updateContact(summary.id, { whatsapp: "300 999 8877" });
+
+    expect(patch).toHaveBeenCalledWith(`/api/v1/admin/keys/${summary.id}`, {
+      whatsapp: "300 999 8877",
+    });
+    expect(updated.whatsapp).toBe("+573009998877");
+  });
+
+  it("reenvía y regenera el código (la respuesta nunca trae el código)", async () => {
+    const post = jest
+      .fn()
+      .mockResolvedValueOnce({ data: { email: "laura.front@correo.com" } })
+      .mockResolvedValueOnce({
+        data: { email: "laura.front@correo.com", email_sent: false, revoked_sessions: 3 },
+      });
+    const repo = new HttpKeysRepository({ post } as unknown as AxiosInstance);
+
+    expect(await repo.resendCode(summary.id)).toEqual({ email: "laura.front@correo.com" });
+    expect(await repo.regenerateCode(summary.id)).toEqual({
+      email: "laura.front@correo.com",
+      emailSent: false,
+      revokedSessions: 3,
+    });
+    expect(post.mock.calls).toEqual([
+      [`/api/v1/admin/keys/${summary.id}/resend-code`],
+      [`/api/v1/admin/keys/${summary.id}/regenerate-code`],
+    ]);
+  });
+
+  it("cierra todas las sesiones o una", async () => {
+    const del = jest
+      .fn()
+      .mockResolvedValueOnce({ data: { revoked_sessions: 2 } })
+      .mockResolvedValueOnce({ data: { revoked_sessions: 1 } });
+    const repo = new HttpKeysRepository({ delete: del } as unknown as AxiosInstance);
+
+    expect(await repo.closeSessions(summary.id)).toBe(2);
+    expect(await repo.closeSessions(summary.id, "s-1")).toBe(1);
+    expect(del.mock.calls).toEqual([
+      [`/api/v1/admin/keys/${summary.id}/sessions`],
+      [`/api/v1/admin/keys/${summary.id}/sessions/s-1`],
+    ]);
+  });
+
+  it("da una cortesía (plan con plan_id; acceso directo sin él) y devuelve el detalle", async () => {
+    const post = jest.fn().mockResolvedValue({ data: detail });
+    const repo = new HttpKeysRepository({ post } as unknown as AxiosInstance);
+
+    const key = await repo.grantCourtesy(summary.id, { type: "plan", planId: "p-1", days: 30 });
+    await repo.grantCourtesy(summary.id, { type: "direct_access", planId: null, days: 7 });
+
+    expect(post.mock.calls).toEqual([
+      [`/api/v1/admin/keys/${summary.id}/entitlements`, { type: "plan", days: 30, plan_id: "p-1" }],
+      [`/api/v1/admin/keys/${summary.id}/entitlements`, { type: "direct_access", days: 7 }],
+    ]);
+    expect(key.publicId).toBe("FRLAU2");
+  });
+
+  it("ajusta o revoca un acceso y devuelve el detalle", async () => {
+    const patch = jest.fn().mockResolvedValue({ data: detail });
+    const repo = new HttpKeysRepository({ patch } as unknown as AxiosInstance);
+
+    await repo.updateEntitlement("e-1", { until: "2026-12-31" });
+    await repo.updateEntitlement("e-1", { revoked: true });
+
+    expect(patch.mock.calls).toEqual([
+      ["/api/v1/admin/entitlements/e-1", { until: "2026-12-31" }],
+      ["/api/v1/admin/entitlements/e-1", { revoked: true }],
+    ]);
+  });
+
+  it("lista los planes para la cortesía", async () => {
+    const get = jest.fn().mockResolvedValue({
+      data: [
+        {
+          id: "03a46d0f-99ff-4260-ba29-ad7a3f68af44",
+          slug: "boxeo",
+          sport: "BOX",
+          name: "Boxeo",
+          is_custom: false,
+          key_id: null,
+          published: true,
+        },
+        {
+          id: "bf255d71-7268-4ca5-ae4b-389ff4a1370f",
+          slug: "p-vmtphw",
+          sport: "GEN",
+          name: "Boxeo + Calistenia para laura",
+          is_custom: true,
+          key_id: "3ca7407f-9a1a-4e99-be2a-dcab4644f966",
+          published: false,
+        },
+      ],
+    });
+    const repo = new HttpKeysRepository({ get } as unknown as AxiosInstance);
+
+    expect(await repo.plans()).toEqual([
+      { id: "03a46d0f-99ff-4260-ba29-ad7a3f68af44", name: "Boxeo", isCustom: false, keyId: null },
+      {
+        id: "bf255d71-7268-4ca5-ae4b-389ff4a1370f",
+        name: "Boxeo + Calistenia para laura",
+        isCustom: true,
+        keyId: "3ca7407f-9a1a-4e99-be2a-dcab4644f966",
+      },
+    ]);
+    expect(get).toHaveBeenCalledWith("/api/v1/admin/plans");
+  });
 });

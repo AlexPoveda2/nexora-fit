@@ -1,5 +1,11 @@
 import type { KeySearchQuery, KeysRepository } from "@/features/admin/keys/application/ports";
 import type { KeyDetail, KeyPage, KeySummary } from "@/features/admin/keys/domain/key";
+import type {
+  ContactChanges,
+  CourtesyInput,
+  PlanOption,
+  RegenerateResult,
+} from "@/features/admin/keys/domain/key-actions";
 import { AppError } from "@/shared/domain/errors";
 
 /** Como un detalle real de `GET /admin/keys/{id}`: Laura, con Boxeo vigente y sin nada más. */
@@ -61,28 +67,179 @@ const codeBody = (text: string) =>
     .replace(/[\s-]/g, "")
     .replace(/^NXF(?=.{8}$)/, "");
 
-type Errors = { search?: (Error | undefined)[]; get?: (Error | undefined)[] };
+type Method =
+  | "search"
+  | "get"
+  | "updateContact"
+  | "resendCode"
+  | "regenerateCode"
+  | "closeSessions"
+  | "grantCourtesy"
+  | "updateEntitlement"
+  | "plans";
+type Errors = Partial<Record<Method, (Error | undefined)[]>>;
+
+export const SAMPLE_PLANS: PlanOption[] = [
+  { id: "p-box", name: "Boxeo", isCustom: false, keyId: null },
+  { id: "p-run", name: "Running", isCustom: false, keyId: null },
+  {
+    id: "p-laura",
+    name: "Plan de Laura",
+    isCustom: true,
+    keyId: "3ca7407f-9a1a-4e99-be2a-dcab4644f966",
+  },
+  { id: "p-marta", name: "Plan de Marta", isCustom: true, keyId: "k-marta" },
+];
+
+/** El día siguiente a `YYYY-MM-DD` a medianoche de Colombia, como guarda la API un `until`. */
+const endOfDay = (day: string) => {
+  const next = new Date(`${day}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return `${next.toISOString().slice(0, 10)}T05:00:00Z`;
+};
 
 /**
  * Llaves en memoria. `codes` dice el código de cada llave (por id): buscarlo, con o sin guiones,
  * da esa llave sola y `byCode`, como la API. Si no, busca en nombre, correo y `public_id`.
- * `errors.<método>[n]` hace fallar la llamada n.
+ * `errors.<método>[n]` hace fallar la llamada n. Las acciones cambian la llave guardada como la API.
  */
 export class FakeKeysRepository implements KeysRepository {
   readonly searchCalls: { query: KeySearchQuery; pageSize: number }[] = [];
   readonly getCalls: string[] = [];
+  readonly calls: { method: Method; args: unknown[] }[] = [];
   private readonly keys: KeyDetail[];
   private readonly codes: Record<string, string>;
   private readonly errors: Errors;
+  private readonly planOptions: PlanOption[];
+  private readonly emailSent: boolean;
 
   constructor({
     keys = [],
     codes = {},
     errors = {},
-  }: { keys?: KeyDetail[]; codes?: Record<string, string>; errors?: Errors } = {}) {
+    plans = SAMPLE_PLANS,
+    emailSent = true,
+  }: {
+    keys?: KeyDetail[];
+    codes?: Record<string, string>;
+    errors?: Errors;
+    plans?: PlanOption[];
+    /** Si el correo del código regenerado sale. */
+    emailSent?: boolean;
+  } = {}) {
     this.keys = [...keys];
     this.codes = codes;
     this.errors = errors;
+    this.planOptions = plans;
+    this.emailSent = emailSent;
+  }
+
+  /** Las llamadas a un método de acción, en orden. */
+  callsTo(method: Method) {
+    return this.calls.filter((call) => call.method === method).map((call) => call.args);
+  }
+
+  private record(method: Method, args: unknown[]) {
+    const error = this.errors[method]?.[this.callsTo(method).length];
+    this.calls.push({ method, args });
+    if (error) throw error;
+  }
+
+  private find(id: string): KeyDetail {
+    const key = this.keys.find((k) => k.id === id);
+    if (!key) throw new AppError("NOT_FOUND", 404);
+    return key;
+  }
+
+  private replace(id: string, change: (key: KeyDetail) => KeyDetail): KeyDetail {
+    const index = this.keys.findIndex((k) => k.id === id);
+    if (index < 0) throw new AppError("NOT_FOUND", 404);
+    const next = change(this.keys[index]!);
+    this.keys[index] = next;
+    return next;
+  }
+
+  async updateContact(id: string, changes: ContactChanges): Promise<KeySummary> {
+    this.record("updateContact", [id, changes]);
+    const owner = this.keys.find((k) => k.email === changes.email && k.id !== id);
+    if (owner) throw new AppError("EMAIL_TAKEN", 409, undefined, { key_id: owner.id });
+    return toSummary(this.replace(id, (key) => ({ ...key, ...changes })));
+  }
+
+  async resendCode(id: string): Promise<{ email: string }> {
+    this.record("resendCode", [id]);
+    return { email: this.find(id).email };
+  }
+
+  async regenerateCode(id: string): Promise<RegenerateResult> {
+    this.record("regenerateCode", [id]);
+    const before = this.find(id);
+    this.replace(id, (key) => ({ ...key, sessions: [] }));
+    return {
+      email: before.email,
+      emailSent: this.emailSent,
+      revokedSessions: before.sessions.length,
+    };
+  }
+
+  async closeSessions(id: string, sessionId?: string): Promise<number> {
+    this.record("closeSessions", sessionId ? [id, sessionId] : [id]);
+    const before = this.find(id).sessions;
+    const after = sessionId ? before.filter((s) => s.id !== sessionId) : [];
+    this.replace(id, (key) => ({ ...key, sessions: after }));
+    return before.length - after.length;
+  }
+
+  async grantCourtesy(id: string, input: CourtesyInput): Promise<KeyDetail> {
+    this.record("grantCourtesy", [id, input]);
+    const plan = this.planOptions.find((p) => p.id === input.planId);
+    const ends = new Date("2026-12-09T15:00:00Z");
+    ends.setUTCDate(ends.getUTCDate() + input.days);
+    return this.replace(id, (key) => ({
+      ...key,
+      active: true,
+      entitlements: [
+        ...key.entitlements,
+        {
+          id: `e-cortesia-${key.entitlements.length}`,
+          type: input.type,
+          plan: plan
+            ? { id: plan.id, slug: plan.id, name: plan.name, isCustom: plan.isCustom }
+            : null,
+          order: null,
+          startsAt: "2026-12-09T15:00:00Z",
+          endsAt: ends.toISOString(),
+          revoked: false,
+          active: true,
+        },
+      ],
+    }));
+  }
+
+  async updateEntitlement(
+    entitlementId: string,
+    change: { until: string } | { revoked: true },
+  ): Promise<KeyDetail> {
+    this.record("updateEntitlement", [entitlementId, change]);
+    const key = this.keys.find((k) => k.entitlements.some((e) => e.id === entitlementId));
+    if (!key) throw new AppError("NOT_FOUND", 404);
+    const current = key.entitlements.find((e) => e.id === entitlementId)!;
+    if (current.revoked) throw new AppError("ENTITLEMENT_REVOKED", 409);
+    return this.replace(key.id, (k) => ({
+      ...k,
+      entitlements: k.entitlements.map((e) =>
+        e.id !== entitlementId
+          ? e
+          : "until" in change
+            ? { ...e, endsAt: endOfDay(change.until) }
+            : { ...e, revoked: true, active: false },
+      ),
+    }));
+  }
+
+  async plans(): Promise<PlanOption[]> {
+    this.record("plans", []);
+    return this.planOptions;
   }
 
   async search(query: KeySearchQuery, pageSize: number): Promise<KeyPage> {

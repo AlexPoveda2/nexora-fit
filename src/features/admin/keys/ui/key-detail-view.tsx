@@ -1,8 +1,8 @@
 "use client";
 
-import { UserX } from "lucide-react";
+import { CircleAlert, Gift, KeyRound, LogOut, Pencil, Send, UserX } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { QuestionnaireDetails } from "@/features/admin/direct-access";
 import {
@@ -45,8 +45,11 @@ import {
   type OrderRef,
 } from "../domain/key";
 
+import { lastMoment } from "../domain/key-actions";
+
 import { BackLink } from "./back-link";
 import { KEYS_PATH } from "./paths";
+import { SupportDialogs, type SupportDialog } from "./support-dialogs";
 import { useKey } from "./use-keys";
 
 // Un id mal escrito en la URL responde 422 (FastAPI valida el UUID): también «no existe».
@@ -86,16 +89,51 @@ export function KeyDetailView({ id }: { id: string }) {
   );
 }
 
+/**
+ * Qué diálogo de soporte está abierto y quién lo abrió. Al cerrarse, el foco vuelve a ese botón; si
+ * ya no existe (revocar quita los botones del acceso), va al título de la página.
+ */
+function useSupportDialog() {
+  const [state, setState] = useState<{ dialog: SupportDialog | null; open: boolean }>({
+    dialog: null,
+    open: false,
+  });
+  const opener = useRef<HTMLElement | null>(null);
+  const fallback = useRef<HTMLHeadingElement>(null);
+  return {
+    ...state,
+    fallback,
+    show: (dialog: SupportDialog) => (event: MouseEvent<HTMLElement>) => {
+      opener.current = event.currentTarget;
+      setState({ dialog, open: true });
+    },
+    close: () => setState((current) => ({ ...current, open: false })),
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault();
+      if (opener.current?.isConnected) opener.current.focus();
+      else fallback.current?.focus();
+    },
+  };
+}
+
 function DetailContent({ keyDetail: key }: { keyDetail: KeyDetail }) {
   // La hora de abrir la página decide qué acceso es «Programado»; no cambia en cada render.
   const [now] = useState(() => new Date());
   const entitlements = sortEntitlements(key.entitlements, now);
+  const support = useSupportDialog();
+  const [codeNotSent, setCodeNotSent] = useState(false);
 
   return (
     <div className="flex w-full max-w-4xl flex-col gap-8">
       <header className="flex flex-col gap-2">
         <Badge variant={key.active ? "success" : "neutral"}>{keyStatusText(key)}</Badge>
-        <h1 className="text-2xl font-semibold break-words md:text-3xl">{key.name}</h1>
+        <h1
+          ref={support.fallback}
+          tabIndex={-1}
+          className="text-2xl font-semibold break-words outline-none md:text-3xl"
+        >
+          {key.name}
+        </h1>
         <p className="text-muted-foreground">
           ID <span className="text-foreground font-mono">{key.publicId}</span>
         </p>
@@ -111,7 +149,7 @@ function DetailContent({ keyDetail: key }: { keyDetail: KeyDetail }) {
           </Fact>
           <Fact term="WhatsApp">{key.whatsapp ?? "—"}</Fact>
           <Fact term="Acceso hasta">
-            {key.expiresAt ? formatDate(key.expiresAt) : "Nunca ha tenido acceso"}
+            {key.expiresAt ? formatDate(lastMoment(key.expiresAt)) : "Nunca ha tenido acceso"}
           </Fact>
           <Fact term="Alta">{key.createdAt ? formatDate(key.createdAt) : "—"}</Fact>
         </dl>
@@ -123,7 +161,13 @@ function DetailContent({ keyDetail: key }: { keyDetail: KeyDetail }) {
         ) : (
           <ul className="flex flex-col gap-2">
             {entitlements.map((entitlement) => (
-              <EntitlementRow key={entitlement.id} entitlement={entitlement} now={now} />
+              <EntitlementRow
+                key={entitlement.id}
+                entitlement={entitlement}
+                now={now}
+                onExtend={support.show({ kind: "extend", entitlement })}
+                onRevoke={support.show({ kind: "revoke", entitlement })}
+              />
             ))}
           </ul>
         )}
@@ -135,7 +179,11 @@ function DetailContent({ keyDetail: key }: { keyDetail: KeyDetail }) {
         ) : (
           <ul className="flex flex-col gap-2">
             {key.sessions.map((session) => (
-              <SessionRow key={session.id} session={session} />
+              <SessionRow
+                key={session.id}
+                session={session}
+                onClose={support.show({ kind: "close-sessions", session })}
+              />
             ))}
           </ul>
         )}
@@ -186,6 +234,75 @@ function DetailContent({ keyDetail: key }: { keyDetail: KeyDetail }) {
           <Empty>No lo ha enviado.</Empty>
         )}
       </Section>
+
+      <section aria-labelledby="acciones-titulo" className="flex flex-col gap-3">
+        <h2 id="acciones-titulo" className="text-xl font-medium">
+          Acciones
+        </h2>
+        {codeNotSent ? (
+          <div role="alert" className="border-danger flex gap-3 rounded-lg border p-4">
+            <CircleAlert className="text-danger size-5 shrink-0" aria-hidden />
+            <p className="text-sm">
+              El código ya cambió, pero el correo a {key.email} no salió. Usa «Reenviar código» para
+              enviárselo.
+            </p>
+          </div>
+        ) : null}
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <Button
+            variant="outline"
+            className="w-full sm:w-fit"
+            onClick={support.show({ kind: "resend" })}
+          >
+            <Send aria-hidden />
+            Reenviar código
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full sm:w-fit"
+            onClick={support.show({ kind: "contact" })}
+          >
+            <Pencil aria-hidden />
+            Editar datos
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full sm:w-fit"
+            onClick={support.show({ kind: "courtesy" })}
+          >
+            <Gift aria-hidden />
+            Dar cortesía
+          </Button>
+          {key.sessions.length > 0 ? (
+            <Button
+              variant="outline"
+              className="w-full sm:w-fit"
+              onClick={support.show({ kind: "close-sessions", session: null })}
+            >
+              <LogOut aria-hidden />
+              Cerrar todos los dispositivos
+            </Button>
+          ) : null}
+          <Button
+            variant="destructive"
+            className="w-full sm:w-fit"
+            onClick={support.show({ kind: "regenerate" })}
+          >
+            <KeyRound aria-hidden />
+            Regenerar código
+          </Button>
+        </div>
+      </section>
+
+      <SupportDialogs
+        keyDetail={key}
+        dialog={support.dialog}
+        open={support.open}
+        onClose={support.close}
+        onCloseAutoFocus={support.onCloseAutoFocus}
+        onRegenerateWithoutEmail={() => setCodeNotSent(true)}
+        onCodeDelivered={() => setCodeNotSent(false)}
+      />
     </div>
   );
 }
@@ -240,8 +357,21 @@ function OrderLink({ order }: { order: OrderRef }) {
   );
 }
 
-function EntitlementRow({ entitlement, now }: { entitlement: KeyEntitlement; now: Date }) {
+type RowAction = (event: MouseEvent<HTMLElement>) => void;
+
+function EntitlementRow({
+  entitlement,
+  now,
+  onExtend,
+  onRevoke,
+}: {
+  entitlement: KeyEntitlement;
+  now: Date;
+  onExtend: RowAction;
+  onRevoke: RowAction;
+}) {
   const state = entitlementState(entitlement, now);
+  const name = entitlementName(entitlement);
   return (
     <li className={rowClass}>
       <span className="flex flex-wrap items-center gap-2">
@@ -251,16 +381,27 @@ function EntitlementRow({ entitlement, now }: { entitlement: KeyEntitlement; now
       </span>
       <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
         <span>
-          {formatDate(entitlement.startsAt)} – {formatDate(entitlement.endsAt)}
+          {formatDate(entitlement.startsAt)} – {formatDate(lastMoment(entitlement.endsAt))}
         </span>
         <span aria-hidden>·</span>
         {entitlement.order ? <OrderLink order={entitlement.order} /> : <span>Cortesía</span>}
       </span>
+      {/* Un acceso revocado ya no admite cambios (la API responde 409). */}
+      {entitlement.revoked ? null : (
+        <span className="flex gap-2 sm:basis-full sm:justify-end">
+          <Button variant="outline" size="sm" className="h-11" onClick={onExtend}>
+            Ajustar<span className="sr-only"> {name}</span>
+          </Button>
+          <Button variant="ghost" size="sm" className="text-danger h-11" onClick={onRevoke}>
+            Revocar<span className="sr-only"> {name}</span>
+          </Button>
+        </span>
+      )}
     </li>
   );
 }
 
-function SessionRow({ session }: { session: KeySession }) {
+function SessionRow({ session, onClose }: { session: KeySession; onClose: RowAction }) {
   return (
     <li className={rowClass}>
       <span className="font-medium">{deviceText(session.device)}</span>
@@ -269,6 +410,11 @@ function SessionRow({ session }: { session: KeySession }) {
         <span>
           Entró el {formatDate(session.createdAt)} · IP {session.ip}
         </span>
+      </span>
+      <span className="flex sm:basis-full sm:justify-end">
+        <Button variant="ghost" size="sm" className="text-danger h-11" onClick={onClose}>
+          Cerrar sesión<span className="sr-only"> de {deviceText(session.device)}</span>
+        </Button>
       </span>
     </li>
   );
