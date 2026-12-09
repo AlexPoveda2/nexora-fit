@@ -620,6 +620,108 @@ export interface paths {
         patch: operations["update_key_api_v1_admin_keys__key_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/keys/{key_id}/resend-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend Code */
+        post: operations["resend_code_api_v1_admin_keys__key_id__resend_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/keys/{key_id}/regenerate-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Regenerate Code */
+        post: operations["regenerate_code_api_v1_admin_keys__key_id__regenerate_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/keys/{key_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke All Sessions */
+        delete: operations["revoke_all_sessions_api_v1_admin_keys__key_id__sessions_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/keys/{key_id}/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Session */
+        delete: operations["revoke_session_api_v1_admin_keys__key_id__sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/keys/{key_id}/entitlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant Entitlement */
+        post: operations["grant_entitlement_api_v1_admin_keys__key_id__entitlements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/entitlements/{entitlement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Entitlement */
+        patch: operations["update_entitlement_api_v1_admin_entitlements__entitlement_id__patch"];
+        trace?: never;
+    };
     "/api/v1/admin/sports": {
         parameters: {
             query?: never;
@@ -1237,6 +1339,7 @@ export interface components {
             status: string;
             product: components["schemas"]["CheckoutProductRefSchema"];
             access: components["schemas"]["CheckoutAccessSchema"] | null;
+            widget: components["schemas"]["CheckoutWidgetSchema"] | null;
         };
         /** CheckoutWidgetSchema */
         CheckoutWidgetSchema: {
@@ -1543,6 +1646,18 @@ export interface components {
             title: string;
             /** Poster Url */
             poster_url?: string | null;
+        };
+        /** GrantEntitlementRequest */
+        GrantEntitlementRequest: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "plan" | "direct_access";
+            /** Plan Id */
+            plan_id?: string | null;
+            /** Days */
+            days: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2248,6 +2363,8 @@ export interface components {
             total_cop: number;
             /** Credit Reason */
             credit_reason: string | null;
+            /** Has Session */
+            has_session: boolean;
         };
         /** ProductRefSchema */
         ProductRefSchema: {
@@ -2419,6 +2536,15 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** RegenerateCodeResponse */
+        RegenerateCodeResponse: {
+            /** Email */
+            email: string;
+            /** Email Sent */
+            email_sent: boolean;
+            /** Revoked Sessions */
+            revoked_sessions: number;
+        };
         /** RegisterVideoRequest */
         RegisterVideoRequest: {
             /**
@@ -2453,6 +2579,16 @@ export interface components {
              * @default 72
              */
             link_expires_in_hours: number;
+        };
+        /** ResendCodeResponse */
+        ResendCodeResponse: {
+            /** Email */
+            email: string;
+        };
+        /** RevokedSessionsResponse */
+        RevokedSessionsResponse: {
+            /** Revoked Sessions */
+            revoked_sessions: number;
         };
         /** RoutinePreviewResponse */
         RoutinePreviewResponse: {
@@ -2693,6 +2829,17 @@ export interface components {
             duration_min?: number | null;
             /** Number */
             number?: number | null;
+        };
+        /**
+         * UpdateEntitlementRequest
+         * @description Exactamente uno: `until` (el último día en que sirve) o
+         *     `revoked: true`.
+         */
+        UpdateEntitlementRequest: {
+            /** Until */
+            until?: string | null;
+            /** Revoked */
+            revoked?: true | null;
         };
         /**
          * UpdateKeyRequest
@@ -4102,6 +4249,201 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KeySummarySchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_code_api_v1_admin_keys__key_id__resend_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResendCodeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_code_api_v1_admin_keys__key_id__regenerate_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegenerateCodeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_all_sessions_api_v1_admin_keys__key_id__sessions_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedSessionsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_session_api_v1_admin_keys__key_id__sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedSessionsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grant_entitlement_api_v1_admin_keys__key_id__entitlements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantEntitlementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_entitlement_api_v1_admin_entitlements__entitlement_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entitlement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEntitlementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyDetailResponse"];
                 };
             };
             /** @description Validation Error */
