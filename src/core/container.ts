@@ -7,6 +7,8 @@ import { HttpAdminAuthRepository } from "@/features/admin/auth/infrastructure/ht
 import type { VideosRepository, VideoUploader } from "@/features/admin/videos/application/ports";
 import { HttpVideosRepository } from "@/features/admin/videos/infrastructure/http-videos-repository";
 import { TusVideoUploader } from "@/features/admin/videos/infrastructure/tus-video-uploader";
+import type { DashboardRepository } from "@/features/admin/dashboard/application/ports";
+import { HttpDashboardRepository } from "@/features/admin/dashboard/infrastructure/http-dashboard-repository";
 import type { DirectAccessRepository } from "@/features/admin/direct-access/application/ports";
 import { HttpDirectAccessRepository } from "@/features/admin/direct-access/infrastructure/http-direct-access-repository";
 import type { CustomPlansRepository } from "@/features/admin/custom-plans/application/ports";
@@ -41,6 +43,7 @@ export type Container = {
   catalog: CatalogRepository;
   checkout: CheckoutRepository;
   customPlans: CustomPlansRepository;
+  dashboard: DashboardRepository;
   directAccess: DirectAccessRepository;
   health: HealthPort;
   mediaEngine: MediaEngine;
@@ -63,6 +66,7 @@ export function createContainer(http: AxiosInstance = createHttpClient("")): Con
     catalog: new HttpCatalogRepository(http),
     checkout: new HttpCheckoutRepository(http),
     customPlans: new HttpCustomPlansRepository(http),
+    dashboard: new HttpDashboardRepository(http),
     directAccess: new HttpDirectAccessRepository(http),
     health: new HealthHttpRepository(http),
     mediaEngine: new HlsMediaEngine(),
