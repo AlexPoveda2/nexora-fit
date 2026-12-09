@@ -43,7 +43,12 @@ export function DayEditorView({ planId, dayId }: { planId: string; dayId: string
               </h1>
             </header>
             {/* key: si cambia el día, el borrador arranca de nuevo. */}
-            <DayEditor key={location.day.id} plan={plan.data} day={location.day} />
+            <DayEditor
+              key={location.day.id}
+              plan={plan.data}
+              day={location.day}
+              weekNumber={location.week.number}
+            />
           </div>
         ) : (
           <EmptyState

@@ -1,5 +1,6 @@
 import type { DayContent } from "../domain/day-draft";
 import type { LevelChanges, PlanChanges } from "../domain/plan-public";
+import type { RoutinePreview } from "../domain/routine-import";
 import type { PlanSummary, PlanTree } from "../domain/plan-tree";
 import type { SportOption, VideoResults, VideoSearch } from "../domain/video-search";
 
@@ -54,4 +55,9 @@ export interface PlansEditorRepository {
   updateLevel(levelId: string, changes: LevelChanges): Promise<PlanTree>;
   /** Reemplaza la biblioteca extra del plan (`PUT /admin/plans/{id}/extra-videos`). */
   setExtraVideos(planId: string, videoIds: string[]): Promise<PlanTree>;
+  /**
+   * Lee una rutina pegada de Google Docs y la devuelve estructurada, **sin guardar nada**
+   * (`POST /admin/routines/parse`). Avisa las líneas que no encajan y los videos que no existen.
+   */
+  parseRoutine(text: string): Promise<RoutinePreview>;
 }

@@ -474,3 +474,102 @@ it("un día que ya no está en el plan muestra el aviso con el camino de vuelta"
     `/admin/planes/${PLAN_ID}`,
   );
 });
+
+describe("importar desde texto", () => {
+  async function openImport() {
+    const ctx = setup();
+    await ready();
+    await ctx.user.click(screen.getByRole("button", { name: "Importar desde texto" }));
+    const dialog = await screen.findByRole("dialog", { name: "Importar desde texto" });
+    return { ...ctx, dialog };
+  }
+
+  it("pide el texto antes de leerlo, sin llamar a la API", async () => {
+    const { user, plansEditor, dialog } = await openImport();
+
+    await user.click(within(dialog).getByRole("button", { name: "Ver vista previa" }));
+
+    expect(within(dialog).getByLabelText("Texto de la rutina")).toHaveAccessibleDescription(
+      "Pega el texto de la rutina.",
+    );
+    expect(plansEditor.callsTo("parseRoutine")).toEqual([]);
+    expect(within(dialog).getByRole("button", { name: "Cargar en el editor" })).toBeDisabled();
+  });
+
+  it("muestra la vista previa con los avisos y carga el día elegido sin guardarlo", async () => {
+    const { user, plansEditor, dialog } = await openImport();
+
+    await user.type(within(dialog).getByLabelText("Texto de la rutina"), "SEMANA 1");
+    await user.click(within(dialog).getByRole("button", { name: "Ver vista previa" }));
+
+    expect(await within(dialog).findByText("Boxeo · Básico · 2 días")).toBeInTheDocument();
+    expect(plansEditor.callsTo("parseRoutine")).toEqual([["SEMANA 1"]]);
+    expect(within(dialog).getByText("Videos que no existen en la biblioteca")).toBeInTheDocument();
+    expect(within(dialog).getByText("1 línea no encajó en la plantilla")).toBeInTheDocument();
+    expect(within(dialog).getByText("Línea 7:")).toBeInTheDocument();
+    // Se propone el mismo día que se edita (semana 1, día 1).
+    expect(within(dialog).getByText("Lunes")).toBeInTheDocument();
+    expect(within(dialog).getByText("45 min · 2 ejercicios")).toBeInTheDocument();
+    expect(within(dialog).getByText("(no existe)")).toBeInTheDocument();
+    expect(within(dialog).getByText("3 rondas · 1 min · descanso 30 s")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Cargar en el editor" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Título del día")).toHaveValue("Lunes");
+    expect(screen.getByLabelText("Duración (min)")).toHaveValue("45");
+    expect(blockRegion(/^Bloque 1 · Calentamiento \(10 min\)/)).toBeInTheDocument();
+    expect(exerciseItem(/^Ejercicio 1: Saltar lazo/)).toBeInTheDocument();
+    expect(saveBar()).toBeInTheDocument();
+    expect(plansEditor.callsTo("saveDayContent")).toEqual([]);
+    expect(
+      await screen.findByText("Rutina cargada. Revísala y toca «Guardar día»."),
+    ).toBeInTheDocument();
+  });
+
+  it("otro día del texto: sin minutos se queda la duración, y «Deshacer» vuelve a lo de antes", async () => {
+    const { user, dialog } = await openImport();
+
+    await user.type(within(dialog).getByLabelText("Texto de la rutina"), "x");
+    await user.click(within(dialog).getByRole("button", { name: "Ver vista previa" }));
+    await user.click(await within(dialog).findByRole("combobox", { name: "Día que se carga" }));
+    await user.click(screen.getByRole("option", { name: "Semana 1 · Día 2 · Miércoles" }));
+    expect(
+      within(dialog).getByText(/Sin minutos en el texto: se queda la duración actual del día\./),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Cargar en el editor" }));
+
+    expect(screen.getByLabelText("Título del día")).toHaveValue("Miércoles");
+    expect(screen.getByLabelText("Duración (min)")).toHaveValue("50");
+
+    await user.click(await screen.findByRole("button", { name: "Deshacer" }));
+
+    expect(screen.getByLabelText("Título del día")).toHaveValue("Guardia y recto");
+    expect(blockRegion(/^Bloque 2 · Trabajo principal/)).toBeInTheDocument();
+    expect(saveBar()).not.toBeInTheDocument();
+  });
+
+  it("cambiar el texto borra la vista previa; un error de la API se muestra en ella", async () => {
+    const plansEditor = new FakePlansEditorRepository({
+      errors: { parseRoutine: [undefined, new AppError("NETWORK_ERROR", 0)] },
+    });
+    const { user } = setup(plansEditor);
+    await ready();
+    await user.click(screen.getByRole("button", { name: "Importar desde texto" }));
+    const dialog = await screen.findByRole("dialog");
+    const text = within(dialog).getByLabelText("Texto de la rutina");
+
+    await user.type(text, "x");
+    await user.click(within(dialog).getByRole("button", { name: "Ver vista previa" }));
+    await within(dialog).findByText("Boxeo · Básico · 2 días");
+    await user.type(text, "y");
+
+    expect(within(dialog).queryByText("Boxeo · Básico · 2 días")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Cargar en el editor" })).toBeDisabled();
+
+    await user.click(within(dialog).getByRole("button", { name: "Ver vista previa" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Revisa tu conexión e intenta de nuevo.",
+    );
+  });
+});

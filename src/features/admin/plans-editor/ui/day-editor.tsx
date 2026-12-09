@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, Plus } from "lucide-react";
+import { FileText, LoaderCircle, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -36,10 +36,12 @@ import {
   type Restore,
 } from "../domain/day-draft";
 import { findDay, type Day, type PlanTree, type PlanVideoRef } from "../domain/plan-tree";
+import { loadParsedDay, type ParsedDay } from "../domain/routine-import";
 
 import { BlockEditor } from "./block-editor";
 import { fieldId, issueFieldId } from "./day-editor-ids";
 import type { DraftUpdate, VideoLibrary } from "./exercise-editor";
+import { ImportRoutineDialog } from "./import-routine-dialog";
 import { LeaveDialog } from "./leave-dialog";
 import { useLeaveGuard } from "./use-leave-guard";
 import { useSaveDay } from "./use-plans";
@@ -47,14 +49,14 @@ import { useSaveDay } from "./use-plans";
 /** El aviso de «Deshacer» dura 5 s (UX.md, editor de rutinas). */
 const UNDO_MS = 5_000;
 
-type DayEditorProps = { plan: PlanTree; day: Day };
+type DayEditorProps = { plan: PlanTree; day: Day; weekNumber: number };
 
 /**
  * Editor de un día (spec `DayEditor`, TF-37), pensado primero para el celular. Todo se edita en el
  * navegador con el modelo del dominio (`day-draft`) y se guarda con un solo `PUT`. Con cambios sin
  * guardar aparece la barra «Guardar día» y salir pide confirmación.
  */
-export function DayEditor({ plan, day }: DayEditorProps) {
+export function DayEditor({ plan, day, weekNumber }: DayEditorProps) {
   const [draft, setDraft] = useState<DayDraft>(() => toDraft(day));
   const draftRef = useRef(draft);
   useEffect(() => {
@@ -66,6 +68,7 @@ export function DayEditor({ plan, day }: DayEditorProps) {
   const [failedDraft, setFailedDraft] = useState<DayDraft | null>(null);
   const [unknownIds, setUnknownIds] = useState<string[]>([]);
   const [focusRequest, setFocusRequest] = useState(0);
+  const [importing, setImporting] = useState(false);
   const undoToasts = useRef(new Set<string | number>());
   const save = useSaveDay(plan.id);
 
@@ -164,6 +167,21 @@ export function DayEditor({ plan, day }: DayEditorProps) {
     [offerUndo],
   );
 
+  // Cargar una rutina importada reemplaza el borrador sin guardar; se puede deshacer 5 s (UX.md).
+  const onLoadImported = useCallback(
+    (parsed: ParsedDay) => {
+      const before = draftRef.current;
+      setDraft(loadParsedDay(before, parsed));
+      offerUndo(
+        "Rutina cargada. Revísala y toca «Guardar día».",
+        // El contador sigue: ninguna key ya usada se repite después de deshacer.
+        (current) => ({ draft: { ...before, seq: current.seq }, restored: true }),
+        "",
+      );
+    },
+    [offerUndo],
+  );
+
   function handleSave() {
     const sent = draft;
     setSubmitted(true);
@@ -222,9 +240,15 @@ export function DayEditor({ plan, day }: DayEditorProps) {
         </div>
 
         <div className="flex flex-col gap-3">
-          <h2 id={fieldId.blocks} tabIndex={-1} className="text-xl font-medium">
-            Bloques
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id={fieldId.blocks} tabIndex={-1} className="text-xl font-medium">
+              Bloques
+            </h2>
+            <Button variant="outline" className="max-sm:w-full" onClick={() => setImporting(true)}>
+              <FileText aria-hidden />
+              Importar desde texto
+            </Button>
+          </div>
           <FieldError id={`${fieldId.blocks}-error`}>{issues?.blocks}</FieldError>
           {draft.blocks.length === 0 ? (
             <p className="text-muted-foreground">
@@ -269,6 +293,13 @@ export function DayEditor({ plan, day }: DayEditorProps) {
       </div>
 
       {dirty ? <SaveBar pending={save.isPending} error={saveError} onSave={handleSave} /> : null}
+
+      <ImportRoutineDialog
+        open={importing}
+        onOpenChange={setImporting}
+        at={{ week: weekNumber, number: day.number }}
+        onLoad={onLoadImported}
+      />
 
       <LeaveDialog guard={guard} description="Los cambios de este día se pierden si sales ahora." />
     </div>
