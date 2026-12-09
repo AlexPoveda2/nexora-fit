@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { AppError } from "@/shared/domain/errors";
+import { formatDate } from "@/shared/lib/format-date";
 import { FakeOrdersRepository, sampleOrder } from "@/test/fakes/fake-orders-repository";
 import { renderWithContainer } from "@/test/render";
 
@@ -56,6 +57,35 @@ it("lista los accesos que dio la orden y marca los revocados", async () => {
   expect(accesses.getByText("Boxeo")).toBeInTheDocument();
   const direct = accesses.getByText("Acceso directo").closest("li")!;
   expect(direct).toHaveTextContent("Revocado");
+});
+
+it("muestra el último día de cada acceso: ends_at es exclusivo (#179)", async () => {
+  setup(
+    new FakeOrdersRepository({
+      orders: [
+        sampleOrder({
+          entitlements: [
+            {
+              id: "e-1",
+              type: "plan",
+              planName: "Boxeo",
+              startsAt: "2026-12-08T19:30:00Z",
+              // Medianoche del 1 de enero en Colombia: el último día es el 31 de diciembre.
+              endsAt: "2027-01-01T05:00:00Z",
+              revoked: false,
+            },
+          ],
+        }),
+      ],
+    }),
+  );
+
+  const accesses = within(await screen.findByRole("region", { name: "Accesos que dio" }));
+  const boxeo = accesses.getByText("Boxeo").closest("li")!;
+  expect(boxeo).toHaveTextContent(
+    `${formatDate("2026-12-08T19:30:00Z")} – ${formatDate("2026-12-31T12:00:00-05:00")}`,
+  );
+  expect(boxeo).not.toHaveTextContent(formatDate("2027-01-01T12:00:00-05:00"));
 });
 
 it("muestra los eventos de Wompi y su contenido al desplegarlos", async () => {

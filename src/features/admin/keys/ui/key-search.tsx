@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { looksLikeAccessCode } from "@/features/access";
 import { errorMessage } from "@/shared/lib/error-messages";
+import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate } from "@/shared/lib/format-date";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
@@ -27,8 +28,6 @@ import {
   type KeyPage,
   type KeySummary,
 } from "../domain/key";
-
-import { lastMoment } from "../domain/key-actions";
 
 import { keyPath } from "./paths";
 import { useKeySearch } from "./use-keys";

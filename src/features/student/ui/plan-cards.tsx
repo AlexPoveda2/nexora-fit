@@ -1,6 +1,7 @@
 import { Lock, Package } from "lucide-react";
 import Link from "next/link";
 
+import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate } from "@/shared/lib/format-date";
 import { formatCop } from "@/shared/lib/format-cop";
 import { cn } from "@/shared/lib/utils";
@@ -29,6 +30,10 @@ const CARD = "bg-card text-card-foreground flex h-full flex-col gap-4 rounded-lg
 
 export const planPath = (slug: string) => `/mis-planes/${encodeURIComponent(slug)}`;
 
+// `expires_at` es exclusivo (el acceso termina justo antes): «Vence el …» y «Vence en N días»
+// cuentan hasta el último día en que sirve, como el correo de renovación del back.
+const lastDayText = (expiresAt: string) => formatDate(lastMoment(expiresAt));
+
 /** «Tu plan personalizado»: primera tarjeta, a todo el ancho, con borde `cta` de 2 px. */
 export function CustomPlanBanner({ plan }: { plan: CustomPlan }) {
   return (
@@ -41,7 +46,7 @@ export function CustomPlanBanner({ plan }: { plan: CustomPlan }) {
         <h3 id={`personalizado-${plan.slug}`} className="font-display text-display-3 break-words">
           {plan.name}
         </h3>
-        <p className="text-muted-foreground text-sm">Vence el {formatDate(plan.expiresAt)}</p>
+        <p className="text-muted-foreground text-sm">Vence el {lastDayText(plan.expiresAt)}</p>
       </div>
       <TrainLink slug={plan.slug} name={plan.name} />
     </article>
@@ -76,7 +81,7 @@ export function PlanCard({ plan }: { plan: OwnedPlan }) {
         />
         <p className="text-sm tabular-nums">{label}</p>
       </div>
-      <p className="text-muted-foreground text-sm">Vence el {formatDate(plan.expiresAt)}</p>
+      <p className="text-muted-foreground text-sm">Vence el {lastDayText(plan.expiresAt)}</p>
       <div className="mt-auto flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {plan.renewal ? (
           <Link

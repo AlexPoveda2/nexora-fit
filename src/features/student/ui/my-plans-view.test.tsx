@@ -35,6 +35,10 @@ it("muestra el plan personalizado arriba de todo", async () => {
     "href",
     "/mis-planes/p-3h8k2q",
   );
+  // Vence a medianoche del 27 de junio: el último día es el 26 (#179).
+  expect(
+    within(custom).getByText(`Vence el ${formatDate("2027-06-26T12:00:00-05:00")}`),
+  ).toBeInTheDocument();
   const articles = screen.getAllByRole("article");
   expect(articles[0]).toBe(custom);
 });
@@ -48,8 +52,9 @@ it("muestra los planes comprados con progreso y vencimiento", async () => {
     "aria-valuenow",
     "21",
   );
+  // `expires_at` es exclusivo: 2027-10-23 a medianoche de Colombia → el último día es el 22 (#179).
   expect(
-    within(boxeo).getByText(`Vence el ${formatDate("2027-10-23T05:00:00Z")}`),
+    within(boxeo).getByText(`Vence el ${formatDate("2027-10-22T12:00:00-05:00")}`),
   ).toBeInTheDocument();
   expect(within(boxeo).getByRole("link", { name: "Entrenar Boxeo" })).toHaveAttribute(
     "href",
@@ -240,6 +245,27 @@ it("con la sesión vencida no pinta un error (el 401 global lleva a /acceder)", 
 
   expect(await screen.findByRole("status", { name: "Cargando tus planes" })).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("«Vence en N días» cuenta hasta el último día, no hasta ends_at (#179)", async () => {
+  // Vence a la medianoche de Colombia de pasado mañana: el último día en que sirve es mañana.
+  const bogotaDay = (ms: number) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(ms);
+  const now = Date.now();
+  const expiresAt = `${bogotaDay(now + 2 * 24 * 60 * 60 * 1000)}T05:00:00Z`;
+  const overview: Overview = {
+    ...sampleOverview,
+    ownedPlans: [
+      { ...sampleOverview.ownedPlans[0]!, expiresAt, renewal: { productSlug: "plan-boxeo" } },
+    ],
+  };
+  setup(new FakeStudentRepository({ overview }));
+
+  const boxeo = await screen.findByRole("article", { name: "Boxeo" });
+  expect(within(boxeo).getByText("Vence mañana")).toBeInTheDocument();
+  expect(
+    within(boxeo).getByText(`Vence el ${formatDate(new Date(now + 86_400_000).toISOString())}`),
+  ).toBeInTheDocument();
 });
 
 it("un plan por vencer avisa cuántos días le quedan y lleva a renovarlo", async () => {
