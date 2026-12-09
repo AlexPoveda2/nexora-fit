@@ -1,0 +1,144 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import { AppError } from "@/shared/domain/errors";
+import type { CustomPlan } from "@/features/admin/custom-plans/domain/custom-plan";
+import {
+  FakeCustomPlansRepository,
+  sampleCustomPlan,
+} from "@/test/fakes/fake-custom-plans-repository";
+import { renderWithContainer } from "@/test/render";
+
+import { CustomPlanDetailView } from "./custom-plan-detail-view";
+
+const PLAN_ID = sampleCustomPlan().id;
+
+const expired: Partial<CustomPlan> = {
+  paymentStatus: "expired",
+  paymentLinkUrl: null,
+  paymentLinkExpiresAt: "2026-12-05T02:29:30Z",
+};
+
+function setup(plan: Partial<CustomPlan> = {}, options: { errors?: object } = {}) {
+  const customPlans = new FakeCustomPlansRepository({
+    plans: [sampleCustomPlan(plan)],
+    ...options,
+  });
+  const user = userEvent.setup();
+  renderWithContainer(<CustomPlanDetailView id={PLAN_ID} />, { customPlans });
+  return { user, customPlans };
+}
+
+it("muestra el estado, el desglose de la API, el link y el enlace al editor", async () => {
+  setup();
+
+  expect(
+    await screen.findByRole("heading", { name: "Calistenia + Running para Laura" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Pendiente de pago")).toBeInTheDocument();
+  expect(screen.getByText(/A7K4Q9/)).toBeInTheDocument();
+  expect(screen.getByText("Precio del plan").nextSibling).toHaveTextContent("$ 400.000");
+  expect(screen.getByText("Crédito del acceso directo").nextSibling).toHaveTextContent(
+    /menos\s*\$ 80.000/,
+  );
+  expect(screen.getByText("Total a pagar").parentElement).toHaveTextContent("$ 320.000");
+  expect(screen.getByLabelText("Link de pago")).toHaveValue("https://checkout.wompi.co/l/abc123");
+  expect(screen.getByText(/Vence el .* y sirve para un solo pago/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Armar las rutinas" })).toHaveAttribute(
+    "href",
+    `/admin/planes/${PLAN_ID}`,
+  );
+  expect(screen.getByText("NXF-Q2W8E4")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Generar nuevo link" })).not.toBeInTheDocument();
+});
+
+it("copia el link y avisa si el navegador no deja copiar", async () => {
+  const { user } = setup();
+
+  await user.click(await screen.findByRole("button", { name: "Copiar link de pago" }));
+  expect(await navigator.clipboard.readText()).toBe("https://checkout.wompi.co/l/abc123");
+  expect(screen.getByRole("button", { name: "Link copiado" })).toBeInTheDocument();
+
+  jest.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("denied"));
+  await user.click(screen.getByRole("button", { name: "Link copiado" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("cópialo a mano");
+});
+
+it("sin crédito lo dice", async () => {
+  setup({ creditCop: 0, totalCop: 400_000 });
+
+  expect(await screen.findByText("Sin crédito")).toBeInTheDocument();
+});
+
+it("con el link vencido genera otro y lo muestra listo para copiar", async () => {
+  const { user, customPlans } = setup(expired);
+
+  expect(await screen.findByText("Link vencido")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Link de pago")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Generar nuevo link" }));
+
+  expect(await screen.findByLabelText("Link de pago")).toHaveValue(
+    "https://checkout.wompi.co/l/renew1",
+  );
+  expect(screen.getByText("Pendiente de pago")).toBeInTheDocument();
+  expect(customPlans.callsTo("renewLink")).toEqual([[PLAN_ID]]);
+});
+
+it("si el link acaba de vencer, dice desde qué hora se puede renovar", async () => {
+  const { user } = setup(expired, {
+    errors: {
+      renewLink: [
+        new AppError("PAYMENT_LINK_NOT_RENEWABLE", 409, undefined, {
+          reason: "recently_expired",
+          renewable_at: "2026-12-09T03:00:00Z",
+        }),
+      ],
+    },
+  });
+
+  await user.click(await screen.findByRole("button", { name: "Generar nuevo link" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /podrás generar otro desde el .*10:00/,
+  );
+});
+
+it("si Wompi falla al renovar, lo dice y deja reintentar", async () => {
+  const { user, customPlans } = setup(expired, {
+    errors: { renewLink: [new AppError("PAYMENT_PROVIDER_UNAVAILABLE", 503)] },
+  });
+
+  await user.click(await screen.findByRole("button", { name: "Generar nuevo link" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Wompi no está disponible");
+
+  await user.click(screen.getByRole("button", { name: "Generar nuevo link" }));
+  await waitFor(() => expect(customPlans.callsTo("renewLink")).toHaveLength(2));
+  expect(await screen.findByLabelText("Link de pago")).toBeInTheDocument();
+});
+
+it("pagado no ofrece link ni renovación", async () => {
+  setup({ paymentStatus: "approved", published: true, paymentLinkUrl: null });
+
+  expect(await screen.findByText("Pagado")).toBeInTheDocument();
+  expect(screen.getByText(/El alumno ya ve el plan/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Copiar|Generar/ })).not.toBeInTheDocument();
+});
+
+it("con el alumno borrado lo dice", async () => {
+  setup({ student: null });
+
+  expect(
+    await screen.findByText(/El código de acceso del alumno ya no existe/),
+  ).toBeInTheDocument();
+});
+
+it("si el plan no existe, lo dice con un enlace a la lista", async () => {
+  const customPlans = new FakeCustomPlansRepository();
+  renderWithContainer(<CustomPlanDetailView id="no-existe" />, { customPlans });
+
+  expect(await screen.findByText("Este plan personalizado no existe")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ver los planes personalizados" })).toHaveAttribute(
+    "href",
+    "/admin/personalizados",
+  );
+});

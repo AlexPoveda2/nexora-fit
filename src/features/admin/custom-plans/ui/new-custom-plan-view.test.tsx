@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 
 import { AppError } from "@/shared/domain/errors";
 import { FakeCustomPlansRepository, STUDENTS } from "@/test/fakes/fake-custom-plans-repository";
+import { mockRouter } from "@/test/next-navigation";
 import { renderWithContainer } from "@/test/render";
 
 import { NewCustomPlanView } from "./new-custom-plan-view";
@@ -31,7 +32,7 @@ async function fill(user: User, { name = "Boxeo + Running", price = "400.000" } 
   await user.type(screen.getByLabelText("Precio (COP)"), price);
 }
 
-it("busca al alumno, crea el plan y muestra el desglose de la API con el link", async () => {
+it("busca al alumno, crea el plan y abre su detalle", async () => {
   const { user, customPlans } = setup();
   await fill(user, { name: "  Boxeo + Running  " });
 
@@ -41,46 +42,12 @@ it("busca al alumno, crea el plan y muestra el desglose de la API con el link", 
 
   await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
 
-  expect(await screen.findByText("Link de pago listo")).toBeInTheDocument();
+  await waitFor(() =>
+    expect(mockRouter.replace).toHaveBeenCalledWith("/admin/personalizados/plan-1"),
+  );
   expect(customPlans.callsTo("create")).toEqual([
     [{ keyId: STUDENTS[0]!.keyId, name: "Boxeo + Running", priceCop: 400_000 }],
   ]);
-  expect(screen.getByText("Precio del plan").nextSibling).toHaveTextContent("$ 400.000");
-  expect(screen.getByText("Crédito del acceso directo").nextSibling).toHaveTextContent(
-    /menos\s*\$ 80.000/,
-  );
-  expect(screen.getByText("Total a pagar").parentElement).toHaveTextContent("$ 320.000");
-  expect(screen.getByLabelText("Link de pago")).toHaveValue("https://checkout.wompi.co/l/abc123");
-  expect(screen.getByRole("link", { name: "Armar las rutinas" })).toHaveAttribute(
-    "href",
-    "/admin/planes/plan-1",
-  );
-});
-
-it("copia el link y avisa si el navegador no deja copiar", async () => {
-  const { user } = setup();
-  await fill(user);
-  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
-
-  await user.click(await screen.findByRole("button", { name: "Copiar link de pago" }));
-  expect(await navigator.clipboard.readText()).toBe("https://checkout.wompi.co/l/abc123");
-  expect(screen.getByRole("button", { name: "Link copiado" })).toBeInTheDocument();
-
-  jest.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("denied"));
-  await user.click(screen.getByRole("button", { name: "Link copiado" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("cópialo a mano");
-});
-
-it("sin crédito lo dice, y «Crear otro» deja el formulario vacío", async () => {
-  const { user } = setup(new FakeCustomPlansRepository({ credit: 0 }));
-  await fill(user);
-  await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
-
-  expect(await screen.findByText("Sin crédito")).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Crear otro" }));
-
-  expect(screen.getByRole("combobox", { name: "Alumno" })).toHaveValue("");
-  expect(screen.getByLabelText("Nombre del plan")).toHaveValue("");
 });
 
 it("valida los tres campos antes de llamar a la API y enfoca al alumno", async () => {
@@ -142,7 +109,7 @@ it("si Wompi no responde, dice que no se creó nada y deja reintentar", async ()
   expect(await screen.findByText(/Wompi no respondió y no se creó nada/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Generar link de pago" }));
 
-  expect(await screen.findByText("Link de pago listo")).toBeInTheDocument();
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalled());
   expect(customPlans.callsTo("create")).toHaveLength(2);
 });
 

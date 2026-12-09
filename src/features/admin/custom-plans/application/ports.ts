@@ -14,4 +14,14 @@ export interface CustomPlansRepository {
    * no creó el link (no queda nada creado: se puede reintentar).
    */
   create(input: NewCustomPlan): Promise<CustomPlan>;
+  /** Todos los planes personalizados, del más reciente al más viejo (sin paginar). */
+  list(): Promise<CustomPlan[]>;
+  /** Un plan (`NOT_FOUND` si no existe). */
+  get(id: string): Promise<CustomPlan>;
+  /**
+   * Otro link de pago para un plan cuyo link venció (`POST /admin/custom-plans/{id}/payment-link`,
+   * 201 con el plan ya con el link nuevo). 409 `PAYMENT_LINK_NOT_RENEWABLE` con `details.reason`;
+   * 503 `PAYMENT_PROVIDER_UNAVAILABLE`.
+   */
+  renewLink(id: string): Promise<CustomPlan>;
 }

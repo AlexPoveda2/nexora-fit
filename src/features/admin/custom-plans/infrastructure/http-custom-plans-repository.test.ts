@@ -45,8 +45,12 @@ const planResponse = {
   created_at: "2026-12-09T02:29:30.206626Z",
 };
 
-function fakeHttp(post: jest.Mock) {
-  return { post, repo: new HttpCustomPlansRepository({ post } as unknown as AxiosInstance) };
+function fakeHttp(post: jest.Mock, get: jest.Mock = jest.fn()) {
+  return {
+    post,
+    get,
+    repo: new HttpCustomPlansRepository({ post, get } as unknown as AxiosInstance),
+  };
 }
 
 describe("HttpCustomPlansRepository", () => {
@@ -122,5 +126,30 @@ describe("HttpCustomPlansRepository", () => {
 
     expect(plan.paymentStatus).toBeNull();
     expect(plan.student).toBeNull();
+  });
+
+  it("lista y pide un plan con el mismo mapeo", async () => {
+    const get = jest
+      .fn()
+      .mockResolvedValueOnce({ data: [planResponse] })
+      .mockResolvedValueOnce({ data: planResponse });
+    const { repo } = fakeHttp(jest.fn(), get);
+
+    const [listed] = await repo.list();
+    const one = await repo.get(planResponse.id);
+
+    expect(get).toHaveBeenNthCalledWith(1, "/api/v1/admin/custom-plans");
+    expect(get).toHaveBeenNthCalledWith(2, `/api/v1/admin/custom-plans/${planResponse.id}`);
+    expect(listed).toEqual(one);
+    expect(one.totalCop).toBe(320_000);
+  });
+
+  it("pide otro link sin cuerpo (72 h por defecto)", async () => {
+    const { post, repo } = fakeHttp(jest.fn().mockResolvedValue({ data: planResponse }));
+
+    const plan = await repo.renewLink(planResponse.id);
+
+    expect(post).toHaveBeenCalledWith(`/api/v1/admin/custom-plans/${planResponse.id}/payment-link`);
+    expect(plan.paymentLinkUrl).toBe("https://checkout.wompi.co/l/mockb7e1272f");
   });
 });

@@ -125,5 +125,47 @@ export function rejectedField(error: unknown): CustomPlanField | null {
   return typeof field === "string" ? (API_FIELDS[field] ?? null) : null;
 }
 
+/**
+ * Se ofrece «Generar nuevo link» solo si el link venció sin pago (endpoints §10.2). Los demás casos
+ * los rechaza la API con `PAYMENT_LINK_NOT_RENEWABLE`.
+ */
+export const canRenewLink = (plan: Pick<CustomPlan, "paymentStatus">) =>
+  plan.paymentStatus === "expired";
+
+export type RenewBlockReason = "active" | "recently_expired" | "paid" | "review";
+
+/** Por qué la API no generó otro link (409 `PAYMENT_LINK_NOT_RENEWABLE`). */
+export type RenewBlock = { reason: RenewBlockReason; renewableAt: string | null };
+
+const RENEW_REASONS: readonly string[] = ["active", "recently_expired", "paid", "review"];
+
+export function renewBlock(error: unknown): RenewBlock | null {
+  if (!(error instanceof AppError) || error.code !== "PAYMENT_LINK_NOT_RENEWABLE") return null;
+  const details = (error.details ?? {}) as { reason?: unknown; renewable_at?: unknown };
+  const reason =
+    typeof details.reason === "string" && RENEW_REASONS.includes(details.reason)
+      ? (details.reason as RenewBlockReason)
+      : null;
+  if (!reason) return null;
+  const renewableAt = typeof details.renewable_at === "string" ? details.renewable_at : null;
+  return { reason, renewableAt };
+}
+
+/** Qué decirle a Sam, con la hora ya formateada si la API la manda. */
+export function renewBlockMessage(block: RenewBlock, renewableAtText: string | null): string {
+  switch (block.reason) {
+    case "active":
+      return "El link actual todavía se puede pagar: cópialo y envíalo.";
+    case "recently_expired":
+      return renewableAtText
+        ? `El link acaba de vencer: podrás generar otro desde el ${renewableAtText}`
+        : "El link acaba de vencer. Podrás generar otro en menos de una hora.";
+    case "paid":
+      return "Este plan ya está pagado: no hace falta otro link.";
+    case "review":
+      return "El pago llegó con otro monto y lo está revisando soporte.";
+  }
+}
+
 /** Ruta del editor de rutinas del plan (el mismo de los planes estándar). */
 export const editorPath = (planId: string) => `/admin/planes/${encodeURIComponent(planId)}`;
