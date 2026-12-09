@@ -14,6 +14,8 @@ import {
 } from "@/features/catalog";
 import { Container } from "@/shared/ui/container";
 
+import { publicPageMetadata } from "../../page-metadata";
+
 // Precios y contenido del plan con ISR de 5 min (planeación front §2.1, guía §5.1).
 export const revalidate = 300;
 
@@ -33,18 +35,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { deporte } = await params;
   const plan = await getServerContainer().catalog.getPlan(deporte);
   if (!plan) return {};
-  const title = `Plan de ${plan.name} · Nexora Fit`;
-  return {
-    title,
+  return publicPageMetadata({
+    title: `Plan de ${plan.name} · Nexora Fit`,
     description: plan.description,
-    openGraph: {
-      title,
-      description: plan.description,
-      type: "website",
-      locale: "es_CO",
-      ...(plan.imageUrl && { images: [{ url: plan.imageUrl }] }),
-    },
-  };
+    path: `/planes/${plan.slug}`,
+    imageUrl: plan.imageUrl,
+  });
 }
 
 // Página de cada deporte (planeación §4): los 8 bloques en su orden. En lg+ la compra va en una

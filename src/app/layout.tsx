@@ -3,6 +3,7 @@ import { Bebas_Neue, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/core/providers";
+import { indexable, siteUrl } from "@/shared/infrastructure/site";
 import { Toaster } from "@/shared/ui/sonner";
 
 import "./globals.css";
@@ -21,11 +22,16 @@ const description =
   "Planes de boxeo, calistenia, running y gimnasio con videos de técnica y rutinas listas para seguir.";
 
 // Open Graph para que el link compartido en Instagram se vea bien (guía front §9.5). Las
-// páginas que necesiten otro título o imagen lo sobrescriben con su propia metadata.
+// páginas públicas ponen el suyo con publicPageMetadata; la imagen por defecto es
+// opengraph-image.tsx. `metadataBase` vuelve absolutas las URL de Open Graph y canonical.
+// Hasta el lanzamiento (NEXT_PUBLIC_INDEXABLE), además de robots.txt, cada página lleva noindex:
+// robots.txt solo impide rastrear, y una URL enlazada desde otro sitio igual puede aparecer.
 export const metadata: Metadata = {
+  metadataBase: siteUrl,
   title: "Nexora Fit",
   description,
   openGraph: { title: "Nexora Fit", description, type: "website", locale: "es_CO" },
+  ...(!indexable && { robots: { index: false, follow: false } }),
 };
 
 // viewport-fit=cover (#134): sin esto iOS Safari reporta env(safe-area-inset-*) como 0 y las
