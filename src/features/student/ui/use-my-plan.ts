@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useContainer } from "@/core/use-container";
-import { LEVEL_QUERY_KEY, PLAN_QUERY_KEY } from "@/shared/lib/student-session";
+import {
+  LEVEL_QUERY_KEY,
+  PLAN_QUERY_KEY,
+  TECHNIQUES_QUERY_KEY,
+} from "@/shared/lib/student-session";
 
 import type { LevelName } from "../domain/plan";
 
@@ -30,5 +34,15 @@ export function usePlanLevel(slug: string, level: LevelName) {
     queryFn: () => student.level(slug, level),
     staleTime: 60_000,
     enabled: !saving,
+  });
+}
+
+/** Biblioteca de técnicas del plan (planeación front §6): 10 min en caché. */
+export function usePlanTechniques(slug: string) {
+  const { student } = useContainer();
+  return useQuery({
+    queryKey: [...TECHNIQUES_QUERY_KEY, slug],
+    queryFn: () => student.techniques(slug),
+    staleTime: 10 * 60_000,
   });
 }

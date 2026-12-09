@@ -1,5 +1,6 @@
 import type { Overview } from "../domain/overview";
 import type { LevelName, MyPlan, PlanLevel } from "../domain/plan";
+import type { TechniqueCategory } from "../domain/techniques";
 
 /** Área del alumno (`/me/*`, endpoints §7). Todo exige la cookie `nxf_session`. */
 export interface StudentRepository {
@@ -24,6 +25,11 @@ export interface StudentRepository {
    * cambia la fecha. `NO_ACCESS` (403) si el día es de un plan sin acceso vigente o no existe.
    */
   markDay(dayId: string): Promise<void>;
+  /**
+   * Videos listos del plan por categoría, en el orden del deporte
+   * (`GET /me/plans/{slug}/techniques`). `NO_ACCESS` (403) igual que `plan`.
+   */
+  techniques(slug: string): Promise<TechniqueCategory[]>;
   /** Lo desmarca (`DELETE /me/progress/{day_id}`, 204). Idempotente, mismos errores. */
   unmarkDay(dayId: string): Promise<void>;
 }

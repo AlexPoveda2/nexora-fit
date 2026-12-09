@@ -233,3 +233,12 @@ it("los encabezados siguen el orden h1 plan, h2, h3 semana, h4 día, h5 bloque",
     screen.getAllByRole("heading", { level: 5, name: "Calentamiento" }).length,
   ).toBeGreaterThan(0);
 });
+
+it("enlaza a la biblioteca de técnicas del plan", async () => {
+  setup();
+
+  expect(await screen.findByRole("link", { name: "Técnicas" })).toHaveAttribute(
+    "href",
+    "/mis-planes/boxeo/tecnicas",
+  );
+});

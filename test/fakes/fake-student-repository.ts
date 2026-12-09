@@ -1,6 +1,7 @@
 import type { StudentRepository } from "@/features/student/application/ports";
 import type { Overview } from "@/features/student/domain/overview";
 import type { Day, LevelName, MyPlan, PlanLevel } from "@/features/student/domain/plan";
+import type { TechniqueCategory } from "@/features/student/domain/techniques";
 import { AppError } from "@/shared/domain/errors";
 
 /** Como la llave de verificación de develop: dos planes, un personalizado y el acceso directo. */
@@ -147,6 +148,31 @@ export const sampleLevels: PlanLevel[] = [
   },
 ];
 
+/** Técnicas por plan: Boxeo con dos categorías; el personalizado, sin videos. */
+export const sampleTechniques: Record<string, TechniqueCategory[]> = {
+  boxeo: [
+    {
+      code: "GOL",
+      name: "Golpes",
+      videos: [
+        {
+          id: "BOX-GOL-001",
+          title: "Golpe recto",
+          posterUrl: "https://poster.example/BOX-GOL-001.jpg",
+          durationS: 95,
+        },
+        { id: "BOX-GOL-002", title: "Golpe cruzado", posterUrl: null, durationS: null },
+      ],
+    },
+    {
+      code: "DEF",
+      name: "Defensas",
+      videos: [{ id: "BOX-DEF-001", title: "Esquiva lateral", posterUrl: null, durationS: 62 }],
+    },
+  ],
+  "p-3h8k2q": [],
+};
+
 type Method = keyof StudentRepository;
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -157,6 +183,7 @@ export class FakeStudentRepository implements StudentRepository {
   private readonly data: Overview;
   private readonly plans: MyPlan[];
   private readonly levels: PlanLevel[];
+  private readonly techniquesBySlug: Record<string, TechniqueCategory[]>;
   private readonly errors: Partial<Record<Method, (Error | undefined)[]>>;
   private readonly counts: Partial<Record<Method, number>> = {};
   private gate: Promise<void> | null = null;
@@ -165,16 +192,19 @@ export class FakeStudentRepository implements StudentRepository {
     overview = sampleOverview,
     plans = samplePlans,
     levels = sampleLevels,
+    techniques = sampleTechniques,
     errors = {},
   }: {
     overview?: Overview;
     plans?: MyPlan[];
     levels?: PlanLevel[];
+    techniques?: Record<string, TechniqueCategory[]>;
     errors?: Partial<Record<Method, (Error | undefined)[]>>;
   } = {}) {
     this.data = clone(overview);
     this.plans = clone(plans);
     this.levels = clone(levels);
+    this.techniquesBySlug = clone(techniques);
     this.errors = errors;
   }
 
@@ -239,6 +269,12 @@ export class FakeStudentRepository implements StudentRepository {
     const plan = this.plans.find((p) => p.slug === slug);
     if (!plan) throw new AppError("NO_ACCESS", 403);
     return clone(plan);
+  }
+
+  async techniques(slug: string): Promise<TechniqueCategory[]> {
+    this.track("techniques", [slug]);
+    if (!this.plans.some((p) => p.slug === slug)) throw new AppError("NO_ACCESS", 403);
+    return clone(this.techniquesBySlug[slug] ?? []);
   }
 
   async markDay(dayId: string): Promise<void> {

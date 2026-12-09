@@ -5,6 +5,7 @@ import type { components } from "@/shared/infrastructure/api/schema";
 import type { StudentRepository } from "../application/ports";
 import type { LockedPlan, Overview, OwnedPlan } from "../domain/overview";
 import { isLevelName, type LevelName, type MyPlan, type PlanLevel } from "../domain/plan";
+import type { TechniqueCategory } from "../domain/techniques";
 
 type Schemas = components["schemas"];
 type StudentOverviewResponse = Schemas["StudentOverviewResponse"];
@@ -12,6 +13,20 @@ type OverviewPlanSchema = Schemas["OverviewPlanSchema"];
 type StudentPlanResponse = Schemas["StudentPlanResponse"];
 type StudentPlanLevelResponse = Schemas["StudentPlanLevelResponse"];
 type StudentExerciseSchema = Schemas["StudentExerciseSchema"];
+type TechniqueCategorySchema = Schemas["TechniqueCategorySchema"];
+
+function toTechniques(data: TechniqueCategorySchema[]): TechniqueCategory[] {
+  return data.map(({ category, videos }) => ({
+    code: category.code,
+    name: category.name,
+    videos: videos.map((video) => ({
+      id: video.id,
+      title: video.title,
+      posterUrl: video.poster_url,
+      durationS: video.duration_s,
+    })),
+  }));
+}
 
 /**
  * El contrato garantiza `expires_at` y `progress` en un plan comprado. Si faltan, se falla en vez de
@@ -155,6 +170,11 @@ export class HttpStudentRepository implements StudentRepository {
       `${planPath(slug)}/levels/${level}`,
     );
     return toPlanLevel(data);
+  }
+
+  async techniques(slug: string): Promise<TechniqueCategory[]> {
+    const { data } = await this.http.get<TechniqueCategorySchema[]>(`${planPath(slug)}/techniques`);
+    return toTechniques(data);
   }
 
   async markDay(dayId: string): Promise<void> {
