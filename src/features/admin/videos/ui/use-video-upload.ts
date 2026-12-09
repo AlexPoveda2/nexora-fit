@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useContainer } from "@/core/use-container";
+import { PLAYBACK_QUERY_KEY } from "@/shared/lib/student-session";
 
 import {
   newUploadAttempt,
@@ -69,6 +70,8 @@ export function useVideoUpload(videoId: string) {
         },
       );
       queryClient.setQueryData(videoKey(videoId), video);
+      // La vista previa no debe seguir con la firma de la versión anterior.
+      queryClient.removeQueries({ queryKey: [...PLAYBACK_QUERY_KEY, videoId] });
       void queryClient.invalidateQueries({ queryKey: ["admin", "videos"] });
       setState({ phase: "done" });
     } catch (error) {
