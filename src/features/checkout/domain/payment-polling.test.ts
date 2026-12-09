@@ -10,6 +10,7 @@ const order = (status: CurrentOrder["status"]): CurrentOrder => ({
   status,
   product: { slug: "plan-boxeo", name: "Plan Boxeo" },
   result: null,
+  payment: null,
 });
 
 it("sigue consultando mientras la orden está pendiente y no llegó el tope", () => {

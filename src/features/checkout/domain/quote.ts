@@ -17,4 +17,9 @@ export type Quote = {
   totalCop: number;
   /** Por qué hay crédito ("Ya pagaste Boxeo"), o `null` si no hay. */
   creditReason: string | null;
+  /**
+   * Hay una sesión de alumno válida en este navegador (#239 del back). Solo entonces se pide
+   * `/me` para llenar nombre y correo: un visitante no deja un 401 en la consola.
+   */
+  hasSession: boolean;
 };

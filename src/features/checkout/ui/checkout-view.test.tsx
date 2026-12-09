@@ -75,12 +75,31 @@ it("con sesión, el formulario arranca con el nombre y el correo del alumno", as
   expect(screen.getByLabelText("Nombre")).toHaveValue("Laura Gómez");
 });
 
-it("si no se pudo saber si hay sesión, se compra como visitante", async () => {
+it("si no se pudo saber quién es el alumno, se compra como visitante", async () => {
   const checkout = new FakeCheckoutRepository({
+    hasSession: true,
     errors: { sessionStudent: new AppError("RATE_LIMITED", 429) },
   });
   renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout });
 
   expect(await screen.findByLabelText("Correo")).toHaveValue("");
   expect(screen.getByLabelText("Correo")).not.toHaveAttribute("readonly");
+});
+
+it("sin sesión no pide /me: el visitante no deja un 401 en la consola (#168)", async () => {
+  const checkout = new FakeCheckoutRepository();
+  renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout });
+
+  expect(await screen.findByLabelText("Correo")).toHaveValue("");
+  expect(checkout.sessionStudentCalls).toBe(0);
+});
+
+it("con sesión, pide /me una vez para llenar el formulario", async () => {
+  const checkout = new FakeCheckoutRepository({
+    student: { name: "Laura Gómez", email: "laura@correo.com" },
+  });
+  renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout });
+
+  expect(await screen.findByLabelText("Correo")).toHaveValue("laura@correo.com");
+  expect(checkout.sessionStudentCalls).toBe(1);
 });

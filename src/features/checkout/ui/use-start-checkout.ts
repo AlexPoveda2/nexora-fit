@@ -9,19 +9,20 @@ import {
   startCheckout,
   type StartCheckoutInput,
 } from "../application/use-cases/start-checkout";
-import { canReopenOrder, type CreatedOrder } from "../domain/order";
+import type { PayableOrder } from "../domain/order";
 
 /**
  * Crea la orden y abre el Widget; al terminar el pago en el Widget lleva a /pago/resultado. Si la
  * persona cierra el Widget sin pagar y vuelve a «Pagar» con el mismo producto y correo, se reabre
  * la misma orden mientras siga pendiente y no venza (con sesión, el crédito queda reservado en
- * ella). Solo se guarda la última: es la que apunta la cookie `nxf_checkout`.
+ * ella). Solo se guarda la última: es la que apunta la cookie `nxf_checkout`. Tras recargar, la
+ * orden pendiente la busca el caso de uso en la API al pulsar «Pagar».
  */
 export function useStartCheckout() {
   const { checkout, paymentWidget } = useContainer();
   const router = useRouter();
   // La última orden creada en esta página, con su clave (producto y correo).
-  const last = useRef<{ key: string; order: CreatedOrder } | null>(null);
+  const last = useRef<{ key: string; order: PayableOrder } | null>(null);
   // Si la persona se va de la página mientras el Widget carga, no se abre encima de otra.
   const abort = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -44,18 +45,5 @@ export function useStartCheckout() {
     },
   });
 
-  /**
-   * Con estos datos ya hay una orden que se puede reabrir: no hace falta otro captcha (no se crea
-   * nada en la API).
-   */
-  const canReopen = (input: Pick<StartCheckoutInput, "productSlug" | "email">) => {
-    const previous = last.current;
-    return (
-      previous !== null &&
-      previous.key === orderKey(input) &&
-      canReopenOrder(previous.order, Date.now())
-    );
-  };
-
-  return { ...mutation, canReopen };
+  return mutation;
 }

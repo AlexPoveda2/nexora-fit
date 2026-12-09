@@ -16,6 +16,7 @@ const quoteResponse = {
   credit_cop: 0,
   total_cop: 160000,
   credit_reason: null,
+  has_session: false,
 };
 
 const createOrderResponse = {
@@ -46,6 +47,7 @@ const pendingOrderResponse = {
   status: "pending",
   product: { slug: "plan-boxeo", name: "Plan Boxeo" },
   access: null,
+  widget: null,
 };
 
 function fakeHttp(overrides: { get?: jest.Mock; post?: jest.Mock }) {
@@ -73,7 +75,15 @@ describe("HttpCheckoutRepository", () => {
       creditCop: 0,
       totalCop: 160000,
       creditReason: null,
+      hasSession: false,
     });
+  });
+
+  it("dice si hay sesión de alumno sin llamar a /me", async () => {
+    const { http, repo } = fakeHttp({ get: resolving({ ...quoteResponse, has_session: true }) });
+
+    expect((await repo.quote("plan-boxeo")).hasSession).toBe(true);
+    expect(http.get).toHaveBeenCalledTimes(1);
   });
 
   it("mantiene el crédito y su motivo cuando la API lo aplica", async () => {
@@ -179,6 +189,31 @@ describe("HttpCheckoutRepository", () => {
       status: "pending",
       product: { slug: "plan-boxeo", name: "Plan Boxeo" },
       result: null,
+      payment: null,
+    });
+  });
+
+  it("trae el Widget de la orden pendiente para reabrirlo, igual que al crearla", async () => {
+    const { repo } = fakeHttp({
+      get: resolving({ ...pendingOrderResponse, widget: createOrderResponse.widget }),
+    });
+
+    const order = await repo.getCurrentOrder();
+
+    expect(order?.payment).toEqual({
+      publicKey: "pub_test_…",
+      currency: "COP",
+      amountInCents: 16000000,
+      reference: "NXF-GT8J42",
+      signatureIntegrity: "9576180ba53eb57db74ab0e770c07bc71253e474b145598574ec7be2eef50fd5",
+      redirectUrl: "http://localhost:5173/pago/resultado",
+      expirationTime: "2026-12-08T18:09:55.195Z",
+      customerData: {
+        email: "laura@correo.com",
+        fullName: "Laura Gómez",
+        phoneNumber: "3001234567",
+        phoneNumberPrefix: "+57",
+      },
     });
   });
 

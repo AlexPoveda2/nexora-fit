@@ -1,7 +1,12 @@
 import { AppError } from "@/shared/domain/errors";
 
 import { PAYMENT_RESULT_PATH, TERMS_VERSION, normalizeWhatsapp } from "../../domain/checkout-form";
-import { canReopenOrder, type CreatedOrder } from "../../domain/order";
+import {
+  canReopenOrder,
+  reopenableOrder,
+  type CurrentOrder,
+  type PayableOrder,
+} from "../../domain/order";
 import type { CheckoutRepository, PaymentWidget } from "../ports";
 
 export type StartCheckoutInput = {
@@ -10,7 +15,12 @@ export type StartCheckoutInput = {
   email: string;
   /** Tal como se escribió; vacío si no lo dio. */
   whatsapp: string;
-  /** Vacío solo al reabrir una orden: sin token no se puede crear otra. */
+  /** El total que muestra la página: una orden pendiente que cobre más no se reabre. */
+  shownTotalCop: number;
+  /**
+   * Vacío si no hay token: solo sirve para reabrir una orden (la de esta página o la pendiente de
+   * este navegador). Si no hay cuál, falla con `CAPTCHA_REQUIRED` sin crear nada.
+   */
   captchaToken: string;
 };
 
@@ -23,13 +33,13 @@ export type StartCheckoutOptions = {
    * La última orden creada en esta página para el mismo producto y correo, cuyo Widget se cerró
    * sin pagar: si sigue pendiente y no ha vencido, se reabre en vez de crear otra.
    */
-  previous?: CreatedOrder | null;
+  previous?: PayableOrder | null;
   /** Recibe la orden en cuanto existe, aunque después el Widget no abra: se puede reabrir. */
-  onOrder?: (order: CreatedOrder) => void;
+  onOrder?: (order: PayableOrder) => void;
   now?: number;
 };
 
-export type StartedCheckout = { order: CreatedOrder; reopened: boolean };
+export type StartedCheckout = { order: PayableOrder; reopened: boolean };
 
 /**
  * Qué orden se puede reabrir: la del mismo producto y correo (el crédito depende del correo). Un
@@ -45,10 +55,10 @@ export function orderKey(input: Pick<StartCheckoutInput, "productSlug" | "email"
  * `"done"`: se va al resultado en vez de cobrar otra vez. Si no se pudo consultar, se reabre.
  */
 async function previousState(
-  checkout: CheckoutRepository,
-  previous: CreatedOrder,
+  currentOrder: () => Promise<CurrentOrder | null>,
+  previous: PayableOrder,
 ): Promise<"reopen" | "done" | "gone"> {
-  const current = await checkout.getCurrentOrder().catch(() => undefined);
+  const current = await currentOrder().catch(() => undefined);
   if (current === undefined) return "reopen";
   if (current === null || current.reference !== previous.reference) return "gone";
   return current.status === "pending" ? "reopen" : "done";
@@ -56,25 +66,35 @@ async function previousState(
 
 /**
  * Crea la orden y abre el Widget con los parámetros que firmó la API (planeación §5.3, pasos 2–4).
- * Si la orden anterior (`previous`) sigue pendiente y no vence, reabre el Widget con ella (con
- * sesión, el crédito queda reservado en esa orden). Resuelve cuando el Widget está abierto; al
- * terminar la transacción avisa que hay que ir a `/pago/resultado`, que es donde se confirma el
- * pago (la API, no el Widget, dice si se aprobó).
+ * Antes de crear otra, reabre la que ya hay, con el mismo producto y correo, mientras siga
+ * pendiente y no venza (con sesión, el crédito queda reservado en esa orden):
+ * - la anterior de esta página (`previous`), cuyo Widget se cerró sin pagar;
+ * - si no, la pendiente de este navegador (`GET /checkout/order`), p. ej. tras recargar, si no
+ *   cobra más que el total que se muestra.
+ * Solo se llama al pulsar «Pagar»: nunca se reabre un pago sola. Resuelve cuando el Widget está
+ * abierto; al terminar la transacción avisa que hay que ir a `/pago/resultado`, que es donde se
+ * confirma el pago (la API, no el Widget, dice si se aprobó).
  */
 export async function startCheckout(
   deps: { checkout: CheckoutRepository; paymentWidget: PaymentWidget },
   input: StartCheckoutInput,
   { onPaymentFinished, signal, previous, onOrder, now = Date.now() }: StartCheckoutOptions,
 ): Promise<StartedCheckout> {
-  let order: CreatedOrder | null = null;
+  // `GET /checkout/order` una sola vez por toque, aunque se use dos veces.
+  let current: Promise<CurrentOrder | null> | null = null;
+  const currentOrder = () => (current ??= deps.checkout.getCurrentOrder());
+  let order: PayableOrder | null = null;
   if (previous && canReopenOrder(previous, now)) {
-    const state = await previousState(deps.checkout, previous);
+    const state = await previousState(currentOrder, previous);
     if (state === "done") {
       onPaymentFinished(PAYMENT_RESULT_PATH);
       return { order: previous, reopened: true };
     }
     if (state === "reopen") order = previous;
   }
+  // La pendiente de este navegador (cookie `nxf_checkout`), p. ej. tras recargar (#168). Si no se
+  // pudo consultar, falla (se puede reintentar): crear otra dejaría el crédito reservado en ella.
+  order ??= reopenableOrder(await currentOrder(), input, now);
   const reopened = order !== null;
   if (!order) {
     // Se contaba con reabrir y ya no se puede: hace falta el captcha para crear otra.

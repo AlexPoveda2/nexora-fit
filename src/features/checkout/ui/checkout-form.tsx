@@ -8,6 +8,7 @@ import { Controller, useForm } from "react-hook-form";
 import { z } from "@/shared/lib/zod";
 
 import { useContainer } from "@/core/use-container";
+import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { formatCop } from "@/shared/lib/format-cop";
 import { Button } from "@/shared/ui/button";
@@ -83,7 +84,12 @@ export function CheckoutForm({
   // Un token de Turnstile sirve para una sola petición: tras cada intento se monta otro captcha.
   const [captchaKey, setCaptchaKey] = useState(0);
   const [captchaMissing, setCaptchaMissing] = useState(false);
-  const reopening = useRef(false);
+  // Evita que un doble toque abra dos Widgets (o cree dos órdenes) antes de que el botón se
+  // deshabilite.
+  const inFlight = useRef(false);
+  // Monto (en centavos, el del Widget) del pago pendiente que se retomó, si no es el total que se
+  // ve: la orden tiene reservado el crédito y la cotización ya no lo descuenta.
+  const [resumedCents, setResumedCents] = useState<number | null>(null);
 
   const form = useForm<CheckoutValues>({
     resolver: zodResolver(schema),
@@ -103,42 +109,41 @@ export function CheckoutForm({
   const { errors } = form.formState;
 
   const onSubmit = form.handleSubmit((values) => {
+    if (inFlight.current) return;
     const order = {
       productSlug,
       name: values.name,
       email: values.email,
       whatsapp: values.whatsapp,
     };
-    // Se cerró el Widget sin pagar: se reabre la misma orden, sin captcha (no se crea otra). El
-    // ref evita que un doble toque abra dos Widgets antes de que el botón se deshabilite.
-    if (startCheckout.canReopen(order)) {
-      if (reopening.current) return;
-      reopening.current = true;
-      setCaptchaMissing(false);
-      startCheckout.mutate(
-        { ...order, captchaToken: "" },
-        {
-          onSettled: () => {
-            reopening.current = false;
-          },
-        },
-      );
-      return;
-    }
-    const token = captchaToken.current;
-    if (!token) {
-      setCaptchaMissing(true);
-      return;
-    }
+    // Antes de crear otra orden, el caso de uso reabre la que se cerró sin pagar en esta página o
+    // la pendiente de este navegador (tras recargar, #168). Sin token y sin orden que reabrir,
+    // falla con CAPTCHA_REQUIRED sin crear nada. Un token de Turnstile sirve para una sola
+    // petición: se vacía al mandarlo y se monta otro captcha.
+    const token = captchaToken.current ?? "";
     captchaToken.current = null;
+    inFlight.current = true;
     setCaptchaMissing(false);
+    setResumedCents(null);
     startCheckout.mutate(
-      { ...order, captchaToken: token },
+      { ...order, shownTotalCop: totalCop, captchaToken: token },
       {
-        onSuccess: ({ order: created }) => {
-          if (student) rememberSessionPurchase(created.reference);
+        onSuccess: ({ order: started, reopened }) => {
+          if (student) rememberSessionPurchase(started.reference);
+          const cents = started.payment.amountInCents;
+          if (reopened && cents !== totalCop * 100) setResumedCents(cents);
         },
-        onSettled: () => setCaptchaKey((key) => key + 1),
+        onError: (error) => {
+          if (!token && error instanceof AppError && error.code === "CAPTCHA_REQUIRED") {
+            // No había orden que reabrir: falta el captcha, no es un error de la compra.
+            startCheckout.reset();
+            setCaptchaMissing(true);
+          }
+        },
+        onSettled: () => {
+          inFlight.current = false;
+          if (token) setCaptchaKey((key) => key + 1);
+        },
       },
     );
   });
@@ -272,7 +277,11 @@ export function CheckoutForm({
         </p>
         <p aria-live="polite" className="text-center text-sm">
           {startCheckout.isSuccess
-            ? "Abrimos la ventana de pago de Wompi. Si la cerraste sin pagar, puedes intentarlo de nuevo."
+            ? `${
+                resumedCents === null
+                  ? ""
+                  : `Retomamos tu pago pendiente por ${formatCop(resumedCents / 100)}. `
+              }Abrimos la ventana de pago de Wompi. Si la cerraste sin pagar, puedes intentarlo de nuevo.`
             : null}
         </p>
       </div>

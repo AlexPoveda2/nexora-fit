@@ -59,16 +59,20 @@ export type PaymentParams = {
   };
 };
 
+/** Una orden que se puede pagar (o volver a pagar) con el Widget. */
+export type PayableOrder = {
+  reference: string;
+  payment: PaymentParams;
+};
+
 /**
  * Orden recién creada. Siempre nace `pending` con los parámetros del Widget (ajuste A7), así que
  * no lleva estado: el que importa se consulta después con `getCurrentOrder`.
  */
-export type CreatedOrder = {
-  reference: string;
+export type CreatedOrder = PayableOrder & {
   priceCop: number;
   creditCop: number;
   totalCop: number;
-  payment: PaymentParams;
 };
 
 /** Margen para no reabrir el Widget con una orden a punto de vencer. */
@@ -79,7 +83,7 @@ export const REOPEN_MARGIN_MS = 60_000;
  * pagar, se reabre con los mismos parámetros mientras no venzan. Crear otra orden dejaría el
  * crédito reservado en la primera y la segunda se cobraría completa.
  */
-export function canReopenOrder(order: CreatedOrder, now: number): boolean {
+export function canReopenOrder(order: PayableOrder, now: number): boolean {
   const expires = Date.parse(order.payment.expirationTime);
   return Number.isFinite(expires) && expires - REOPEN_MARGIN_MS > now;
 }
@@ -101,4 +105,33 @@ export type CurrentOrder = {
   product: { slug: string; name: string };
   /** `null` mientras la orden no esté aprobada. */
   result: CheckoutResult | null;
+  /**
+   * Los mismos parámetros del Widget con que se creó, solo mientras la orden siga `pending` y el
+   * Widget no haya vencido (#239 del back); `null` en cualquier otro caso.
+   */
+  payment: PaymentParams | null;
 };
+
+/**
+ * La orden pendiente de este navegador que se puede reabrir desde el checkout de `productSlug`
+ * con `email` (p. ej. tras recargar la página), o `null`. Tiene que ser del mismo producto y del
+ * mismo correo (el crédito de la mejora al pack depende del correo), no estar por vencer y no
+ * cobrar más que el total que muestra la página (`shownTotalCop`): puede ser menos, porque la
+ * orden pendiente tiene reservado el crédito y la cotización ya no lo descuenta. Solo se usa al
+ * pulsar «Pagar»: una orden puede seguir `pending` mientras PSE o Nequi terminan, y reabrirla
+ * sola podría acabar en un cobro doble.
+ */
+export function reopenableOrder(
+  current: CurrentOrder | null,
+  wanted: { productSlug: string; email: string; shownTotalCop: number },
+  now: number,
+): PayableOrder | null {
+  if (current?.status !== "pending" || current.payment === null) return null;
+  if (current.product.slug !== wanted.productSlug) return null;
+  const { customerData, amountInCents } = current.payment;
+  if (customerData.email.trim().toLowerCase() !== wanted.email.trim().toLowerCase()) return null;
+  // En centavos, como los firma la API: no se convierte el monto del Widget.
+  if (amountInCents > wanted.shownTotalCop * 100) return null;
+  const order = { reference: current.reference, payment: current.payment };
+  return canReopenOrder(order, now) ? order : null;
+}
