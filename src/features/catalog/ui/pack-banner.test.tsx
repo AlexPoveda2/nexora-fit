@@ -14,6 +14,7 @@ it("muestra la suma de los 4 tachada antes del precio del pack", () => {
   ).toBeInTheDocument();
   expect(screen.getByText("$ 640.000").tagName).toBe("S");
   expect(screen.getByText("$ 240.000")).toBeInTheDocument();
+  expect(screen.getByText("Ahorra 62 %")).toBeInTheDocument();
 });
 
 it("el botón lleva al checkout del pack y no es rojo sobre rojo", () => {
