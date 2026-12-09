@@ -109,3 +109,166 @@ it("falla si un plan comprado llega sin vencimiento o progreso, en vez de invent
 
   await expect(repo.overview()).rejects.toThrow("boxeo");
 });
+
+// Respuestas reales de develop (llave de verificación con Boxeo y su personalizado).
+const boxeoPlanResponse = {
+  plan: { slug: "boxeo", name: "Boxeo" },
+  custom: false,
+  expires_at: "2026-12-14T00:05:50.428005Z",
+  levels: [
+    {
+      level: "basic",
+      weeks: 4,
+      days_per_week: 3,
+      minutes_per_session: 50,
+      outcome: "Dominas los fundamentos de boxeo.",
+    },
+    {
+      level: "intermediate",
+      weeks: 4,
+      days_per_week: 4,
+      minutes_per_session: 60,
+      outcome: "Avanzas al siguiente nivel de boxeo.",
+    },
+  ],
+};
+
+const boxeoBasicResponse = {
+  plan: { slug: "boxeo", name: "Boxeo" },
+  level: "basic",
+  weeks: [
+    {
+      number: 1,
+      days: [
+        {
+          id: "e645c03f-2c21-41d1-8c51-1654d31e2b2e",
+          number: 1,
+          title: "Boxeo — Día 1",
+          duration_min: 50,
+          completed_at: null,
+          blocks: [
+            {
+              type: "warmup",
+              title: "Calentamiento",
+              exercises: [
+                {
+                  name: "Movilidad articular general",
+                  sets: null,
+                  reps_or_time: "5 min",
+                  rest: null,
+                  notes: null,
+                  videos: [],
+                },
+              ],
+            },
+            {
+              type: "main",
+              title: "Trabajo principal",
+              exercises: [
+                {
+                  name: "Combinación 1-2",
+                  sets: "3 rondas",
+                  reps_or_time: "2 min",
+                  rest: null,
+                  notes: null,
+                  videos: [
+                    { id: "BOX-GOL-001", title: "Golpe recto", poster_url: null },
+                    { id: "BOX-GOL-002", title: "Golpe cruzado", poster_url: null },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+it("plan pide GET /me/plans/{slug} y mapea los niveles", async () => {
+  const get = jest.fn().mockResolvedValue({ data: boxeoPlanResponse });
+  const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+  const plan = await repo.plan("boxeo");
+
+  expect(get).toHaveBeenCalledWith("/api/v1/me/plans/boxeo");
+  expect(plan).toEqual({
+    slug: "boxeo",
+    name: "Boxeo",
+    custom: false,
+    expiresAt: "2026-12-14T00:05:50.428005Z",
+    levels: [
+      {
+        level: "basic",
+        weeks: 4,
+        daysPerWeek: 3,
+        minutesPerSession: 50,
+        outcome: "Dominas los fundamentos de boxeo.",
+      },
+      {
+        level: "intermediate",
+        weeks: 4,
+        daysPerWeek: 4,
+        minutesPerSession: 60,
+        outcome: "Avanzas al siguiente nivel de boxeo.",
+      },
+    ],
+  });
+});
+
+it("plan descarta un nivel que el front no conoce", async () => {
+  const get = jest.fn().mockResolvedValue({
+    data: {
+      ...boxeoPlanResponse,
+      levels: [{ ...boxeoPlanResponse.levels[0]!, level: "advanced" }],
+    },
+  });
+  const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+  expect((await repo.plan("boxeo")).levels).toEqual([]);
+});
+
+it("level pide GET /me/plans/{slug}/levels/{level} y mapea semanas, días y ejercicios", async () => {
+  const get = jest.fn().mockResolvedValue({ data: boxeoBasicResponse });
+  const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+  const level = await repo.level("boxeo", "basic");
+
+  expect(get).toHaveBeenCalledWith("/api/v1/me/plans/boxeo/levels/basic");
+  expect(level.plan).toEqual({ slug: "boxeo", name: "Boxeo" });
+  expect(level.level).toBe("basic");
+  const [day] = level.weeks[0]!.days;
+  expect(day).toMatchObject({
+    id: "e645c03f-2c21-41d1-8c51-1654d31e2b2e",
+    number: 1,
+    title: "Boxeo — Día 1",
+    durationMin: 50,
+    completedAt: null,
+  });
+  expect(day!.blocks[1]).toEqual({
+    type: "main",
+    title: "Trabajo principal",
+    exercises: [
+      {
+        name: "Combinación 1-2",
+        sets: "3 rondas",
+        repsOrTime: "2 min",
+        rest: null,
+        notes: null,
+        videos: [
+          { id: "BOX-GOL-001", title: "Golpe recto", posterUrl: null },
+          { id: "BOX-GOL-002", title: "Golpe cruzado", posterUrl: null },
+        ],
+      },
+    ],
+  });
+});
+
+it("escapa el slug en la ruta", async () => {
+  const get = jest.fn().mockResolvedValue({ data: boxeoPlanResponse });
+  const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+  await repo.plan("p-3h8k2q/../x");
+
+  expect(get).toHaveBeenCalledWith("/api/v1/me/plans/p-3h8k2q%2F..%2Fx");
+});
