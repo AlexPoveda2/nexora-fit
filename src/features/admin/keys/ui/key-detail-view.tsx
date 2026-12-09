@@ -14,6 +14,7 @@ import {
 import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { formatCop } from "@/shared/lib/format-cop";
+import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate, formatDateTime } from "@/shared/lib/format-date";
 import {
   Accordion,
@@ -44,8 +45,6 @@ import {
   type KeySession,
   type OrderRef,
 } from "../domain/key";
-
-import { lastMoment } from "../domain/key-actions";
 
 import { BackLink } from "./back-link";
 import { KEYS_PATH } from "./paths";
@@ -446,7 +445,9 @@ function CreditRow({ credit }: { credit: KeyCredit }) {
         <Badge variant={state.tone}>{state.label}</Badge>
       </span>
       <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
-        <span>Vence el {formatDate(credit.expiresAt)}</span>
+        {/* Como un acceso: sirve mientras `at < expires_at` (el de la mejora al pack es el
+            `ends_at` del plan que lo generó). */}
+        <span>Vence el {formatDate(lastMoment(credit.expiresAt))}</span>
         {credit.origin ? (
           <>
             <span aria-hidden>·</span>

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { orderPath } from "@/features/admin/orders";
 import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
+import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate } from "@/shared/lib/format-date";
 import {
   AlertDialog,
@@ -50,7 +51,6 @@ import {
   emailTakenBy,
   isSuperseded,
   lastDay,
-  lastMoment,
   NAME_MAX,
   rejectedContactField,
   rejectedCourtesyField,

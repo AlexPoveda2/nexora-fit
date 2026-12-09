@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { formatCop } from "@/shared/lib/format-cop";
+import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate, formatDateTime } from "@/shared/lib/format-date";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -205,7 +206,8 @@ function EntitlementRow({ entitlement }: { entitlement: OrderEntitlement }) {
     <li className="border-border flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border px-4 py-3">
       <span className="font-medium">{entitlementText(entitlement)}</span>
       <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-        {formatDate(entitlement.startsAt)} – {formatDate(entitlement.endsAt)}
+        {/* `ends_at` es exclusivo: se muestra el último día en que sirve, como en Alumnos. */}
+        {formatDate(entitlement.startsAt)} – {formatDate(lastMoment(entitlement.endsAt))}
         {entitlement.revoked ? <Badge variant="neutral">Revocado</Badge> : null}
       </span>
     </li>

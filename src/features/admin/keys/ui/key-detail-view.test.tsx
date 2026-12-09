@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { AppError } from "@/shared/domain/errors";
+import { formatDate } from "@/shared/lib/format-date";
 import { FakeKeysRepository, sampleKey } from "@/test/fakes/fake-keys-repository";
 import { renderWithContainer } from "@/test/render";
 
@@ -86,7 +87,8 @@ const full = sampleKey({
       id: "c-1",
       kind: "pack_upgrade",
       amountCop: 160000,
-      expiresAt: "2027-12-14T02:22:19Z",
+      // Medianoche del 14 en Colombia: el último día en que sirve es el 13.
+      expiresAt: "2027-12-14T05:00:00Z",
       state: "reserved",
       origin: { id: "o-origen", reference: "NXF-NAKP24" },
       usedBy: { id: "o-link", reference: "NXF-LINK01" },
@@ -180,6 +182,9 @@ it("créditos con su estado y las órdenes que lo generaron y lo tienen reservad
   expect(within(creditos).getByText(/Mejora al pack/)).toBeInTheDocument();
   expect(within(creditos).getByText("Reservado")).toBeInTheDocument();
   expect(within(creditos).getByText(/Reservado en/)).toBeInTheDocument();
+  expect(
+    within(creditos).getByText(`Vence el ${formatDate("2027-12-13T12:00:00-05:00")}`),
+  ).toBeInTheDocument();
   expect(within(creditos).getByRole("link", { name: "NXF-LINK01" })).toHaveAttribute(
     "href",
     "/admin/ordenes/o-link",

@@ -114,6 +114,9 @@ describe("plan por renovar", () => {
     // 9 dic 1:00 a. m. en Bogotá: mañana.
     expect(daysUntil("2026-12-09T06:00:00Z", now)).toBe(1);
     expect(daysUntil("2026-12-07T12:00:00Z", now)).toBe(0);
+    // expires_at es exclusivo (#179): medianoche del 10 en Bogotá → el último día es el 9.
+    expect(daysUntil("2026-12-10T05:00:00Z", now)).toBe(1);
+    expect(daysUntil("2026-12-09T05:00:00Z", now)).toBe(0);
     expect(daysUntil("x", now)).toBe(0);
   });
 

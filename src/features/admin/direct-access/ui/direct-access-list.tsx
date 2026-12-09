@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, MessageCircle, Search } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 
 import { errorMessage } from "@/shared/lib/error-messages";
+import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate } from "@/shared/lib/format-date";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -223,7 +224,8 @@ function BuyersList({
 }
 
 function BuyerItem({ buyer }: { buyer: DirectAccessBuyer }) {
-  const expires = formatDate(buyer.expiresAt);
+  // `expires_at` es exclusivo: el último día en que sirve, como en Alumnos.
+  const expires = formatDate(lastMoment(buyer.expiresAt));
   return (
     <AccordionItem
       value={buyer.keyId}

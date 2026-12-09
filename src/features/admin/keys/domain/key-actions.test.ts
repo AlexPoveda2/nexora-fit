@@ -10,7 +10,6 @@ import {
   InvalidContactError,
   isSuperseded,
   lastDay,
-  lastMoment,
   rejectedContactField,
   rejectedCourtesyField,
   untilRange,
@@ -118,13 +117,11 @@ describe("fechas de los accesos (Colombia)", () => {
 
   it("ends_at es exclusivo: ajustado hasta el 31 termina el 1 a medianoche", () => {
     expect(lastDay("2027-01-01T05:00:00Z")).toBe("2026-12-31");
-    expect(lastMoment("2027-01-01T05:00:00Z")).toBe("2027-01-01T04:59:59.999Z");
     // Uno que termina a media tarde sirve hasta ese día.
     expect(lastDay("2026-12-19T04:43:55.100Z")).toBe("2026-12-18");
   });
 
   it("una fecha que no se puede leer no rompe la pantalla", () => {
-    expect(lastMoment("mañana")).toBe("mañana");
     expect(lastDay("mañana")).toBe("");
   });
 

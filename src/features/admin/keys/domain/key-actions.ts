@@ -112,16 +112,9 @@ const BOGOTA_DAY = new Intl.DateTimeFormat("en-CA", {
 export const bogotaToday = (now: Date) => BOGOTA_DAY.format(now);
 
 /**
- * El último instante en que sirve un acceso: `ends_at` es exclusivo (un acceso ajustado hasta el
- * 31 termina el 1 a medianoche). Para mostrar «hasta el 31/12» y no «hasta el 1/1». Una fecha que
- * no se puede leer se devuelve tal cual (`formatDate` muestra «fecha por confirmar»).
+ * El último día (Colombia) en que sirve, en el formato de `until`; "" si no se puede leer.
+ * `ends_at` es exclusivo, como en `lastMoment` (`@/shared/lib/access-end`).
  */
-export function lastMoment(endsAt: string): string {
-  const ms = Date.parse(endsAt);
-  return Number.isNaN(ms) ? endsAt : new Date(ms - 1).toISOString();
-}
-
-/** El último día (Colombia) en que sirve, en el formato de `until`; "" si no se puede leer. */
 export function lastDay(endsAt: string): string {
   const ms = Date.parse(endsAt);
   return Number.isNaN(ms) ? "" : BOGOTA_DAY.format(ms - 1);

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { AppError } from "@/shared/domain/errors";
+import { formatDate } from "@/shared/lib/format-date";
 import {
   FakeDirectAccessRepository,
   sampleBuyer,
@@ -48,6 +49,22 @@ it("lista a cada comprador con su ID, nombre, días y si envió el cuestionario"
   expect(pedroRow).toHaveTextContent(/Venció el/);
   expect(pedroRow).toHaveTextContent("Sin cuestionario");
   expect(screen.getByText("1–2 de 2")).toBeInTheDocument();
+});
+
+it("muestra el último día del acceso: expires_at es exclusivo (#179)", async () => {
+  const ana = sampleBuyer({
+    keyId: "k-ana",
+    publicId: "ANA234",
+    name: "Ana Paz",
+    active: false,
+    daysLeft: 0,
+    // Medianoche del 1 de diciembre en Colombia: el último día fue el 30 de noviembre.
+    expiresAt: "2026-12-01T05:00:00Z",
+  });
+  setup(new FakeDirectAccessRepository({ buyers: [ana] }));
+
+  const row = await screen.findByRole("button", { name: /ANA234/ });
+  expect(row).toHaveTextContent(`Venció el ${formatDate("2026-11-30T12:00:00-05:00")}`);
 });
 
 it("despliega el cuestionario con las respuestas en palabras", async () => {

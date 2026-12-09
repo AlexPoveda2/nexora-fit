@@ -97,11 +97,13 @@ const BOGOTA_DAY = new Intl.DateTimeFormat("en-CA", {
 const calendarDay = (ms: number) => Date.parse(`${BOGOTA_DAY.format(ms)}T00:00:00Z`);
 
 /**
- * Días de calendario (hora de Colombia) hasta `expiresAt`: 0 si vence hoy, 1 si mañana. Así la
- * insignia coincide con «Vence el …» de la tarjeta. El overview no trae los días de cada plan.
+ * Días de calendario (hora de Colombia) hasta el último día en que sirve: 0 si es hoy, 1 si es
+ * mañana. `expiresAt` es exclusivo (como en `lastMoment` de `@/shared/lib/access-end`): se cuenta
+ * hasta 1 ms antes, para que la insignia coincida con «Vence el …» de la tarjeta. El overview no
+ * trae los días de cada plan.
  */
 export function daysUntil(expiresAt: string, now: number): number {
-  const end = Date.parse(expiresAt);
+  const end = Date.parse(expiresAt) - 1;
   if (!Number.isFinite(end)) return 0;
   return Math.max(0, Math.round((calendarDay(end) - calendarDay(now)) / DAY_MS));
 }
