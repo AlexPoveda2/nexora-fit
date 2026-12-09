@@ -171,12 +171,19 @@ export function DayEditor({ plan, day, weekNumber }: DayEditorProps) {
   const onLoadImported = useCallback(
     (parsed: ParsedDay) => {
       const before = draftRef.current;
-      setDraft(loadParsedDay(before, parsed));
+      const loaded = loadParsedDay(before, parsed);
+      setDraft(loaded);
+      // Los «Deshacer» de antes eran del contenido reemplazado: ya no aplican.
+      undoToasts.current.forEach((id) => toast.dismiss(id));
+      undoToasts.current.clear();
       offerUndo(
         "Rutina cargada. Revísala y toca «Guardar día».",
-        // El contador sigue: ninguna key ya usada se repite después de deshacer.
-        (current) => ({ draft: { ...before, seq: current.seq }, restored: true }),
-        "",
+        // Solo si no se editó después; el contador sigue para no repetir ninguna key.
+        (current) =>
+          current === loaded
+            ? { draft: { ...before, seq: current.seq }, restored: true }
+            : { draft: current, restored: false },
+        "No se pudo deshacer: ya editaste la rutina cargada.",
       );
     },
     [offerUndo],

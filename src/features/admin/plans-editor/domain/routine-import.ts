@@ -46,7 +46,8 @@ export class InvalidRoutineTextError extends AppError {
 /** Qué falla en el texto antes de mandarlo, o `undefined` si se puede leer. */
 export function routineTextIssue(text: string): string | undefined {
   if (text.trim() === "") return "Pega el texto de la rutina.";
-  if (text.length > MAX_ROUTINE_TEXT) {
+  // Caracteres como los cuenta la API (un emoji es uno, no dos).
+  if ([...text].length > MAX_ROUTINE_TEXT) {
     return `El texto es muy largo: máximo ${MAX_ROUTINE_TEXT.toLocaleString("es-CO")} caracteres. Pega menos semanas a la vez.`;
   }
   return undefined;

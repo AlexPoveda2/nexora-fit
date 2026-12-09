@@ -549,6 +549,21 @@ describe("importar desde texto", () => {
     expect(saveBar()).not.toBeInTheDocument();
   });
 
+  it("«Deshacer» no pisa lo que se editó después de cargar", async () => {
+    const { user, dialog } = await openImport();
+
+    await user.type(within(dialog).getByLabelText("Texto de la rutina"), "x");
+    await user.click(within(dialog).getByRole("button", { name: "Ver vista previa" }));
+    await user.click(await within(dialog).findByRole("button", { name: "Cargar en el editor" }));
+    await user.type(screen.getByLabelText("Título del día"), " suave");
+    await user.click(await screen.findByRole("button", { name: "Deshacer" }));
+
+    expect(
+      await screen.findByText("No se pudo deshacer: ya editaste la rutina cargada."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Título del día")).toHaveValue("Lunes suave");
+  });
+
   it("cambiar el texto borra la vista previa; un error de la API se muestra en ella", async () => {
     const plansEditor = new FakePlansEditorRepository({
       errors: { parseRoutine: [undefined, new AppError("NETWORK_ERROR", 0)] },

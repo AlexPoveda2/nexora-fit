@@ -88,7 +88,6 @@ function ImportBody({ at, onLoad }: Pick<ImportRoutineDialogProps, "at" | "onLoa
   const [chosen, setChosen] = useState(0);
   const preview = useMutation({
     mutationFn: (value: string) => previewRoutine(plansEditor, value),
-    onSuccess: (result) => setChosen(suggestedDayIndex(result.days, at)),
   });
 
   const textError = preview.error instanceof InvalidRoutineTextError ? preview.error.issue : null;
@@ -101,7 +100,10 @@ function ImportBody({ at, onLoad }: Pick<ImportRoutineDialogProps, "at" | "onLoa
           className="flex min-w-0 flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
-            preview.mutate(text);
+            // Por llamada: solo la última respuesta elige el día (una vieja, descartada, no).
+            preview.mutate(text, {
+              onSuccess: (result) => setChosen(suggestedDayIndex(result.days, at)),
+            });
           }}
         >
           <div className="flex flex-col gap-1.5">
@@ -296,15 +298,23 @@ function DayPreview({ day, unknown }: { day: ParsedDay; unknown: ReadonlySet<str
                     ) : null}
                     {exercise.videoIds.length > 0 ? (
                       <span className="flex flex-wrap gap-1">
-                        {exercise.videoIds.map((id) =>
+                        {exercise.videoIds.map((id, v) =>
                           unknown.has(id) ? (
-                            <Badge key={id} variant="danger" className="font-mono normal-case">
+                            <Badge
+                              key={`${id}-${v}`}
+                              variant="danger"
+                              className="font-mono normal-case"
+                            >
                               <CircleAlert aria-hidden />
                               {id}
                               <span className="sr-only">(no existe)</span>
                             </Badge>
                           ) : (
-                            <Badge key={id} variant="neutral" className="font-mono normal-case">
+                            <Badge
+                              key={`${id}-${v}`}
+                              variant="neutral"
+                              className="font-mono normal-case"
+                            >
                               {id}
                             </Badge>
                           ),

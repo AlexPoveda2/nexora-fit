@@ -19,6 +19,10 @@ describe("routineTextIssue", () => {
     expect(routineTextIssue("x".repeat(MAX_ROUTINE_TEXT))).toBeUndefined();
     expect(routineTextIssue("x".repeat(MAX_ROUTINE_TEXT + 1))).toMatch(/muy largo/);
   });
+
+  it("cuenta un emoji como un carácter, igual que la API", () => {
+    expect(routineTextIssue("💪".repeat(MAX_ROUTINE_TEXT))).toBeUndefined();
+  });
 });
 
 it("propone el día con la misma semana y número; si no está, el primero", () => {
