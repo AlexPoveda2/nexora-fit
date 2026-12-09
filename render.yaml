@@ -46,6 +46,8 @@ services:
         sync: false # https://nexorafit-api-prod.onrender.com
       - key: NEXT_PUBLIC_INDEXABLE
         value: "false" # se cambia a "true" el día del lanzamiento (guía front §9.5)
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false # dominio final (https://…, sin barra): obligatorio para indexar; vacío usa *.onrender.com
       - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
         sync: false # sitio de Turnstile de prod (par de TURNSTILE_SECRET_KEY del back de prod)
       - key: FRONT_PROXY_SECRET

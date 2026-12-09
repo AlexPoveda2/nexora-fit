@@ -26,12 +26,22 @@ const envSchema = z
     // Cuántos proxies propios hay delante del front y agregan su valor a X-Forwarded-For (en Render,
     // su balanceador: 1). El middleware toma la IP en esa posición contando desde la derecha.
     TRUSTED_PROXY_HOPS: z.coerce.number().int().min(1).default(1),
+    // URL pública del sitio, sin barra final (p. ej. https://nexorafit.com): base de las URL
+    // absolutas de Open Graph, canonical y sitemap (TF-63). Sin ella se usa RENDER_EXTERNAL_URL
+    // (la *.onrender.com que Render define) y, en local, http://localhost:3000.
+    NEXT_PUBLIC_SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
+    RENDER_EXTERNAL_URL: z.url({ protocol: /^https?$/ }).optional(),
     // Render define RENDER=true en el build y al correr el servicio.
     RENDER: z.string().optional(),
   })
   .refine((vars) => vars.RENDER !== "true" || vars.FRONT_PROXY_SECRET !== undefined, {
     message: "En Render falta FRONT_PROXY_SECRET (el mismo valor que en el back del ambiente).",
     path: ["FRONT_PROXY_SECRET"],
+  })
+  // Indexar con la URL de Render o de localhost en canonical y sitemap sería peor que no indexar.
+  .refine((vars) => !vars.NEXT_PUBLIC_INDEXABLE || vars.NEXT_PUBLIC_SITE_URL !== undefined, {
+    message: "Con NEXT_PUBLIC_INDEXABLE=true falta NEXT_PUBLIC_SITE_URL (el dominio público).",
+    path: ["NEXT_PUBLIC_SITE_URL"],
   });
 
 export const env = envSchema.parse({
@@ -41,5 +51,7 @@ export const env = envSchema.parse({
   // "" cuenta como no definida: así una línea vacía en .env no rompe el arranque local.
   FRONT_PROXY_SECRET: process.env.FRONT_PROXY_SECRET || undefined,
   TRUSTED_PROXY_HOPS: process.env.TRUSTED_PROXY_HOPS || undefined,
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || undefined,
+  RENDER_EXTERNAL_URL: process.env.RENDER_EXTERNAL_URL || undefined,
   RENDER: process.env.RENDER,
 });

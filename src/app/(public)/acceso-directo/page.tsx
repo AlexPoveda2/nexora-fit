@@ -9,6 +9,8 @@ import {
   OfferCta,
 } from "@/features/catalog";
 
+import { publicPageMetadata } from "../page-metadata";
+
 // Precio y días del acceso directo con ISR de 5 min (planeación front §2.1, guía §5.1).
 export const revalidate = 300;
 
@@ -16,11 +18,11 @@ const title = "Acceso directo · Nexora Fit";
 const description =
   "Chat directo con Sam para armar tu plan. Si tomas el plan personalizado, te descuenta lo que pagaste.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title,
   description,
-  openGraph: { title, description, type: "website", locale: "es_CO" },
-};
+  path: "/acceso-directo",
+});
 
 // Página del acceso directo (planeación §9.3 y §9.4): qué incluye y su precio, cómo funciona,
 // el descuento en el plan personalizado y la compra al final. Sin acceso directo a la venta
