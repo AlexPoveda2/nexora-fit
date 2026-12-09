@@ -1,0 +1,93 @@
+import {
+  daysLeftLabel,
+  firstName,
+  hasNoPlans,
+  isRunningOut,
+  progressLabel,
+  progressPercent,
+  type Overview,
+} from "./overview";
+
+describe("firstName", () => {
+  it("saluda con el primer nombre del nombre completo del checkout", () => {
+    expect(firstName("Laura Gómez")).toBe("Laura");
+    expect(firstName("  María José   Ruiz ")).toBe("María");
+  });
+
+  it("deja igual un nombre de una sola palabra", () => {
+    expect(firstName("Laura")).toBe("Laura");
+  });
+
+  it("devuelve vacío si no hay nombre", () => {
+    expect(firstName("   ")).toBe("");
+  });
+});
+
+describe("progreso", () => {
+  it("calcula el porcentaje redondeado", () => {
+    expect(progressPercent({ completedDays: 5, totalDays: 24 })).toBe(21);
+    expect(progressPercent({ completedDays: 24, totalDays: 24 })).toBe(100);
+  });
+
+  it("un plan sin días cargados va en 0 sin dividir por cero", () => {
+    expect(progressPercent({ completedDays: 0, totalDays: 0 })).toBe(0);
+  });
+
+  it("nunca pasa de 100 aunque la API cuente de más", () => {
+    expect(progressPercent({ completedDays: 30, totalDays: 24 })).toBe(100);
+  });
+
+  it("dice cuántos días lleva", () => {
+    expect(progressLabel({ completedDays: 5, totalDays: 24 })).toBe("5 de 24 días");
+    expect(progressLabel({ completedDays: 0, totalDays: 1 })).toBe("0 de 1 día");
+  });
+});
+
+describe("acceso directo", () => {
+  it("dice los días que quedan en singular y plural", () => {
+    const status = { active: true, questionnaireCompleted: false };
+    expect(daysLeftLabel({ ...status, daysLeft: 21 })).toBe("Quedan 21 días");
+    expect(daysLeftLabel({ ...status, daysLeft: 1 })).toBe("Queda 1 día");
+  });
+
+  it("dice que venció cuando ya no está activo", () => {
+    expect(daysLeftLabel({ active: false, daysLeft: 0, questionnaireCompleted: true })).toBe(
+      "Venció",
+    );
+  });
+
+  it("avisa con 3 días o menos mientras está activo", () => {
+    const status = { active: true, questionnaireCompleted: false };
+    expect(isRunningOut({ ...status, daysLeft: 4 })).toBe(false);
+    expect(isRunningOut({ ...status, daysLeft: 3 })).toBe(true);
+    expect(isRunningOut({ ...status, active: false, daysLeft: 0 })).toBe(false);
+  });
+});
+
+describe("hasNoPlans", () => {
+  const base: Overview = {
+    student: { name: "Pedro Ruiz", publicId: "FRPED3" },
+    customPlans: [],
+    ownedPlans: [],
+    lockedPlans: [{ slug: "boxeo", name: "Boxeo", unlock: null }],
+    packUpgrade: null,
+    directAccess: { active: true, daysLeft: 20, questionnaireCompleted: false },
+  };
+
+  it("es vacío si solo tiene el acceso directo", () => {
+    expect(hasNoPlans(base)).toBe(true);
+  });
+
+  it("no es vacío con un plan comprado o un personalizado", () => {
+    const owned = {
+      slug: "boxeo",
+      name: "Boxeo",
+      expiresAt: "2027-10-23T00:00:00Z",
+      renewal: null,
+      progress: { completedDays: 0, totalDays: 12 },
+    };
+    expect(hasNoPlans({ ...base, ownedPlans: [owned] })).toBe(false);
+    const custom = { slug: "p-3h8k2q", name: "Plan de Laura", expiresAt: "2027-06-27T00:00:00Z" };
+    expect(hasNoPlans({ ...base, customPlans: [custom] })).toBe(false);
+  });
+});

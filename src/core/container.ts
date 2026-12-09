@@ -18,6 +18,8 @@ import { HttpCheckoutRepository } from "@/features/checkout/infrastructure/http-
 import { WompiPaymentWidget } from "@/features/checkout/infrastructure/wompi-payment-widget";
 import type { HealthPort } from "@/features/health/application/get-health";
 import { HealthHttpRepository } from "@/features/health/infrastructure/health-http-repository";
+import type { StudentRepository } from "@/features/student/application/ports";
+import { HttpStudentRepository } from "@/features/student/infrastructure/http-student-repository";
 import type { CaptchaProvider } from "@/shared/domain/ports";
 import { TurnstileCaptchaProvider } from "@/shared/infrastructure/captcha/turnstile-captcha-provider";
 import { createHttpClient } from "@/shared/infrastructure/http/client";
@@ -35,6 +37,7 @@ export type Container = {
   paymentWidget: PaymentWidget;
   plansEditor: PlansEditorRepository;
   products: ProductsRepository;
+  student: StudentRepository;
   videos: VideosRepository;
   videoUploader: VideoUploader;
 };
@@ -52,6 +55,7 @@ export function createContainer(http: AxiosInstance = createHttpClient("")): Con
     paymentWidget: new WompiPaymentWidget(),
     plansEditor: new HttpPlansEditorRepository(http),
     products: new HttpProductsRepository(http),
+    student: new HttpStudentRepository(http),
     videos: new HttpVideosRepository(http),
     videoUploader: new TusVideoUploader(),
   };
