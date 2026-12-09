@@ -84,7 +84,7 @@ it("si la API no lo deja ver, muestra el error en el mismo recuadro", async () =
   const playback = new FakePlaybackRepository({ errors: [new AppError("NO_ACCESS", 403)] });
   setup({ playback, autoPlay: true });
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("No tienes acceso a este plan.");
+  expect(await screen.findByRole("alert")).toHaveTextContent("No tienes acceso a este video.");
 });
 
 it("un video sin versión lista lo dice en vez de un error genérico", async () => {
@@ -117,4 +117,19 @@ it("al desmontarse suelta la fuente", async () => {
   unmount();
 
   expect(mediaEngine.active).toHaveLength(0);
+});
+
+it("si al reintentar la API falla, muestra ese error sin volver a conectar la firma vieja", async () => {
+  const playback = new FakePlaybackRepository({
+    // Un 4xx no se reintenta solo (core/providers.tsx): p. ej. el acceso venció mientras miraba.
+    errors: [undefined, new AppError("NO_ACCESS", 403)],
+  });
+  const { user, mediaEngine } = setup({ playback, autoPlay: true });
+  await screen.findByLabelText("Golpe recto");
+
+  act(() => mediaEngine.active[0]!.fail(new AppError("PLAYBACK_FAILED", 403)));
+  await user.click(await screen.findByRole("button", { name: "Reintentar" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("No tienes acceso a este video.");
+  expect(mediaEngine.attachments).toHaveLength(1);
 });

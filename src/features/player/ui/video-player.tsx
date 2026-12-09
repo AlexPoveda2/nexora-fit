@@ -23,12 +23,17 @@ type VideoPlayerProps = {
   className?: string;
 };
 
-/** Con acceso, pero el video no tiene una versión lista (404 de `playback`, endpoints §8). */
-const NOT_READY = "Este video todavía no está disponible. Intenta más tarde.";
+/**
+ * Mensajes del reproductor que dicen «video» y no «plan»: con acceso pero sin una versión lista
+ * (404 de `playback`, endpoints §8) o sin acceso (403, también en técnicas y en la muestra).
+ */
+const PLAYER_MESSAGES: Record<string, string> = {
+  NOT_FOUND: "Este video todavía no está disponible. Intenta más tarde.",
+  NO_ACCESS: "No tienes acceso a este video.",
+};
 
 function playerErrorMessage(error: unknown): string {
-  if (error instanceof AppError && error.code === "NOT_FOUND") return NOT_READY;
-  return errorMessage(error);
+  return (error instanceof AppError && PLAYER_MESSAGES[error.code]) || errorMessage(error);
 }
 
 const ROUND_BUTTON =
@@ -41,8 +46,10 @@ const ROUND_BUTTON =
  *
  * Barreras blandas (planeación §7.7): `controlsList="nodownload"`, sin menú contextual, sin
  * imagen en imagen ni transmisión a otra pantalla. La pantalla completa nativa del `<video>` se
- * cambia por una del contenedor, para que la marca de agua siga encima (en iPhone, Safari usa la
- * suya y la marca no se ve: no se puede evitar).
+ * cambia por una del contenedor, para que la marca de agua siga encima: Chrome oculta el botón
+ * nativo (`nofullscreen`) y en Firefox, que lo muestra, se pasa al contenedor apenas entra. Lo que
+ * no se puede evitar: la pantalla completa propia de Safari (iPhone y Mac) y el botón de imagen en
+ * imagen de Firefox, que ignora `disablePictureInPicture`; ahí la marca no se ve.
  */
 export function VideoPlayer({
   videoId,
@@ -54,7 +61,8 @@ export function VideoPlayer({
   const { mediaEngine } = useContainer();
   const [requested, setRequested] = useState(autoPlay);
   const playback = usePlayback(videoId, requested);
-  const [mediaError, setMediaError] = useState<AppError | null>(null);
+  // Error de la reproducción, o de pedir otra firma con «Reintentar».
+  const [mediaError, setMediaError] = useState<unknown>(null);
   // Cada «Reintentar» vuelve a conectar aunque la firma nueva sea igual a la anterior.
   const [attempt, setAttempt] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -78,13 +86,18 @@ export function VideoPlayer({
 
   function retry() {
     setMediaError(null);
-    // La firma pudo vencer: se pide otra y, con ella, se vuelve a conectar (aunque llegue igual).
-    void playback.refetch().then(() => setAttempt((value) => value + 1));
+    // La firma pudo vencer: se pide otra. Si llega distinta, el efecto vuelve a conectar solo; si
+    // llega igual, se fuerza. Si falla, se muestra ese error.
+    void playback.refetch().then((result) => {
+      if (result.isError) setMediaError(result.error);
+      else if (result.data === data) setAttempt((value) => value + 1);
+    });
   }
 
   // Con la firma en mano, el `<video>` sigue montado aunque falle (el error va encima): así el
-  // efecto suelta la fuente al reintentar o al cerrar.
-  const error = mediaError ?? playback.error;
+  // efecto suelta la fuente al reintentar o al cerrar. El error de la consulta solo cuenta si
+  // todavía no hay firma.
+  const error = data ? mediaError : (mediaError ?? playback.error);
 
   return (
     <div
@@ -112,7 +125,7 @@ export function VideoPlayer({
             onContextMenu={(event) => event.preventDefault()}
           />
           {data.watermark ? <Watermark text={data.watermark} /> : null}
-          <FullscreenButton target={containerRef} />
+          <FullscreenButton target={containerRef} video={videoRef} />
           {error ? (
             <ErrorState
               className="bg-negro absolute inset-0 justify-center"
@@ -155,17 +168,35 @@ export function VideoPlayer({
   );
 }
 
-/** Pantalla completa del contenedor (video + marca). Oculto donde no hay API de pantalla completa. */
-function FullscreenButton({ target }: { target: React.RefObject<HTMLDivElement | null> }) {
+/**
+ * Pantalla completa del contenedor (video + marca). Oculto donde no hay API de pantalla completa.
+ * Si el `<video>` entra solo (botón nativo de Firefox), se pasa al contenedor.
+ */
+function FullscreenButton({
+  target,
+  video,
+}: {
+  target: React.RefObject<HTMLDivElement | null>;
+  video: React.RefObject<HTMLVideoElement | null>;
+}) {
   const [supported, setSupported] = useState(false);
   const [active, setActive] = useState(false);
 
   useEffect(() => {
     setSupported(document.fullscreenEnabled === true);
-    const onChange = () => setActive(document.fullscreenElement === target.current);
+    const onChange = () => {
+      if (video.current && document.fullscreenElement === video.current) {
+        void document
+          .exitFullscreen()
+          .then(() => target.current?.requestFullscreen())
+          .catch(() => {});
+        return;
+      }
+      setActive(document.fullscreenElement === target.current);
+    };
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
-  }, [target]);
+  }, [target, video]);
 
   if (!supported) return null;
   return (
@@ -174,8 +205,9 @@ function FullscreenButton({ target }: { target: React.RefObject<HTMLDivElement |
       className={cn(ROUND_BUTTON, "absolute top-2 right-2 size-11")}
       aria-label={active ? "Salir de pantalla completa" : "Pantalla completa"}
       onClick={() => {
-        if (document.fullscreenElement) void document.exitFullscreen();
-        else void target.current?.requestFullscreen();
+        // Puede negarse (sin permiso en un iframe): no es un error de la página.
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+        else void target.current?.requestFullscreen().catch(() => {});
       }}
     >
       {active ? (

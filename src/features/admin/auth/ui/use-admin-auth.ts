@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 
 import { useContainer } from "@/core/use-container";
 import { ADMIN_HOME_PATH, ADMIN_LOGIN_PATH } from "@/shared/lib/session-routes";
+import { PLAYBACK_QUERY_KEY } from "@/shared/lib/student-session";
 
 import { requestLogin, type RequestLoginInput } from "../application/use-cases/request-login";
 import { verifyLink } from "../application/use-cases/verify-link";
@@ -46,6 +47,9 @@ export function useVerifyOtp() {
     mutationFn: (input: VerifyOtpInput) => verifyOtp(adminAuth, input),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ["admin"] });
+      // Las firmas de video traen la marca de agua de quien las pidió (la vista previa del panel
+      // debe llevar el correo del admin, no el de un alumno o la muestra sin marca).
+      queryClient.removeQueries({ queryKey: PLAYBACK_QUERY_KEY });
       router.replace(ADMIN_HOME_PATH);
     },
   });

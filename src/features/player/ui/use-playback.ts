@@ -16,5 +16,9 @@ export function usePlayback(videoId: string, enabled: boolean) {
     enabled,
     staleTime: THIRTY_MINUTES,
     gcTime: THIRTY_MINUTES,
+    // Una firma nueva en segundo plano reiniciaría el video que se está viendo: solo se pide otra
+    // al volver a abrirlo o con «Reintentar».
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
