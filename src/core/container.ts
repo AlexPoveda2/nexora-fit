@@ -15,6 +15,8 @@ import type { CustomPlansRepository } from "@/features/admin/custom-plans/applic
 import { HttpCustomPlansRepository } from "@/features/admin/custom-plans/infrastructure/http-custom-plans-repository";
 import type { OrdersRepository } from "@/features/admin/orders/application/ports";
 import { HttpOrdersRepository } from "@/features/admin/orders/infrastructure/http-orders-repository";
+import type { KeysRepository } from "@/features/admin/keys/application/ports";
+import { HttpKeysRepository } from "@/features/admin/keys/infrastructure/http-keys-repository";
 import type { PlansEditorRepository } from "@/features/admin/plans-editor/application/ports";
 import { HttpPlansEditorRepository } from "@/features/admin/plans-editor/infrastructure/http-plans-editor-repository";
 import type { ProductsRepository } from "@/features/admin/products/application/ports";
@@ -50,6 +52,7 @@ export type Container = {
   health: HealthPort;
   mediaEngine: MediaEngine;
   orders: OrdersRepository;
+  keys: KeysRepository;
   paymentWidget: PaymentWidget;
   playback: PlaybackRepository;
   plansEditor: PlansEditorRepository;
@@ -74,6 +77,7 @@ export function createContainer(http: AxiosInstance = createHttpClient("")): Con
     health: new HealthHttpRepository(http),
     mediaEngine: new HlsMediaEngine(),
     orders: new HttpOrdersRepository(http),
+    keys: new HttpKeysRepository(http),
     paymentWidget: new WompiPaymentWidget(),
     playback: new HttpPlaybackRepository(http),
     plansEditor: new HttpPlansEditorRepository(http),
