@@ -12,7 +12,7 @@ function ContainerProbe() {
 it("entrega el contenedor de fakes a los componentes", () => {
   renderWithContainer(<ContainerProbe />);
 
-  expect(screen.getByText("Puertos: 16")).toBeInTheDocument();
+  expect(screen.getByText("Puertos: 17")).toBeInTheDocument();
 });
 
 it("falla con un mensaje claro si se usa fuera de <Providers>", () => {
