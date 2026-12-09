@@ -108,15 +108,14 @@ function SearchField({ filters, onChange }: Omit<OrderFiltersBarProps, "products
   const [synced, setSynced] = useState(filters.q);
   if (filters.q !== synced) {
     setSynced(filters.q);
-    // Lo que se acaba de buscar desde este campo no lo pisa (se perdería el espacio del final).
-    if (filters.q !== text.trim()) setText(filters.q);
+    // Lo que se acaba de buscar desde este campo no lo pisa: se perdería el espacio del final, o
+    // el código que se terminó de escribir por partes (se busca "" y el campo quedaría vacío).
+    if (filters.q !== searchText(text)) setText(filters.q);
   }
   const isCode = looksLikeAccessCode(text);
 
   useEffect(() => {
-    // Un código no se busca: la lista vuelve a mostrar todo, para no dejar resultados de la
-    // búsqueda anterior como si coincidieran con lo escrito.
-    const q = looksLikeAccessCode(text) ? "" : text.trim();
+    const q = searchText(text);
     if (q === filters.q) return;
     const timer = setTimeout(() => onChange(withFilters(filters, { q })), SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
@@ -158,6 +157,12 @@ function SearchField({ filters, onChange }: Omit<OrderFiltersBarProps, "products
     </div>
   );
 }
+
+/**
+ * Lo que se busca con el texto del campo. Un código no se busca: la lista vuelve a mostrar todo,
+ * para no dejar resultados de la búsqueda anterior como si coincidieran con lo escrito.
+ */
+const searchText = (text: string) => (looksLikeAccessCode(text) ? "" : text.trim());
 
 type FilterFieldsProps = OrderFiltersBarProps & { idPrefix: string };
 

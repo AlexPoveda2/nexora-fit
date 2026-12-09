@@ -3,6 +3,7 @@ import { AppError } from "@/shared/domain/errors";
 import {
   InvalidAccessCodeFormatError,
   looksLikeAccessCode,
+  mightBeAccessCode,
   normalizeAccessCode,
 } from "./access-code";
 
@@ -81,5 +82,67 @@ describe("looksLikeAccessCode", () => {
     expect(looksLikeAccessCode("carmenza")).toBe(false);
     expect(looksLikeAccessCode("laura@correo.com")).toBe(false);
     expect(looksLikeAccessCode("NXF-ABC123")).toBe(false);
+  });
+});
+
+describe("mightBeAccessCode", () => {
+  it("reconoce el código completo, como lo reconoce looksLikeAccessCode", () => {
+    expect(mightBeAccessCode("NXF-7KQ4-P9DM")).toBe(true);
+    expect(mightBeAccessCode("7KQ4-P9DM")).toBe(true);
+    expect(mightBeAccessCode("Laura NXF-7KQ4-P9DM.")).toBe(true);
+  });
+
+  it("reconoce un código a medias, con o sin prefijo", () => {
+    expect(mightBeAccessCode("NXF")).toBe(true);
+    expect(mightBeAccessCode("NXF-")).toBe(true);
+    expect(mightBeAccessCode("NXF-7K")).toBe(true);
+    expect(mightBeAccessCode("NXF-7KQ4-P9")).toBe(true);
+    expect(mightBeAccessCode("7KQ4-P9")).toBe(true);
+    expect(mightBeAccessCode("7KQ4")).toBe(true);
+    expect(mightBeAccessCode("KQ4")).toBe(true);
+    // El primer grupo, solo letras, con la pausa natural antes o después del guion.
+    expect(mightBeAccessCode("PDMK")).toBe(true);
+    expect(mightBeAccessCode("PDMK-")).toBe(true);
+    // Por eso una palabra de 4 letras del alfabeto tampoco va a la URL.
+    expect(mightBeAccessCode("Sara")).toBe(true);
+    expect(mightBeAccessCode("PDMK-7")).toBe(true);
+  });
+
+  it("no distingue mayúsculas", () => {
+    expect(mightBeAccessCode("nxf-7kq4-p9")).toBe(true);
+    expect(mightBeAccessCode("Nxf7kq4")).toBe(true);
+    expect(mightBeAccessCode("7kq4-p9")).toBe(true);
+  });
+
+  it("reconoce el código con espacios, también entre otras palabras", () => {
+    expect(mightBeAccessCode(" NXF 7KQ4 P9 ")).toBe(true);
+    expect(mightBeAccessCode("nxf 7kq4")).toBe(true);
+    expect(mightBeAccessCode("7kq4 p9")).toBe(true);
+    expect(mightBeAccessCode("Laura 7kq4 p9")).toBe(true);
+    expect(mightBeAccessCode("7KQ4\u00a0P9")).toBe(true);
+  });
+
+  it("reconoce el código con un carácter de más o texto pegado delante", () => {
+    expect(mightBeAccessCode("NXF-7KQ4-P9DM2")).toBe(true);
+    expect(mightBeAccessCode("Código:NXF-7KQ4-P9DM")).toBe(true);
+  });
+
+  it("cuenta las referencias de las órdenes, que empiezan igual", () => {
+    expect(mightBeAccessCode("NXF-8F3K2M")).toBe(true);
+  });
+
+  it("no confunde un nombre de una palabra, un correo ni un texto largo", () => {
+    expect(mightBeAccessCode("")).toBe(false);
+    expect(mightBeAccessCode("Fernanda")).toBe(false);
+    expect(mightBeAccessCode("Ana")).toBe(false);
+    expect(mightBeAccessCode("Laura Gómez")).toBe(false);
+    expect(mightBeAccessCode("laura@correo.com")).toBe(false);
+    expect(mightBeAccessCode("pedro7@correo.com")).toBe(false);
+    expect(mightBeAccessCode("Pedro Ruiz")).toBe(false);
+    expect(mightBeAccessCode("Ana Paz")).toBe(false);
+    expect(mightBeAccessCode("Eva Paz")).toBe(false);
+    expect(mightBeAccessCode("Ana-Paz")).toBe(false);
+    expect(mightBeAccessCode("nxf.coach@gmail.com")).toBe(false);
+    expect(mightBeAccessCode("Ana.")).toBe(false);
   });
 });

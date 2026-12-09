@@ -141,6 +141,83 @@ it("no busca un código de acceso: no va a la URL ni a la API, y ofrece Alumnos"
   expect(window.location.search).not.toContain("7KQ4");
 });
 
+// #178: un pedazo del código, escrito con una pausa o pegado por partes, tampoco va a la URL.
+it.each([
+  ["a medias", "NXF-7KQ4-P9"],
+  ["en minúsculas", "nxf-7kq4-p9"],
+  ["con espacios", "NXF 7KQ4 P9"],
+  ["sin prefijo", "7kq4-p9"],
+])("un código %s se busca, pero no va a la URL ni al enlace de vuelta", async (_, text) => {
+  const { user, orders } = setup();
+  await screen.findAllByRole("link", { name: "NXF-ABAHT4" });
+
+  await user.type(screen.getByLabelText("Buscar"), text);
+
+  await waitFor(() => expect(orders.listCalls.at(-1)?.filters.q).toBe(text));
+  expect(window.location.search).toBe("");
+  expect(ordersListHref()).toBe("/admin/ordenes");
+});
+
+it("un código que se termina de escribir por partes no borra el campo y muestra el aviso", async () => {
+  const { user, orders } = setup();
+  await screen.findAllByRole("link", { name: "NXF-ABAHT4" });
+  await user.type(screen.getByLabelText("Buscar"), "NXF-7KQ4-P9D");
+  await waitFor(() => expect(orders.listCalls.at(-1)?.filters.q).toBe("NXF-7KQ4-P9D"));
+
+  await user.type(screen.getByLabelText("Buscar"), "M");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Eso parece un código de acceso");
+  // Vuelve la lista completa (de la caché) y el campo conserva lo escrito.
+  expect(await screen.findAllByRole("link", { name: "NXF-ABAHT4" })).not.toHaveLength(0);
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  expect(screen.getByLabelText("Buscar")).toHaveValue("NXF-7KQ4-P9DM");
+  expect(window.location.search).toBe("");
+});
+
+it("con un código a medias en la búsqueda, los demás filtros sí van a la URL", async () => {
+  const { user, orders } = setup();
+  await screen.findAllByRole("link", { name: "NXF-ABAHT4" });
+  await user.type(screen.getByLabelText("Buscar"), "NXF-7KQ4");
+  await waitFor(() => expect(orders.listCalls.at(-1)?.filters.q).toBe("NXF-7KQ4"));
+
+  await user.type(screen.getByLabelText("Desde"), "2026-12-01");
+
+  await waitFor(() =>
+    expect(orders.listCalls.at(-1)?.filters).toMatchObject({ q: "NXF-7KQ4", from: "2026-12-01" }),
+  );
+  expect(window.location.search).toBe("?desde=2026-12-01");
+  expect(ordersListHref()).toBe("/admin/ordenes?desde=2026-12-01");
+});
+
+it("con un código a medias en la búsqueda, la página tampoco va a la URL", async () => {
+  const many = Array.from({ length: 25 }, (_, i) =>
+    sampleOrder({ id: `o-${i}`, reference: `NXF-ORD${String(i).padStart(3, "0")}` }),
+  );
+  const { user, orders } = setup(new FakeOrdersRepository({ orders: many }));
+  await screen.findByText("1–20 de 25");
+  await user.type(screen.getByLabelText("Buscar"), "NXF-");
+  await waitFor(() => expect(orders.listCalls.at(-1)?.filters.q).toBe("NXF-"));
+
+  await user.click(screen.getByRole("button", { name: /Siguiente/ }));
+
+  expect(await screen.findByText("21–25 de 25")).toBeInTheDocument();
+  expect(orders.listCalls.at(-1)?.filters).toMatchObject({ q: "NXF-", page: 2 });
+  expect(window.location.search).toBe("");
+  expect(ordersListHref()).toBe("/admin/ordenes");
+});
+
+it("una referencia (empieza por NXF, como el código) se busca sin ir a la URL", async () => {
+  const { user, orders } = setup();
+  await screen.findAllByRole("link", { name: "NXF-ABAHT4" });
+
+  await user.type(screen.getByLabelText("Buscar"), "NXF-ABAHT4");
+
+  await waitFor(() => expect(orders.listCalls.at(-1)?.filters.q).toBe("NXF-ABAHT4"));
+  expect(screen.queryByRole("link", { name: "NXF-PEDRO1" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Eso parece un código/)).not.toBeInTheDocument();
+  expect(window.location.search).toBe("");
+});
+
 it("busca nombres de 8 letras aunque usen solo letras del código (Fernanda)", async () => {
   const { user, orders } = setup();
   await screen.findAllByRole("link", { name: "NXF-ABAHT4" });
@@ -176,6 +253,16 @@ it("un código pegado en la URL se descarta", async () => {
 
   expect(orders.listCalls[0]?.filters.q).toBe("");
   expect(window.location.search).toBe("");
+});
+
+it("un código a medias que llega en la URL se busca, pero sale de la URL", async () => {
+  const { orders } = setup(undefined, "q=nxf-7kq4-p9&estado=approved");
+
+  await waitFor(() =>
+    expect(orders.listCalls[0]?.filters).toMatchObject({ q: "nxf-7kq4-p9", status: "approved" }),
+  );
+  expect(screen.getByLabelText("Buscar")).toHaveValue("nxf-7kq4-p9");
+  await waitFor(() => expect(window.location.search).toBe("?estado=approved"));
 });
 
 it("sin resultados ofrece ver todas, y avisa si el rango de fechas está al revés", async () => {

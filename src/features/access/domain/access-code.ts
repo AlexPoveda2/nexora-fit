@@ -65,3 +65,43 @@ export function looksLikeAccessCode(raw: string): boolean {
   if (isTypedCode(raw)) return true;
   return raw.split(/\s+/).some((word) => word !== "" && isTypedCode(word));
 }
+
+/**
+ * Puede ser un código de acceso, completo o a medias: lo que se va escribiendo o pegando por
+ * partes en un buscador (`NXF-7K`, `nxf 7kq4 p9`, `PDMK-`). Más amplio que `looksLikeAccessCode`,
+ * para decidir qué no se escribe en la URL: ni un pedazo del código va a la URL ni al historial
+ * (contrato §10.7). Cuenta:
+ * - `NXF` seguido de caracteres del alfabeto, también con texto pegado antes o después
+ *   («Código:NXF-7KQ4-P9DM2»). Incluye las referencias de las órdenes (`NXF-8F3K2M`), que
+ *   comparten prefijo y alfabeto;
+ * - sin prefijo, la forma `XXXX-XXXX` a medias: un grupo de 4 (`PDMK`, `7KQ4-`), solo o seguido
+ *   de otro de hasta 4, o un solo grupo de hasta 8 con algún dígito.
+ * Así también cuentan las palabras de 4 letras del alfabeto («Sara»): no van a la URL, aunque sí se
+ * buscan. No cuentan los demás nombres de una palabra sin dígitos («Ana», «Fernanda»), los de dos
+ * palabras sin la forma 4 + 4 («Ana Paz») ni los correos. Por eso un código sin prefijo ni guion
+ * cuyas primeras 5 o más letras no traen dígitos (`PDMKH`) no se distingue de un nombre.
+ */
+export function mightBeAccessCode(raw: string): boolean {
+  if (looksLikeAccessCode(raw)) return true;
+  return [raw, ...raw.split(/\s+/)].some(isCodeStart);
+}
+
+const CODE_CHARS = /^[2-9A-HJKMNP-TV-Z]*$/;
+const GROUP = 4;
+
+function isCodeStart(text: string): boolean {
+  const trimmed = text.toUpperCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  const compact = trimmed.replace(SEPARATORS, "");
+  const prefixAt = compact.indexOf(PREFIX);
+  if (prefixAt >= 0) {
+    // Lo que sigue a `NXF`, hasta el largo del cuerpo: después puede venir cualquier cosa.
+    const start = prefixAt + PREFIX.length;
+    return CODE_CHARS.test(compact.slice(start, start + 8));
+  }
+  if (compact === "" || compact.length > 8 || !CODE_CHARS.test(compact)) return false;
+  const [first = "", second, ...more] = trimmed.split(SEPARATORS).filter((group) => group !== "");
+  if (more.length > 0) return false;
+  if (second !== undefined) return first.length === GROUP && second.length <= GROUP;
+  // Un grupo de 4 solo es el primer grupo de un código (`PDMK`, `7KQ4-`).
+  return /\d/.test(first) || first.length === GROUP;
+}

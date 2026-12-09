@@ -2,8 +2,8 @@ import { isOrderStatus, type OrderStatus } from "./order";
 
 // Filtros de la lista de órdenes (`GET /admin/orders`). Viven en la URL de /admin/ordenes para que
 // volver del detalle o recargar deje la lista como estaba, y para que el inicio enlace a «las
-// ventas de hoy». La búsqueda (referencia, correo o nombre) también: un código de acceso nunca
-// llega aquí, la UI lo frena antes (contrato §10.7).
+// ventas de hoy». La búsqueda (referencia, correo o nombre) también, salvo si puede ser un código
+// de acceso, aunque sea a medias: esa no se escribe en la URL (`useOrderFilters`, contrato §10.7).
 
 export const ORDERS_PAGE_SIZE = 20;
 export const SEARCH_MAX_LENGTH = 120;
