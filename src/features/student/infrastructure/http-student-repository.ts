@@ -133,6 +133,7 @@ function toPlanLevel(data: StudentPlanLevelResponse): PlanLevel {
 }
 
 const planPath = (slug: string) => `/api/v1/me/plans/${encodeURIComponent(slug)}`;
+const progressPath = (dayId: string) => `/api/v1/me/progress/${encodeURIComponent(dayId)}`;
 
 // Solo en el navegador: la cookie nxf_session viaja por el proxy /api/v1 (guía front §5.4). Las
 // páginas privadas no se renderizan en el servidor con la sesión del alumno (guía front §5.1).
@@ -154,5 +155,13 @@ export class HttpStudentRepository implements StudentRepository {
       `${planPath(slug)}/levels/${level}`,
     );
     return toPlanLevel(data);
+  }
+
+  async markDay(dayId: string): Promise<void> {
+    await this.http.put(progressPath(dayId));
+  }
+
+  async unmarkDay(dayId: string): Promise<void> {
+    await this.http.delete(progressPath(dayId));
   }
 }

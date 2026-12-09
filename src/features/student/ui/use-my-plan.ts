@@ -5,6 +5,8 @@ import { LEVEL_QUERY_KEY, PLAN_QUERY_KEY } from "@/shared/lib/student-session";
 
 import type { LevelName } from "../domain/plan";
 
+import { useLevelSaving } from "./use-day-completion";
+
 /** Encabezado del plan (nombre y niveles): cambia poco, 5 min en caché. */
 export function useMyPlan(slug: string) {
   const { student } = useContainer();
@@ -15,12 +17,18 @@ export function useMyPlan(slug: string) {
   });
 }
 
-/** Semanas, días y rutina de un nivel con el progreso del alumno, 1 min en caché. */
+/**
+ * Semanas, días y rutina de un nivel con el progreso del alumno, 1 min en caché. Mientras un día
+ * se guarda no se vuelve a pedir (foco de la ventana, remontar): la respuesta pisaría el cambio
+ * optimista. Al terminar, la mutación lo invalida.
+ */
 export function usePlanLevel(slug: string, level: LevelName) {
   const { student } = useContainer();
+  const saving = useLevelSaving(slug, level);
   return useQuery({
     queryKey: [...LEVEL_QUERY_KEY, slug, level],
     queryFn: () => student.level(slug, level),
     staleTime: 60_000,
+    enabled: !saving,
   });
 }

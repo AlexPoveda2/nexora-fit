@@ -38,12 +38,22 @@ export function LevelRoutine({ slug, level }: { slug: string; level: LevelName }
 
   // Sin acceso al nivel con el plan en caché (venció con la página abierta): lo mismo que el plan.
   if (isNoAccess(query.error)) return <NoAccess slug={slug} heading="h2" />;
-  if (query.data) return <Weeks level={query.data} />;
+  if (query.data) return <Weeks slug={slug} levelName={level} level={query.data} />;
   if (query.isFetching || query.isPending || isSessionEnded(query.error)) return <WeeksSkeleton />;
   return <ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} />;
 }
 
-function Weeks({ level }: { level: PlanLevel }) {
+// `slug` y `levelName` son los de la clave de la consulta (los de la URL), no los que repite la
+// respuesta: el día completado actualiza esa clave.
+function Weeks({
+  slug,
+  levelName,
+  level,
+}: {
+  slug: string;
+  levelName: LevelName;
+  level: PlanLevel;
+}) {
   const [playing, setPlaying] = useState<Playing | null>(null);
   const open = firstOpenWeek(level.weeks);
 
@@ -85,7 +95,7 @@ function Weeks({ level }: { level: PlanLevel }) {
                   <ul className="flex flex-col gap-4">
                     {week.days.map((day) => (
                       <li key={day.id}>
-                        <DayRoutine day={day} onPlay={play} />
+                        <DayRoutine slug={slug} level={levelName} day={day} onPlay={play} />
                       </li>
                     ))}
                   </ul>
