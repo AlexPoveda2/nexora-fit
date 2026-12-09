@@ -1,5 +1,7 @@
 import type { AxiosInstance } from "axios";
 
+import { AppError } from "@/shared/domain/errors";
+
 import { HttpStudentRepository } from "./http-student-repository";
 
 // Prueba de contrato (guía front §11.2): respuesta real de `GET /me/overview` en la API local de
@@ -312,4 +314,75 @@ it("techniques pide GET /me/plans/{slug}/techniques y mapea categorías y videos
       ],
     },
   ]);
+});
+
+describe("cuestionario", () => {
+  // Respuesta real de `PUT /me/questionnaire` en la API local de develop.
+  const questionnaireResponse = {
+    goal: "Bajar de peso y aprender a boxear",
+    sports: ["BOX", "RUN"],
+    level: "basic",
+    days_available: 4,
+    injuries: "Rodilla derecha",
+    equipment: ["Lazo", "Rueda abdominal"],
+    age: 29,
+    submitted_at: "2026-12-09T02:12:41.269647Z",
+    updated_at: "2026-12-09T02:12:41.269647Z",
+  };
+  const questionnaire = {
+    goal: "Bajar de peso y aprender a boxear",
+    sports: ["BOX", "RUN"],
+    level: "basic",
+    daysAvailable: 4,
+    injuries: "Rodilla derecha",
+    equipment: ["Lazo", "Rueda abdominal"],
+    age: 29,
+    submittedAt: "2026-12-09T02:12:41.269647Z",
+    updatedAt: "2026-12-09T02:12:41.269647Z",
+  };
+
+  it("getQuestionnaire pide GET /me/questionnaire y lo mapea", async () => {
+    const get = jest.fn().mockResolvedValue({ data: questionnaireResponse });
+    const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+    await expect(repo.getQuestionnaire()).resolves.toEqual(questionnaire);
+    expect(get).toHaveBeenCalledWith("/api/v1/me/questionnaire");
+  });
+
+  it("getQuestionnaire devuelve null con el 404 (todavía no lo envió) y deja pasar lo demás", async () => {
+    const get = jest
+      .fn()
+      .mockRejectedValueOnce(new AppError("NOT_FOUND", 404))
+      .mockRejectedValueOnce(new AppError("NETWORK_ERROR", 0));
+    const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+    await expect(repo.getQuestionnaire()).resolves.toBeNull();
+    await expect(repo.getQuestionnaire()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
+  });
+
+  it("saveQuestionnaire hace PUT con el cuerpo en snake_case", async () => {
+    const put = jest.fn().mockResolvedValue({ data: questionnaireResponse });
+    const repo = new HttpStudentRepository({ put } as unknown as AxiosInstance);
+
+    const saved = await repo.saveQuestionnaire({
+      goal: "Bajar de peso y aprender a boxear",
+      sports: ["BOX", "RUN"],
+      level: "basic",
+      daysAvailable: 4,
+      injuries: "Rodilla derecha",
+      equipment: ["Lazo", "Rueda abdominal"],
+      age: 29,
+    });
+
+    expect(put).toHaveBeenCalledWith("/api/v1/me/questionnaire", {
+      goal: "Bajar de peso y aprender a boxear",
+      sports: ["BOX", "RUN"],
+      level: "basic",
+      days_available: 4,
+      injuries: "Rodilla derecha",
+      equipment: ["Lazo", "Rueda abdominal"],
+      age: 29,
+    });
+    expect(saved).toEqual(questionnaire);
+  });
 });

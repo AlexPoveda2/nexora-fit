@@ -2,9 +2,19 @@ import type { AxiosInstance } from "axios";
 
 import type { components } from "@/shared/infrastructure/api/schema";
 
+import { AppError } from "@/shared/domain/errors";
+
 import type { StudentRepository } from "../application/ports";
 import type { LockedPlan, Overview, OwnedPlan } from "../domain/overview";
 import { isLevelName, type LevelName, type MyPlan, type PlanLevel } from "../domain/plan";
+import {
+  FITNESS_LEVELS,
+  QUESTIONNAIRE_SPORTS,
+  type FitnessLevel,
+  type Questionnaire,
+  type QuestionnaireAnswers,
+  type QuestionnaireSport,
+} from "../domain/questionnaire";
 import type { TechniqueCategory } from "../domain/techniques";
 
 type Schemas = components["schemas"];
@@ -14,6 +24,29 @@ type StudentPlanResponse = Schemas["StudentPlanResponse"];
 type StudentPlanLevelResponse = Schemas["StudentPlanLevelResponse"];
 type StudentExerciseSchema = Schemas["StudentExerciseSchema"];
 type TechniqueCategorySchema = Schemas["TechniqueCategorySchema"];
+type QuestionnaireRequest = Schemas["QuestionnaireRequest"];
+type QuestionnaireResponse = Schemas["QuestionnaireResponse"];
+
+// En OpenAPI `sports` es texto libre: la API solo guarda estos códigos.
+const isSport = (value: string): value is QuestionnaireSport =>
+  (QUESTIONNAIRE_SPORTS as readonly string[]).includes(value);
+
+function toQuestionnaire(data: QuestionnaireResponse): Questionnaire {
+  if (!(FITNESS_LEVELS as readonly string[]).includes(data.level)) {
+    throw new Error("/me/questionnaire: nivel desconocido");
+  }
+  return {
+    goal: data.goal,
+    sports: data.sports.filter(isSport),
+    level: data.level as FitnessLevel,
+    daysAvailable: data.days_available,
+    injuries: data.injuries,
+    equipment: data.equipment,
+    age: data.age,
+    submittedAt: data.submitted_at,
+    updatedAt: data.updated_at,
+  };
+}
 
 function toTechniques(data: TechniqueCategorySchema[]): TechniqueCategory[] {
   return data.map(({ category, videos }) => ({
@@ -148,6 +181,7 @@ function toPlanLevel(data: StudentPlanLevelResponse): PlanLevel {
 }
 
 const planPath = (slug: string) => `/api/v1/me/plans/${encodeURIComponent(slug)}`;
+const QUESTIONNAIRE_PATH = "/api/v1/me/questionnaire";
 const progressPath = (dayId: string) => `/api/v1/me/progress/${encodeURIComponent(dayId)}`;
 
 // Solo en el navegador: la cookie nxf_session viaja por el proxy /api/v1 (guía front §5.4). Las
@@ -183,5 +217,30 @@ export class HttpStudentRepository implements StudentRepository {
 
   async unmarkDay(dayId: string): Promise<void> {
     await this.http.delete(progressPath(dayId));
+  }
+
+  async getQuestionnaire(): Promise<Questionnaire | null> {
+    try {
+      const { data } = await this.http.get<QuestionnaireResponse>(QUESTIONNAIRE_PATH);
+      return toQuestionnaire(data);
+    } catch (error) {
+      // 404: todavía no lo ha enviado (el formulario arranca vacío).
+      if (error instanceof AppError && error.code === "NOT_FOUND") return null;
+      throw error;
+    }
+  }
+
+  async saveQuestionnaire(answers: QuestionnaireAnswers): Promise<Questionnaire> {
+    const body: QuestionnaireRequest = {
+      goal: answers.goal,
+      sports: answers.sports,
+      level: answers.level,
+      days_available: answers.daysAvailable,
+      injuries: answers.injuries,
+      equipment: answers.equipment,
+      age: answers.age,
+    };
+    const { data } = await this.http.put<QuestionnaireResponse>(QUESTIONNAIRE_PATH, body);
+    return toQuestionnaire(data);
   }
 }

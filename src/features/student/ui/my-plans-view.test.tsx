@@ -74,6 +74,25 @@ it("muestra la tarjeta del acceso directo con los días restantes, sin WhatsApp"
   const card = await screen.findByRole("article", { name: "Habla con Sam" });
   expect(within(card).getByText("Quedan 21 días")).toBeInTheDocument();
   expect(within(card).queryByRole("link", { name: /whatsapp/i })).not.toBeInTheDocument();
+  expect(within(card).getByRole("link", { name: "Llenar cuestionario" })).toHaveAttribute(
+    "href",
+    "/mis-planes/cuestionario",
+  );
+});
+
+it("con el cuestionario enviado deja editarlo, y vencido no lo ofrece", async () => {
+  const overview: Overview = {
+    ...sampleOverview,
+    directAccess: { active: true, daysLeft: 9, questionnaireCompleted: true },
+  };
+  setup(new FakeStudentRepository({ overview }));
+
+  const card = await screen.findByRole("article", { name: "Habla con Sam" });
+  expect(within(card).queryByRole("link", { name: "Llenar cuestionario" })).not.toBeInTheDocument();
+  expect(within(card).getByRole("link", { name: "Editar mis respuestas" })).toHaveAttribute(
+    "href",
+    "/mis-planes/cuestionario",
+  );
 });
 
 it("avisa cuando al acceso directo le quedan 3 días o menos", async () => {
@@ -96,6 +115,7 @@ it("con el acceso directo vencido ofrece volver a tomarlo", async () => {
 
   const card = await screen.findByRole("article", { name: "Habla con Sam" });
   expect(within(card).getByText("Venció")).toBeInTheDocument();
+  expect(within(card).queryByRole("link", { name: /cuestionario|respuestas/ })).toBeNull();
   expect(within(card).getByRole("link", { name: "Ver el acceso directo" })).toHaveAttribute(
     "href",
     "/acceso-directo",
