@@ -646,7 +646,7 @@ nexora-fit/
 - **Sin `any`.** Si un dato viene de afuera sin tipo, se valida con Zod en `infrastructure/`.
 - **`type` para datos y `interface` para puertos.** Imports de tipos con `import type`.
 - **Exports con nombre**, salvo lo que Next.js exige como `default` (`page.tsx`, `layout.tsx`).
-- **Dinero:** enteros en COP (`priceCop: number`), formateados solo al mostrarlos con `formatCop()` (`Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 })`). Nunca se hacen cuentas de precios en el front: el total lo da la API.
+- **Dinero:** enteros en COP (`priceCop: number`), formateados solo al mostrarlos con `formatCop()` (`Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 })`). Nunca se hacen cuentas de precios en el front: el total lo da la API. Única excepción: el porcentaje de la insignia «Ahorra X %» (UX.md «Precios» del design system), que se deriva de dos precios de la API y se redondea hacia abajo (`shared/lib/savings.ts`, #115).
 - **Fechas:** la API envía ISO en UTC; se muestran con `Intl.DateTimeFormat("es-CO")`. Los cálculos de "días restantes" vienen de la API.
 - **Comentarios:** explican el *porqué*. Los puertos y casos de uso llevan una línea de documentación.
 - **Mensajes de error:** `src/shared/lib/error-messages.ts` traduce los `code` de la API (`INVALID_CODE`, `NO_ACCESS`…) a textos en español. Los componentes nunca muestran el `message` crudo del servidor.

@@ -16,8 +16,8 @@ type OfferCtaProps = {
 };
 
 // Cierre de /pack-completo y /acceso-directo: el precio y el botón de compra otra vez al final,
-// para que en el celular no haya que volver arriba a comprar. Sección clara con un solo `cta`
-// («Reglas del rojo» de VISUAL.md del design system).
+// para que en el celular no haya que volver arriba a comprar. Sección clara con un solo botón `cta`
+// («Reglas del rojo» de VISUAL.md del design system; la insignia «Ahorra X %» también es roja).
 export function OfferCta({ title, product, beforeCop, action }: OfferCtaProps) {
   return (
     <section aria-labelledby="oferta-titulo" className="bg-muted py-16 md:py-24">
