@@ -54,3 +54,18 @@ export function activeCountText(count: number): string {
 
 /** Quién pagó: el nombre si lo hay; si no (órdenes viejas), el correo. */
 export const payerText = (payment: RecentPayment) => payment.name ?? payment.email;
+
+/** El día de Colombia `YYYY-MM-DD` anterior a otro (cálculo de calendario, sin reloj). */
+function dayBefore(day: string): string {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * Los días de Colombia del periodo, los dos incluidos, para filtrar la lista de órdenes: `since` y
+ * `until` vienen con la hora de Colombia (`-05:00`), así que su fecha ya es la de allá, y `until`
+ * está excluido.
+ */
+export function periodDays(period: SalesPeriod): { from: string; to: string } {
+  return { from: period.since.slice(0, 10), to: dayBefore(period.until.slice(0, 10)) };
+}

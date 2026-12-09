@@ -13,6 +13,8 @@ import type { DirectAccessRepository } from "@/features/admin/direct-access/appl
 import { HttpDirectAccessRepository } from "@/features/admin/direct-access/infrastructure/http-direct-access-repository";
 import type { CustomPlansRepository } from "@/features/admin/custom-plans/application/ports";
 import { HttpCustomPlansRepository } from "@/features/admin/custom-plans/infrastructure/http-custom-plans-repository";
+import type { OrdersRepository } from "@/features/admin/orders/application/ports";
+import { HttpOrdersRepository } from "@/features/admin/orders/infrastructure/http-orders-repository";
 import type { PlansEditorRepository } from "@/features/admin/plans-editor/application/ports";
 import { HttpPlansEditorRepository } from "@/features/admin/plans-editor/infrastructure/http-plans-editor-repository";
 import type { ProductsRepository } from "@/features/admin/products/application/ports";
@@ -47,6 +49,7 @@ export type Container = {
   directAccess: DirectAccessRepository;
   health: HealthPort;
   mediaEngine: MediaEngine;
+  orders: OrdersRepository;
   paymentWidget: PaymentWidget;
   playback: PlaybackRepository;
   plansEditor: PlansEditorRepository;
@@ -70,6 +73,7 @@ export function createContainer(http: AxiosInstance = createHttpClient("")): Con
     directAccess: new HttpDirectAccessRepository(http),
     health: new HealthHttpRepository(http),
     mediaEngine: new HlsMediaEngine(),
+    orders: new HttpOrdersRepository(http),
     paymentWidget: new WompiPaymentWidget(),
     playback: new HttpPlaybackRepository(http),
     plansEditor: new HttpPlansEditorRepository(http),

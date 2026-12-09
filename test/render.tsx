@@ -14,6 +14,7 @@ import { FakeDashboardRepository } from "./fakes/fake-dashboard-repository";
 import { FakeDirectAccessRepository } from "./fakes/fake-direct-access-repository";
 import { FakeHealthRepository } from "./fakes/fake-health-repository";
 import { FakeMediaEngine } from "./fakes/fake-media-engine";
+import { FakeOrdersRepository } from "./fakes/fake-orders-repository";
 import { FakePaymentWidget } from "./fakes/fake-payment-widget";
 import { FakePlaybackRepository } from "./fakes/fake-playback-repository";
 import { FakePlansEditorRepository } from "./fakes/fake-plans-editor-repository";
@@ -35,6 +36,7 @@ export function emptyContainer(): Container {
     directAccess: new FakeDirectAccessRepository(),
     health: new FakeHealthRepository(),
     mediaEngine: new FakeMediaEngine(),
+    orders: new FakeOrdersRepository(),
     paymentWidget: new FakePaymentWidget(),
     playback: new FakePlaybackRepository(),
     plansEditor: new FakePlansEditorRepository(),

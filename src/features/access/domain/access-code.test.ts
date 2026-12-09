@@ -1,6 +1,10 @@
 import { AppError } from "@/shared/domain/errors";
 
-import { InvalidAccessCodeFormatError, normalizeAccessCode } from "./access-code";
+import {
+  InvalidAccessCodeFormatError,
+  looksLikeAccessCode,
+  normalizeAccessCode,
+} from "./access-code";
 
 it("acepta el código como lo escriba la persona: minúsculas, espacios, guiones o sin prefijo", () => {
   for (const raw of [
@@ -56,4 +60,26 @@ it("el error de formato es un AppError con su propio código para error-messages
 
   expect(error).toBeInstanceOf(AppError);
   expect(error).toMatchObject({ code: "INVALID_CODE_FORMAT" });
+});
+
+describe("looksLikeAccessCode", () => {
+  it("reconoce un código con o sin prefijo, guiones o espacios", () => {
+    expect(looksLikeAccessCode("NXF-7KQ4-P9DM")).toBe(true);
+    expect(looksLikeAccessCode("7kq4 p9dm")).toBe(true);
+  });
+
+  it("lo encuentra con puntuación alrededor o entre otras palabras", () => {
+    expect(looksLikeAccessCode("NXF-7KQ4-P9DM.")).toBe(true);
+    expect(looksLikeAccessCode("«7KQ4-P9DM»")).toBe(true);
+    expect(looksLikeAccessCode("Laura NXF-7KQ4-P9DM")).toBe(true);
+    expect(looksLikeAccessCode("7kq4p9dm")).toBe(true);
+  });
+
+  it("no confunde un nombre, un correo ni una referencia de orden", () => {
+    expect(looksLikeAccessCode("laura")).toBe(false);
+    expect(looksLikeAccessCode("Fernanda")).toBe(false);
+    expect(looksLikeAccessCode("carmenza")).toBe(false);
+    expect(looksLikeAccessCode("laura@correo.com")).toBe(false);
+    expect(looksLikeAccessCode("NXF-ABC123")).toBe(false);
+  });
 });

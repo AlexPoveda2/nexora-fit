@@ -39,3 +39,29 @@ export function normalizeAccessCode(raw: string): string {
   if (!BODY.test(body)) throw new InvalidAccessCodeFormatError();
   return `${PREFIX}-${body.slice(0, 4)}-${body.slice(4)}`;
 }
+
+// Sin la bandera `g`: `test` con `g` guarda `lastIndex` entre llamadas.
+const HAS_SEPARATOR = new RegExp(SEPARATORS.source);
+
+/** Una pieza de texto es un código escrito como se entrega: con `NXF`, con separador o con dígitos. */
+function isTypedCode(text: string): boolean {
+  const trimmed = text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  try {
+    normalizeAccessCode(trimmed);
+  } catch {
+    return false;
+  }
+  return /^nxf/i.test(trimmed) || HAS_SEPARATOR.test(trimmed) || /\d/.test(trimmed);
+}
+
+/**
+ * Parece un código de acceso escrito en un buscador del panel, para que no termine en una URL, el
+ * historial ni los logs (contrato §10.7). Lo encuentra también entre otras palabras o con
+ * puntuación alrededor («NXF-7KQ4-P9DM.»). Para no bloquear nombres de 8 letras como «Fernanda»
+ * (todas del alfabeto del código), uno sin `NXF`, sin guion o espacio y sin dígitos no cuenta:
+ * los códigos se entregan como `NXF-XXXX-XXXX`.
+ */
+export function looksLikeAccessCode(raw: string): boolean {
+  if (isTypedCode(raw)) return true;
+  return raw.split(/\s+/).some((word) => word !== "" && isTypedCode(word));
+}

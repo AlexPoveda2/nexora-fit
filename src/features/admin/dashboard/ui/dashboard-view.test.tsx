@@ -39,6 +39,23 @@ it("muestra lo vendido hoy, en la semana y en el mes, en COP y con la cantidad",
   expect(await tile("Este mes")).toHaveTextContent(/\$\s1\.920\.000.*12 ventas/);
 });
 
+it("cada periodo lleva a sus ventas aprobadas en la lista de órdenes", async () => {
+  setup();
+
+  expect(within(await tile("Hoy")).getByRole("link")).toHaveAttribute(
+    "href",
+    "/admin/ordenes?estado=approved&desde=2026-12-08&hasta=2026-12-08",
+  );
+  expect(within(await tile("Esta semana")).getByRole("link")).toHaveAttribute(
+    "href",
+    "/admin/ordenes?estado=approved&desde=2026-12-07&hasta=2026-12-13",
+  );
+  expect(within(await tile("Este mes")).getByRole("link")).toHaveAttribute(
+    "href",
+    "/admin/ordenes?estado=approved&desde=2026-12-01&hasta=2026-12-31",
+  );
+});
+
 it("un periodo sin ventas dice «Sin ventas»", async () => {
   const summary = sampleSummary();
   setup(

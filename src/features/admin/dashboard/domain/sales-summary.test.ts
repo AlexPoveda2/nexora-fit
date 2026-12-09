@@ -1,4 +1,10 @@
-import { activeCountText, payerText, salesCountText, type RecentPayment } from "./sales-summary";
+import {
+  activeCountText,
+  payerText,
+  periodDays,
+  salesCountText,
+  type RecentPayment,
+} from "./sales-summary";
 
 const payment: RecentPayment = {
   orderId: "o-1",
@@ -33,5 +39,32 @@ describe("payerText", () => {
   it("muestra el nombre y, en una orden vieja sin nombre, el correo", () => {
     expect(payerText(payment)).toBe("Laura Gómez");
     expect(payerText({ ...payment, name: null })).toBe("laura@correo.com");
+  });
+});
+
+describe("periodDays", () => {
+  it("da los días de Colombia del periodo, con el último incluido", () => {
+    const period = { count: 0, totalCop: 0 };
+    expect(
+      periodDays({
+        ...period,
+        since: "2026-12-08T00:00:00-05:00",
+        until: "2026-12-09T00:00:00-05:00",
+      }),
+    ).toEqual({ from: "2026-12-08", to: "2026-12-08" });
+    expect(
+      periodDays({
+        ...period,
+        since: "2026-12-01T00:00:00-05:00",
+        until: "2027-01-01T00:00:00-05:00",
+      }),
+    ).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+    expect(
+      periodDays({
+        ...period,
+        since: "2028-02-01T00:00:00-05:00",
+        until: "2028-03-01T00:00:00-05:00",
+      }),
+    ).toEqual({ from: "2028-02-01", to: "2028-02-29" });
   });
 });
