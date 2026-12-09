@@ -37,12 +37,17 @@ export function usePlanLevel(slug: string, level: LevelName) {
   });
 }
 
-/** Biblioteca de técnicas del plan (planeación front §6): 10 min en caché. */
+/**
+ * Biblioteca de técnicas del plan (planeación front §6): 10 min en caché. Las miniaturas vienen
+ * firmadas por 2 h (`PLAYBACK_URL_LIFETIME` del back) y cargan en diferido al bajar: con la página
+ * abierta se renueva cada hora para que un poster no llegue con la firma vencida.
+ */
 export function usePlanTechniques(slug: string) {
   const { student } = useContainer();
   return useQuery({
     queryKey: [...TECHNIQUES_QUERY_KEY, slug],
     queryFn: () => student.techniques(slug),
     staleTime: 10 * 60_000,
+    refetchInterval: 60 * 60_000,
   });
 }

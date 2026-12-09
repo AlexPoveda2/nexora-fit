@@ -76,7 +76,7 @@ it("sin videos, lo explica", async () => {
   expect(await screen.findByText("Aún no hay técnicas")).toBeInTheDocument();
 });
 
-it("sin acceso, muestra «Desbloquear»", async () => {
+it("sin acceso, muestra «Desbloquear» y vuelve a Mis planes", async () => {
   setup("gimnasio");
 
   expect(
@@ -86,6 +86,7 @@ it("sin acceso, muestra «Desbloquear»", async () => {
     "href",
     "/checkout/plan-gimnasio",
   );
+  expect(screen.getByRole("link", { name: "Mis planes" })).toHaveAttribute("href", "/mis-planes");
 });
 
 it("si falla, muestra el error y reintenta", async () => {

@@ -1,12 +1,14 @@
 "use client";
 
 import { ArrowLeft, Clapperboard, Play } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
 import { VideoModal, type ModalVideo } from "@/features/player";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { isSessionEnded } from "@/shared/lib/session-routes";
+import { STUDENT_HOME_PATH } from "@/shared/lib/student-session";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -24,6 +26,7 @@ import { useMyPlan, usePlanTechniques } from "./use-my-plan";
 
 // Rejilla de técnicas (VISUAL.md): 2 columnas en celular y `sm`, 3 desde `md`, 4 desde `lg`.
 const GRID = "grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4";
+const POSTER_SIZES = "(min-width: 1024px) 270px, (min-width: 768px) 33vw, 50vw";
 
 type Playing = { video: ModalVideo; category: string };
 
@@ -36,16 +39,18 @@ export function TechniquesView({ slug }: { slug: string }) {
   // El nombre del plan casi siempre ya está en caché (se llega desde el plan).
   const plan = useMyPlan(slug);
 
+  // Sin acceso, volver al plan mostraría lo mismo: se vuelve a Mis planes.
+  const noAccess = isNoAccess(techniques.error);
   return (
     <div className="flex flex-col gap-6 md:gap-8">
       <Link
-        href={planPath(slug)}
+        href={noAccess ? STUDENT_HOME_PATH : planPath(slug)}
         className="text-muted-foreground hover:text-foreground -ml-1 inline-flex min-h-11 w-fit items-center gap-1 px-1 text-sm"
       >
         <ArrowLeft className="size-4" aria-hidden />
-        {plan.data?.name ?? "Tu plan"}
+        {noAccess ? "Mis planes" : (plan.data?.name ?? "Tu plan")}
       </Link>
-      {isNoAccess(techniques.error) ? (
+      {noAccess ? (
         <NoAccess slug={slug} />
       ) : (
         <>
@@ -118,8 +123,10 @@ function Library({ categories }: { categories: TechniqueCategory[] }) {
 
 /** Poster 16:9 con título y duración (spec `TechniquesGrid`); toda la tarjeta es el botón. */
 function TechniqueCard({ video, onPlay }: { video: TechniqueVideo; onPlay: () => void }) {
-  const [posterFailed, setPosterFailed] = useState(false);
+  // La URL que falló, no un booleano: un refetch trae otra firma y se vuelve a intentar.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const duration = durationLabel(video.durationS);
+  const poster = video.posterUrl !== failedUrl ? video.posterUrl : null;
   return (
     <button
       type="button"
@@ -128,15 +135,17 @@ function TechniqueCard({ video, onPlay }: { video: TechniqueVideo; onPlay: () =>
       className="group focus-visible:ring-ring/50 flex w-full flex-col gap-2 rounded-lg text-left outline-none focus-visible:ring-3"
     >
       <span className="bg-muted relative block aspect-video w-full overflow-hidden rounded-lg border">
-        {video.posterUrl && !posterFailed ? (
-          // Miniatura firmada de Bunny: no pasa por next/image (como en VideoPlayer).
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={video.posterUrl}
+        {poster ? (
+          // Miniatura firmada de Bunny: sin optimizar (la firma cambia en cada respuesta y su
+          // dominio no está en images.remotePatterns).
+          <Image
+            src={poster}
             alt=""
-            loading="lazy"
-            className="absolute inset-0 size-full object-cover"
-            onError={() => setPosterFailed(true)}
+            fill
+            unoptimized
+            sizes={POSTER_SIZES}
+            className="object-cover"
+            onError={() => setFailedUrl(poster)}
           />
         ) : null}
         <span className="bg-negro/60 text-blanco group-hover:bg-negro/80 absolute inset-0 m-auto flex size-11 items-center justify-center rounded-full transition-colors">
