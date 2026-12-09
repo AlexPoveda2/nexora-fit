@@ -7,6 +7,8 @@ import { HttpAdminAuthRepository } from "@/features/admin/auth/infrastructure/ht
 import type { VideosRepository, VideoUploader } from "@/features/admin/videos/application/ports";
 import { HttpVideosRepository } from "@/features/admin/videos/infrastructure/http-videos-repository";
 import { TusVideoUploader } from "@/features/admin/videos/infrastructure/tus-video-uploader";
+import type { CustomPlansRepository } from "@/features/admin/custom-plans/application/ports";
+import { HttpCustomPlansRepository } from "@/features/admin/custom-plans/infrastructure/http-custom-plans-repository";
 import type { PlansEditorRepository } from "@/features/admin/plans-editor/application/ports";
 import { HttpPlansEditorRepository } from "@/features/admin/plans-editor/infrastructure/http-plans-editor-repository";
 import type { ProductsRepository } from "@/features/admin/products/application/ports";
@@ -36,6 +38,7 @@ export type Container = {
   captcha: CaptchaProvider;
   catalog: CatalogRepository;
   checkout: CheckoutRepository;
+  customPlans: CustomPlansRepository;
   health: HealthPort;
   mediaEngine: MediaEngine;
   paymentWidget: PaymentWidget;
@@ -56,6 +59,7 @@ export function createContainer(http: AxiosInstance = createHttpClient("")): Con
     captcha: new TurnstileCaptchaProvider(publicEnv.turnstileSiteKey),
     catalog: new HttpCatalogRepository(http),
     checkout: new HttpCheckoutRepository(http),
+    customPlans: new HttpCustomPlansRepository(http),
     health: new HealthHttpRepository(http),
     mediaEngine: new HlsMediaEngine(),
     paymentWidget: new WompiPaymentWidget(),
