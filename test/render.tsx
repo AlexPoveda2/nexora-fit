@@ -10,6 +10,7 @@ import { FakeCaptchaProvider } from "./fakes/fake-captcha-provider";
 import { FakeCatalogRepository } from "./fakes/fake-catalog-repository";
 import { FakeCheckoutRepository } from "./fakes/fake-checkout-repository";
 import { FakeCustomPlansRepository } from "./fakes/fake-custom-plans-repository";
+import { FakeDirectAccessRepository } from "./fakes/fake-direct-access-repository";
 import { FakeHealthRepository } from "./fakes/fake-health-repository";
 import { FakeMediaEngine } from "./fakes/fake-media-engine";
 import { FakePaymentWidget } from "./fakes/fake-payment-widget";
@@ -29,6 +30,7 @@ export function emptyContainer(): Container {
     catalog: new FakeCatalogRepository(),
     checkout: new FakeCheckoutRepository(),
     customPlans: new FakeCustomPlansRepository(),
+    directAccess: new FakeDirectAccessRepository(),
     health: new FakeHealthRepository(),
     mediaEngine: new FakeMediaEngine(),
     paymentWidget: new FakePaymentWidget(),
