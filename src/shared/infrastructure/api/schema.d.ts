@@ -277,6 +277,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/direct-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Direct Access */
+        get: operations["get_direct_access_api_v1_me_direct_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/questionnaire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Questionnaire */
+        get: operations["get_questionnaire_api_v1_me_questionnaire_get"];
+        /** Submit Questionnaire */
+        put: operations["submit_questionnaire_api_v1_me_questionnaire_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/logout": {
         parameters: {
             query?: never;
@@ -758,6 +793,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/routines/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parse Routine
+         * @description Vista previa: no guarda nada. El editor guarda cada día después con
+         *     `PUT /admin/days/{id}/content`.
+         */
+        post: operations["parse_routine_api_v1_admin_routines_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products": {
         parameters: {
             query?: never;
@@ -790,6 +846,78 @@ export interface paths {
         head?: never;
         /** Update Product */
         patch: operations["update_product_api_v1_admin_products__product_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/direct-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Direct Access */
+        get: operations["list_direct_access_api_v1_admin_direct_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/custom-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Custom Plans */
+        get: operations["list_custom_plans_api_v1_admin_custom_plans_get"];
+        put?: never;
+        /** Create Custom Plan */
+        post: operations["create_custom_plan_api_v1_admin_custom_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/custom-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Custom Plan */
+        get: operations["get_custom_plan_api_v1_admin_custom_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/custom-plans/{plan_id}/payment-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Payment Link
+         * @description Un link nuevo cuando el anterior venció sin pago. Sin cuerpo, dura 72 h.
+         */
+        post: operations["renew_payment_link_api_v1_admin_custom_plans__plan_id__payment_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -1001,6 +1129,40 @@ export interface components {
             /** Position */
             position?: number | null;
         };
+        /**
+         * CreateCustomPlanRequest
+         * @description Los rangos los valida el dominio (`INVALID_CUSTOM_PLAN` con
+         *     `details.field`). Tipos estrictos y sin campos de más.
+         */
+        CreateCustomPlanRequest: {
+            /**
+             * Key Id
+             * Format: uuid
+             */
+            key_id: string;
+            /**
+             * Name
+             * @example Calistenia + Running para Laura
+             */
+            name: string;
+            /**
+             * Price Cop
+             * @example 400000
+             */
+            price_cop: number;
+            /**
+             * Access Days
+             * @default 365
+             */
+            access_days: number;
+            /**
+             * Link Expires In Hours
+             * @default 72
+             */
+            link_expires_in_hours: number;
+            /** Sport */
+            sport?: string | null;
+        };
         /** CreateOrderRequest */
         CreateOrderRequest: {
             /** Product Slug */
@@ -1030,6 +1192,55 @@ export interface components {
             total_cop: number;
             widget: components["schemas"]["CheckoutWidgetSchema"];
         };
+        /** CustomPlanResponse */
+        CustomPlanResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Plan Slug */
+            plan_slug: string;
+            /** Name */
+            name: string;
+            /** Sport */
+            sport: string;
+            /** Published */
+            published: boolean;
+            /** Access Days */
+            access_days: number;
+            student: components["schemas"]["CustomPlanStudentSchema"] | null;
+            /** Order Reference */
+            order_reference: string | null;
+            /** Payment Status */
+            payment_status: string | null;
+            /** Price Cop */
+            price_cop: number;
+            /** Credit Cop */
+            credit_cop: number;
+            /** Total Cop */
+            total_cop: number;
+            /** Payment Link Url */
+            payment_link_url: string | null;
+            /** Payment Link Expires At */
+            payment_link_expires_at: string | null;
+            /** Created At */
+            created_at: string | null;
+        };
+        /** CustomPlanStudentSchema */
+        CustomPlanStudentSchema: {
+            /**
+             * Key Id
+             * Format: uuid
+             */
+            key_id: string;
+            /** Public Id */
+            public_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+        };
         /** DayContentRequest */
         DayContentRequest: {
             /** Title */
@@ -1054,6 +1265,61 @@ export interface components {
             duration_min: number;
             /** Blocks */
             blocks: components["schemas"]["BlockResponse"][];
+        };
+        /** DirectAccessBuyerSchema */
+        DirectAccessBuyerSchema: {
+            /**
+             * Key Id
+             * Format: uuid
+             */
+            key_id: string;
+            /** Public Id */
+            public_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Whatsapp */
+            whatsapp: string | null;
+            /** Active */
+            active: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Days Left */
+            days_left: number;
+            questionnaire: components["schemas"]["QuestionnaireResponse"] | null;
+        };
+        /** DirectAccessPageResponse */
+        DirectAccessPageResponse: {
+            /** Items */
+            items: components["schemas"]["DirectAccessBuyerSchema"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /**
+         * DirectAccessResponse
+         * @description `whatsapp_url` solo con acceso vigente y el cuestionario enviado (el
+         *     número de Sam nunca llega a quien no pagó). `expires_at` solo con acceso
+         *     vigente.
+         */
+        DirectAccessResponse: {
+            /** Active */
+            active: boolean;
+            /** Expires At */
+            expires_at: string | null;
+            /** Days Left */
+            days_left: number;
+            /** Whatsapp Url */
+            whatsapp_url: string | null;
+            /** Questionnaire Completed */
+            questionnaire_completed: boolean;
         };
         /** DirectAccessStatusSchema */
         DirectAccessStatusSchema: {
@@ -1102,6 +1368,11 @@ export interface components {
             /** Video Ids */
             video_ids: string[];
         };
+        /**
+         * FitnessLevel
+         * @enum {string}
+         */
+        FitnessLevel: "basic" | "intermediate" | "advanced";
         /** FreeSampleSchema */
         FreeSampleSchema: {
             /** Video Id */
@@ -1213,6 +1484,24 @@ export interface components {
             product_slug: string;
             /** Total Cop */
             total_cop: number;
+        };
+        /** ParseRoutineRequest */
+        ParseRoutineRequest: {
+            /** Text */
+            text: string;
+        };
+        /** ParsedDayResponse */
+        ParsedDayResponse: {
+            /** Week */
+            week: number;
+            /** Number */
+            number: number;
+            /** Title */
+            title: string;
+            /** Duration Min */
+            duration_min: number | null;
+            /** Blocks */
+            blocks: components["schemas"]["BlockResponse"][];
         };
         /** PlanLevelSchema */
         PlanLevelSchema: {
@@ -1422,6 +1711,78 @@ export interface components {
             product: components["schemas"]["ProductRefSchema"] | null;
             pack: components["schemas"]["ProductRefSchema"] | null;
         };
+        /**
+         * QuestionnaireRequest
+         * @description `PUT /me/questionnaire`. Tipos estrictos y sin campos de más.
+         */
+        QuestionnaireRequest: {
+            /**
+             * Goal
+             * @example Bajar de peso y aprender a boxear
+             */
+            goal: string;
+            /**
+             * Sports
+             * @example [
+             *       "BOX",
+             *       "RUN"
+             *     ]
+             */
+            sports: string[];
+            /**
+             * Level
+             * @example basic
+             */
+            level: string;
+            /**
+             * Days Available
+             * @example 4
+             */
+            days_available: number;
+            /**
+             * Injuries
+             * @example Rodilla derecha
+             */
+            injuries?: string | null;
+            /**
+             * Equipment
+             * @example [
+             *       "Lazo"
+             *     ]
+             */
+            equipment?: string[];
+            /**
+             * Age
+             * @example 29
+             */
+            age: number;
+        };
+        /** QuestionnaireResponse */
+        QuestionnaireResponse: {
+            /** Goal */
+            goal: string;
+            /** Sports */
+            sports: string[];
+            level: components["schemas"]["FitnessLevel"];
+            /** Days Available */
+            days_available: number;
+            /** Injuries */
+            injuries: string | null;
+            /** Equipment */
+            equipment: string[];
+            /** Age */
+            age: number;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** RecoverAccessRequest */
         RecoverAccessRequest: {
             /** Email */
@@ -1485,6 +1846,28 @@ export interface components {
             category: string;
             /** Suggested Level */
             suggested_level?: ("basic" | "intermediate") | null;
+        };
+        /** RenewPaymentLinkRequest */
+        RenewPaymentLinkRequest: {
+            /**
+             * Link Expires In Hours
+             * @default 72
+             */
+            link_expires_in_hours: number;
+        };
+        /** RoutinePreviewResponse */
+        RoutinePreviewResponse: {
+            /** Plan Name */
+            plan_name: string | null;
+            level: components["schemas"]["LevelName"] | null;
+            /** Days */
+            days: components["schemas"]["ParsedDayResponse"][];
+            /** Unrecognized */
+            unrecognized: components["schemas"]["UnrecognizedLineResponse"][];
+            /** Video Ids */
+            video_ids: string[];
+            /** Unknown Video Ids */
+            unknown_video_ids: string[];
         };
         /** SampleBlockSchema */
         SampleBlockSchema: {
@@ -1656,6 +2039,13 @@ export interface components {
             poster_url: string | null;
             /** Duration S */
             duration_s: number | null;
+        };
+        /** UnrecognizedLineResponse */
+        UnrecognizedLineResponse: {
+            /** Line */
+            line: number;
+            /** Text */
+            text: string;
         };
         /** UpdateCategoryRequest */
         UpdateCategoryRequest: {
@@ -2388,6 +2778,79 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_direct_access_api_v1_me_direct_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectAccessResponse"];
+                };
+            };
+        };
+    };
+    get_questionnaire_api_v1_me_questionnaire_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionnaireResponse"];
+                };
+            };
+        };
+    };
+    submit_questionnaire_api_v1_me_questionnaire_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionnaireRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionnaireResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -3413,6 +3876,39 @@ export interface operations {
             };
         };
     };
+    parse_routine_api_v1_admin_routines_parse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParseRoutineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutinePreviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_products_api_v1_admin_products_get: {
         parameters: {
             query?: never;
@@ -3455,6 +3951,170 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminProductResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_direct_access_api_v1_admin_direct_access_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                active?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectAccessPageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_custom_plans_api_v1_admin_custom_plans_get: {
+        parameters: {
+            query?: {
+                key_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlanResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_custom_plan_api_v1_admin_custom_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_custom_plan_api_v1_admin_custom_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renew_payment_link_api_v1_admin_custom_plans__plan_id__payment_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RenewPaymentLinkRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlanResponse"];
                 };
             };
             /** @description Validation Error */
