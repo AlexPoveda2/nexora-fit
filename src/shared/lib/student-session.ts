@@ -11,7 +11,15 @@ export const STUDENT_HOME_PATH = "/mis-planes";
  * dejaría que /mis-planes mostrara los datos viejos mientras pide los nuevos. Una consulta nueva
  * del área del alumno se agrega aquí.
  */
-export const STUDENT_QUERY_KEYS: readonly (readonly string[])[] = [["overview"], ["me"]];
+export const STUDENT_QUERY_KEYS: readonly (readonly string[])[] = [
+  ["overview"],
+  ["me"],
+  // La firma de cada video trae la marca de agua (el correo) de quien la pidió.
+  ["playback"],
+];
 
 /** `GET /me/overview` (/mis-planes). La invalidan el progreso y el cuestionario. */
 export const OVERVIEW_QUERY_KEY = STUDENT_QUERY_KEYS[0]!;
+
+/** `GET /videos/{id}/playback`: la clave de cada video es `[...PLAYBACK_QUERY_KEY, id]`. */
+export const PLAYBACK_QUERY_KEY = STUDENT_QUERY_KEYS[2]!;

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type MouseEvent } from "react";
 import { toast } from "sonner";
 
+import { VideoPlayer } from "@/features/player";
 import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
 import {
@@ -102,6 +103,16 @@ function VideoDetailContent({ video, sports }: { video: VideoDetail; sports: Spo
         </div>
         <h1 className="font-display text-display-2 tracking-[0.01em] break-words">{video.title}</h1>
       </header>
+
+      {video.status === "ready" ? (
+        // Lo mismo que ve el alumno, con el correo del admin como marca de agua (endpoints §8).
+        <section aria-labelledby="video-vista-previa" className="flex flex-col gap-3">
+          <h2 id="video-vista-previa" className="text-xl font-medium">
+            Vista previa
+          </h2>
+          <VideoPlayer videoId={video.id} title={video.title} />
+        </section>
+      ) : null}
 
       <dl className="grid grid-cols-1 gap-x-8 gap-y-3 text-sm md:grid-cols-2">
         <Item term="Deporte · categoría">{categoryLabel(sports, video.sport, video.category)}</Item>

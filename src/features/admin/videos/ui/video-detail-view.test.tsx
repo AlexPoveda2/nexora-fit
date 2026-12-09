@@ -2,6 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { AppError } from "@/shared/domain/errors";
+import { FakeMediaEngine } from "@/test/fakes/fake-media-engine";
+import { FakePlaybackRepository } from "@/test/fakes/fake-playback-repository";
 import { FakeVideosRepository, sampleDetail } from "@/test/fakes/fake-videos-repository";
 import { mockRouter } from "@/test/next-navigation";
 import { renderWithContainer } from "@/test/render";
@@ -144,4 +146,28 @@ it("un ID que no existe lo dice y lleva a la biblioteca", async () => {
     "href",
     "/admin/videos",
   );
+});
+
+it("un video listo se puede ver en la vista previa, con el mismo reproductor del alumno", async () => {
+  HTMLMediaElement.prototype.play = jest.fn().mockResolvedValue(undefined);
+  const playback = new FakePlaybackRepository();
+  const mediaEngine = new FakeMediaEngine();
+  const user = userEvent.setup();
+  renderWithContainer(<VideoDetailView id="BOX-GOL-001" />, { playback, mediaEngine });
+
+  const preview = await screen.findByRole("region", { name: "Vista previa" });
+  expect(playback.requested).toEqual([]);
+  await user.click(within(preview).getByRole("button", { name: "Reproducir Golpe recto" }));
+
+  expect(await within(preview).findByLabelText("Golpe recto")).toBeInTheDocument();
+  expect(playback.requested).toEqual(["BOX-GOL-001"]);
+  expect(mediaEngine.active).toHaveLength(1);
+});
+
+it("un video sin subir no tiene vista previa", async () => {
+  const draft = sampleDetail({ id: "BOX-GUA-002", title: "Guardia baja", status: "draft" });
+  setup(new FakeVideosRepository({ details: { [draft.id]: draft } }), "BOX-GUA-002");
+
+  await screen.findByRole("heading", { level: 1, name: "Guardia baja" });
+  expect(screen.queryByRole("region", { name: "Vista previa" })).not.toBeInTheDocument();
 });
