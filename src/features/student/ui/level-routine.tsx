@@ -27,6 +27,7 @@ import {
 } from "../domain/plan";
 
 import { DayRoutine } from "./day-routine";
+import { isNoAccess, NoAccess } from "./no-access";
 import { usePlanLevel } from "./use-my-plan";
 
 type Playing = { video: ModalVideo; exercise: string };
@@ -35,6 +36,8 @@ type Playing = { video: ModalVideo; exercise: string };
 export function LevelRoutine({ slug, level }: { slug: string; level: LevelName }) {
   const query = usePlanLevel(slug, level);
 
+  // Sin acceso al nivel con el plan en caché (venció con la página abierta): lo mismo que el plan.
+  if (isNoAccess(query.error)) return <NoAccess slug={slug} heading="h2" />;
   if (query.data) return <Weeks level={query.data} />;
   if (query.isFetching || query.isPending || isSessionEnded(query.error)) return <WeeksSkeleton />;
   return <ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} />;
@@ -59,6 +62,8 @@ function Weeks({ level }: { level: PlanLevel }) {
 
   return (
     <>
+      {/* h1 plan → h2 → h3 semana (el Header del Accordion) → h4 día → h5 bloque. */}
+      <h2 className="sr-only">Semanas</h2>
       {/* Varias abiertas a la vez: el alumno puede mirar la semana anterior sin perder la actual. */}
       <Accordion type="multiple" defaultValue={[String(open)]}>
         {level.weeks.map((week) => {

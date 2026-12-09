@@ -1,13 +1,11 @@
 "use client";
 
-import { ArrowLeft, ClipboardList, Lock } from "lucide-react";
+import { ArrowLeft, ClipboardList } from "lucide-react";
 import Link from "next/link";
 
-import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { isSessionEnded } from "@/shared/lib/session-routes";
 import { STUDENT_HOME_PATH } from "@/shared/lib/student-session";
-import { buttonVariants } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -17,7 +15,7 @@ import { defaultLevel, LEVEL_LABEL, type MyPlan } from "../domain/plan";
 
 import { LevelRoutine } from "./level-routine";
 import { useMyPlan } from "./use-my-plan";
-import { useOverview } from "./use-overview";
+import { isNoAccess, NoAccess } from "./no-access";
 
 /**
  * /mis-planes/[plan] (planeación §6.2, TF-47): el plan con su selector Básico | Intermedio (los
@@ -29,22 +27,19 @@ export function PlanView({ slug }: { slug: string }) {
   return (
     <div className="flex flex-col gap-6 md:gap-8">
       <BackLink />
-      {plan.data ? (
+      {isNoAccess(plan.error) ? (
+        // Antes que los datos: si el acceso venció con la página abierta, el encabezado en caché
+        // no sigue a la vista. Y antes que el esqueleto: un refetch en segundo plano no lo tapa.
+        <NoAccess slug={slug} />
+      ) : plan.data ? (
         <PlanContent plan={plan.data} />
       ) : plan.isFetching || plan.isPending || isSessionEnded(plan.error) ? (
         <PlanSkeleton />
-      ) : isNoAccess(plan.error) ? (
-        <NoAccess slug={slug} />
       ) : (
         <ErrorState message={errorMessage(plan.error)} onRetry={() => void plan.refetch()} />
       )}
     </div>
   );
-}
-
-/** 403 `NO_ACCESS`: no lo compró, venció o no existe (la API no distingue, a propósito). */
-function isNoAccess(error: unknown): boolean {
-  return error instanceof AppError && error.code === "NO_ACCESS";
 }
 
 function BackLink() {
@@ -92,40 +87,6 @@ function PlanContent({ plan }: { plan: MyPlan }) {
         </Tabs>
       )}
     </>
-  );
-}
-
-/**
- * Sin acceso: si el plan se vende (está en «Desbloquea más planes» de /mis-planes), «Desbloquear»
- * lleva a su checkout; si no (personalizado ajeno, slug que no existe), al catálogo.
- */
-function NoAccess({ slug }: { slug: string }) {
-  const overview = useOverview();
-  const locked = overview.data?.lockedPlans.find((plan) => plan.slug === slug);
-  const href = locked?.unlock
-    ? `/checkout/${encodeURIComponent(locked.unlock.productSlug)}`
-    : "/#deportes";
-  return (
-    <div role="alert" className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-      <Lock className="text-muted-foreground size-6" aria-hidden />
-      <h1 className="text-xl font-medium">No tienes acceso a este plan</h1>
-      {overview.isPending ? (
-        // Hasta saber si se vende, ni texto ni botón: un clic temprano iría al catálogo y no al
-        // checkout.
-        <Skeleton className="mt-2 h-11 w-36" />
-      ) : (
-        <>
-          <p className="text-muted-foreground text-sm">
-            {locked
-              ? `Desbloquea ${locked.name} para ver sus semanas y rutinas.`
-              : "Tu acceso venció o este plan no está en tu cuenta."}
-          </p>
-          <Link href={href} className={buttonVariants({ variant: "cta", className: "mt-2" })}>
-            Desbloquear
-          </Link>
-        </>
-      )}
-    </div>
   );
 }
 

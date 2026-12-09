@@ -206,3 +206,30 @@ it("sin acceso, si /me/overview falla, «Desbloquear» lleva a los planes", asyn
     "/#deportes",
   );
 });
+
+it("si el nivel responde 403, muestra «Desbloquear» en vez de un error sin salida", async () => {
+  const student = new FakeStudentRepository({
+    errors: { level: [new AppError("NO_ACCESS", 403)] },
+  });
+  setup("boxeo", student);
+
+  expect(
+    await screen.findByRole("heading", { level: 2, name: "No tienes acceso a este plan" }),
+  ).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Desbloquear" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+});
+
+it("los encabezados siguen el orden h1 plan, h2, h3 semana, h4 día, h5 bloque", async () => {
+  setup();
+
+  await screen.findByRole("article", { name: "Día 2 · Combinaciones" });
+  expect(screen.getByRole("heading", { level: 2, name: "Semanas" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 3, name: /^Semana 2/ })).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { level: 4, name: "Día 2 · Combinaciones" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("heading", { level: 5, name: "Calentamiento" }).length,
+  ).toBeGreaterThan(0);
+});
