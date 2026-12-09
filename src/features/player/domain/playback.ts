@@ -24,7 +24,8 @@ const HLS_TYPES = new Set(["application/x-mpegurl", "application/vnd.apple.mpegu
 
 /** La fuente es una lista HLS (por el tipo o, si no viene, por la extensión `.m3u8`). */
 export function isHls(source: VideoSource): boolean {
-  if (HLS_TYPES.has(source.type.toLowerCase())) return true;
-  if (source.type) return false;
+  // Sin parámetros (`application/x-mpegURL; charset=utf-8`).
+  const type = (source.type.split(";")[0] ?? "").trim().toLowerCase();
+  if (HLS_TYPES.has(type)) return true;
   return /\.m3u8(\?|$)/i.test(source.url);
 }

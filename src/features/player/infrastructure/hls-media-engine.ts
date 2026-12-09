@@ -7,19 +7,21 @@ import type { MediaAttachment, MediaEngine } from "../application/ports";
 import { isHls, type VideoSource } from "../domain/playback";
 
 /** Lo que este adaptador usa de una instancia de hls.js. */
-export type HlsInstance = Pick<Hls, "loadSource" | "attachMedia" | "destroy" | "on">;
+export type HlsInstance = Pick<
+  Hls,
+  "loadSource" | "attachMedia" | "destroy" | "on" | "recoverMediaError"
+>;
 
 /** Lo que este adaptador usa de la clase `Hls` (las pruebas pasan una de mentira). */
-export type HlsClass = Pick<typeof Hls, "isSupported" | "Events"> &
+export type HlsClass = Pick<typeof Hls, "isSupported" | "Events" | "ErrorTypes"> &
   (new (config: Partial<HlsConfig>) => HlsInstance);
 
 // hls.js se carga al reproducir: así no viaja en el JS de las demás páginas (el contenedor se crea
 // en todas) ni en el del servidor. Igual que tus-js-client en el panel.
 const loadHlsJs = async (): Promise<HlsClass> => (await import("hls.js")).default;
 
-// Sin registros de hls.js: sus mensajes pueden llevar la URL firmada. Los videos son cortos, así
-// que basta con un búfer de 30 s.
-const HLS_CONFIG: Partial<HlsConfig> = { debug: false, maxBufferLength: 30 };
+// Sin registros de hls.js: sus mensajes pueden llevar la URL firmada.
+const HLS_CONFIG: Partial<HlsConfig> = { debug: false };
 
 const failed = (status = 0) => new AppError("PLAYBACK_FAILED", status);
 
@@ -53,34 +55,52 @@ export class HlsMediaEngine implements MediaEngine {
       return { detach: () => {} };
     }
     if (!isHls(source)) return attachNative(video, source.url, onError);
+    const file = sources.find((other) => !isHls(other));
 
     let detached = false;
     let hls: HlsInstance | null = null;
     let native: MediaAttachment | null = null;
-    this.loadHls()
-      .then((Hls) => {
-        if (detached) return;
-        if (!Hls.isSupported()) {
-          if (video.canPlayType("application/vnd.apple.mpegurl")) {
-            native = attachNative(video, source.url, onError);
-          } else {
-            onError(new AppError("PLAYBACK_UNSUPPORTED", 0));
-          }
-          return;
+
+    const start = (Hls: HlsClass) => {
+      if (detached) return;
+      if (!Hls.isSupported()) {
+        if (video.canPlayType("application/vnd.apple.mpegurl")) {
+          native = attachNative(video, source.url, onError);
+        } else if (file) {
+          native = attachNative(video, file.url, onError);
+        } else {
+          onError(new AppError("PLAYBACK_UNSUPPORTED", 0));
         }
+        return;
+      }
+      let setupFailed = false;
+      try {
         hls = new Hls(HLS_CONFIG);
-        // hls.js ya reintenta solo los errores que se recuperan; uno fatal (p. ej. 403 porque la
-        // firma venció) se avisa con el status, sin la URL.
+        let mediaRecoveries = 0;
+        // hls.js ya reintenta solo lo que se recupera. Un error fatal del decodificador o del
+        // búfer se intenta salvar una vez (receta de hls.js); los demás (p. ej. 403 porque la
+        // firma venció) se avisan con el status, sin la URL.
         hls.on(Hls.Events.ERROR, (_event, data) => {
-          if (data.fatal) onError(failed(data.response?.code ?? 0));
+          if (!data.fatal) return;
+          if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 1) {
+            mediaRecoveries += 1;
+            hls?.recoverMediaError();
+            return;
+          }
+          onError(failed(data.response?.code ?? 0));
         });
         hls.loadSource(source.url);
         hls.attachMedia(video);
-      })
-      .catch(() => {
-        // No se pudo bajar hls.js (red).
-        if (!detached) onError(new AppError("NETWORK_ERROR", 0));
-      });
+      } catch {
+        setupFailed = true;
+      }
+      if (setupFailed) onError(failed());
+    };
+
+    this.loadHls().then(start, () => {
+      // No se pudo bajar hls.js (red).
+      if (!detached) onError(new AppError("NETWORK_ERROR", 0));
+    });
 
     return {
       detach: () => {

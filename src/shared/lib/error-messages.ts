@@ -38,6 +38,9 @@ const MESSAGES: Record<string, string> = {
   NETWORK_ERROR: "Revisa tu conexión e intenta de nuevo.",
   CHECKOUT_SESSION_NOT_ALLOWED:
     "No pudimos abrir tu sesión desde aquí. Entra con tu código de acceso.",
+  PLAYBACK_FAILED: "No pudimos reproducir el video. Intenta de nuevo.",
+  PLAYBACK_UNSUPPORTED:
+    "Este navegador no reproduce el video. Actualízalo o abre Nexora Fit en Chrome o Safari.",
   PAYMENT_WIDGET_UNAVAILABLE: "No pudimos abrir el pago. Revisa tu conexión e intenta de nuevo.",
 };
 

@@ -26,8 +26,11 @@ export interface MediaAttachment {
 export interface MediaEngine {
   /**
    * Empieza a cargar la fuente en `video` (no la reproduce: eso lo decide la persona). `onError`
-   * recibe `PLAYBACK_FAILED` si la fuente no se puede reproducir (p. ej. la firma venció) o
-   * `PLAYBACK_UNSUPPORTED` si el navegador no reproduce HLS. El mensaje nunca lleva la URL.
+   * recibe `PLAYBACK_FAILED` si la fuente no se puede reproducir, `PLAYBACK_UNSUPPORTED` si el
+   * navegador no reproduce ninguna fuente o `NETWORK_ERROR` si no se pudo bajar el reproductor. El
+   * status de `PLAYBACK_FAILED` es el HTTP cuando se conoce (403: la firma venció) y 0 si no (HLS
+   * nativo y MP4 no lo dicen): ante cualquier `PLAYBACK_FAILED`, la UI vuelve a pedir `playback`.
+   * El mensaje nunca lleva la URL.
    */
   attach(
     video: HTMLVideoElement,
