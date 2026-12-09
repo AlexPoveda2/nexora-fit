@@ -18,6 +18,8 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
 import { isValidWhatsapp } from "../domain/checkout-form";
+import type { SessionStudent } from "../domain/quote";
+import { rememberSessionPurchase } from "./session-purchase";
 import { useStartCheckout } from "./use-start-checkout";
 
 const schema = z.object({
@@ -61,7 +63,18 @@ function LegalLink({ href, children }: { href: string; children: ReactNode }) {
  * columna con nombre, correo, WhatsApp (opcional), términos, captcha y el botón de pago a todo el
  * ancho. Se valida al enviar y, después del primer intento, al escribir en cada campo.
  */
-export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; totalCop: number }) {
+export function CheckoutForm({
+  productSlug,
+  totalCop,
+  student = null,
+  hasCredit = false,
+}: {
+  productSlug: string;
+  totalCop: number;
+  /** El alumno con sesión: su correo queda fijo para que la compra (y el crédito) sea suya. */
+  student?: SessionStudent | null;
+  hasCredit?: boolean;
+}) {
   const { captcha } = useContainer();
   const startCheckout = useStartCheckout();
   // Ref y no estado: se lee y se vacía en el mismo instante del envío, así un doble toque no
@@ -70,6 +83,7 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
   // Un token de Turnstile sirve para una sola petición: tras cada intento se monta otro captcha.
   const [captchaKey, setCaptchaKey] = useState(0);
   const [captchaMissing, setCaptchaMissing] = useState(false);
+  const reopening = useRef(false);
 
   const form = useForm<CheckoutValues>({
     resolver: zodResolver(schema),
@@ -79,11 +93,38 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
     // instante, el botón subiría bajo el dedo y el toque se perdería (issue #127). Igual que en
     // RedeemForm y RecoverForm.
     reValidateMode: "onChange",
-    defaultValues: { name: "", email: "", whatsapp: "", terms: false },
+    defaultValues: {
+      name: student?.name ?? "",
+      email: student?.email ?? "",
+      whatsapp: "",
+      terms: false,
+    },
   });
   const { errors } = form.formState;
 
   const onSubmit = form.handleSubmit((values) => {
+    const order = {
+      productSlug,
+      name: values.name,
+      email: values.email,
+      whatsapp: values.whatsapp,
+    };
+    // Se cerró el Widget sin pagar: se reabre la misma orden, sin captcha (no se crea otra). El
+    // ref evita que un doble toque abra dos Widgets antes de que el botón se deshabilite.
+    if (startCheckout.canReopen(order)) {
+      if (reopening.current) return;
+      reopening.current = true;
+      setCaptchaMissing(false);
+      startCheckout.mutate(
+        { ...order, captchaToken: "" },
+        {
+          onSettled: () => {
+            reopening.current = false;
+          },
+        },
+      );
+      return;
+    }
     const token = captchaToken.current;
     if (!token) {
       setCaptchaMissing(true);
@@ -92,14 +133,13 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
     captchaToken.current = null;
     setCaptchaMissing(false);
     startCheckout.mutate(
+      { ...order, captchaToken: token },
       {
-        productSlug,
-        name: values.name,
-        email: values.email,
-        whatsapp: values.whatsapp,
-        captchaToken: token,
+        onSuccess: ({ order: created }) => {
+          if (student) rememberSessionPurchase(created.reference);
+        },
+        onSettled: () => setCaptchaKey((key) => key + 1),
       },
-      { onSettled: () => setCaptchaKey((key) => key + 1) },
     );
   });
 
@@ -129,6 +169,8 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
           type="email"
           autoComplete="email"
           placeholder="tu@correo.com"
+          readOnly={student !== null}
+          className="read-only:bg-muted"
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={
             errors.email ? "checkout-email-help checkout-email-error" : "checkout-email-help"
@@ -136,7 +178,11 @@ export function CheckoutForm({ productSlug, totalCop }: { productSlug: string; t
           {...form.register("email")}
         />
         <p id="checkout-email-help" className="text-muted-foreground text-sm">
-          Ahí te enviamos tu código de acceso.
+          {student
+            ? `Es el correo de tu cuenta: la compra se suma a tus planes${
+                hasCredit ? " y se descuenta lo que ya pagaste" : ""
+              }.`
+            : "Ahí te enviamos tu código de acceso."}
         </p>
         <FieldError id="checkout-email-error">{errors.email?.message}</FieldError>
       </div>

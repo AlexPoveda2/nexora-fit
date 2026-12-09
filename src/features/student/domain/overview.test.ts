@@ -1,11 +1,14 @@
 import {
+  checkoutPath,
   daysLeftLabel,
+  daysUntil,
   firstName,
   hasNoPlans,
   isExpired,
   isRunningOut,
   progressLabel,
   progressPercent,
+  renewalBadge,
   type Overview,
 } from "./overview";
 
@@ -97,5 +100,30 @@ describe("hasNoPlans", () => {
     expect(hasNoPlans({ ...base, ownedPlans: [owned] })).toBe(false);
     const custom = { slug: "p-3h8k2q", name: "Plan de Laura", expiresAt: "2027-06-27T00:00:00Z" };
     expect(hasNoPlans({ ...base, customPlans: [custom] })).toBe(false);
+  });
+});
+
+describe("plan por renovar", () => {
+  const now = Date.parse("2026-12-08T12:00:00Z");
+
+  it("daysUntil cuenta días de calendario en la hora de Colombia", () => {
+    // now: 8 dic 7:00 a. m. en Bogotá.
+    expect(daysUntil("2026-12-13T11:00:00Z", now)).toBe(5);
+    // 8 dic 11:00 p. m. en Bogotá: vence hoy, aunque falten 16 horas.
+    expect(daysUntil("2026-12-09T04:00:00Z", now)).toBe(0);
+    // 9 dic 1:00 a. m. en Bogotá: mañana.
+    expect(daysUntil("2026-12-09T06:00:00Z", now)).toBe(1);
+    expect(daysUntil("2026-12-07T12:00:00Z", now)).toBe(0);
+    expect(daysUntil("x", now)).toBe(0);
+  });
+
+  it("renewalBadge dice los días que faltan", () => {
+    expect(renewalBadge(5)).toBe("Vence en 5 días");
+    expect(renewalBadge(1)).toBe("Vence mañana");
+    expect(renewalBadge(0)).toBe("Vence hoy");
+  });
+
+  it("checkoutPath lleva al checkout del producto", () => {
+    expect(checkoutPath("plan-boxeo")).toBe("/checkout/plan-boxeo");
   });
 });

@@ -71,6 +71,19 @@ export type CreatedOrder = {
   payment: PaymentParams;
 };
 
+/** Margen para no reabrir el Widget con una orden a punto de vencer. */
+export const REOPEN_MARGIN_MS = 60_000;
+
+/**
+ * La orden ya creada sirve para volver a abrir el Widget (endpoints §5): si la persona lo cerró sin
+ * pagar, se reabre con los mismos parámetros mientras no venzan. Crear otra orden dejaría el
+ * crédito reservado en la primera y la segunda se cobraría completa.
+ */
+export function canReopenOrder(order: CreatedOrder, now: number): boolean {
+  const expires = Date.parse(order.payment.expirationTime);
+  return Number.isFinite(expires) && expires - REOPEN_MARGIN_MS > now;
+}
+
 /**
  * Lo que la compra le da a este navegador cuando la orden se aprueba (ajuste A2): el código y la
  * sesión solo si la orden creó la llave; si el correo ya tenía llave, `code` es `null`.

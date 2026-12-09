@@ -13,7 +13,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { firstName, hasNoPlans, type Overview } from "../domain/overview";
 
 import { DirectAccessCard } from "./direct-access-card";
-import { CustomPlanBanner, LockedPlanCard, PlanCard } from "./plan-cards";
+import { CustomPlanBanner, LockedPlanCard, PlanCard, UpgradeCard } from "./plan-cards";
 import { useOverview } from "./use-overview";
 
 // Rejilla de «Mis planes» (VISUAL.md): 1 columna en celular, 2 desde `sm` y 3 desde `lg`.
@@ -58,7 +58,7 @@ function Heading({ name }: { name?: string }) {
 }
 
 function OverviewContent({ overview }: { overview: Overview }) {
-  const { customPlans, ownedPlans, lockedPlans, directAccess } = overview;
+  const { customPlans, ownedPlans, lockedPlans, packUpgrade, directAccess } = overview;
   return (
     <>
       <Heading name={overview.student.name} />
@@ -104,6 +104,7 @@ function OverviewContent({ overview }: { overview: Overview }) {
         )
       )}
       {directAccess && <DirectAccessCard status={directAccess} />}
+      {packUpgrade && <UpgradeCard upgrade={packUpgrade} hasPlans={ownedPlans.length > 0} />}
       {lockedPlans.length > 0 && (
         <section aria-labelledby="mas-planes" className="flex flex-col gap-4">
           <h2 id="mas-planes" className="text-xl font-semibold">

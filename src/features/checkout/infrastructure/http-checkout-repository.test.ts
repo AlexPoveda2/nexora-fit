@@ -259,4 +259,32 @@ describe("HttpCheckoutRepository", () => {
 
     await expect(repo.startSession()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
   });
+
+  it("con sesión devuelve el nombre y el correo de GET /me", async () => {
+    const { http, repo } = fakeHttp({
+      get: resolving({ name: "Laura Gómez", email: "laura@correo.com", public_id: "FRLAU2" }),
+    });
+
+    await expect(repo.sessionStudent()).resolves.toEqual({
+      name: "Laura Gómez",
+      email: "laura@correo.com",
+    });
+    expect(http.get).toHaveBeenCalledWith("/api/v1/me");
+  });
+
+  it("sin sesión (401) es un visitante, no un error", async () => {
+    const { repo } = fakeHttp({
+      get: jest.fn().mockRejectedValue(new AppError("UNAUTHENTICATED", 401)),
+    });
+
+    await expect(repo.sessionStudent()).resolves.toBeNull();
+  });
+
+  it("otros errores al leer la sesión sí fallan", async () => {
+    const { repo } = fakeHttp({
+      get: jest.fn().mockRejectedValue(new AppError("NETWORK_ERROR", 0)),
+    });
+
+    await expect(repo.sessionStudent()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
+  });
 });

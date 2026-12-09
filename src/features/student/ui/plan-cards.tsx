@@ -1,18 +1,24 @@
-import { Lock } from "lucide-react";
+import { Lock, Package } from "lucide-react";
 import Link from "next/link";
 
 import { formatDate } from "@/shared/lib/format-date";
+import { formatCop } from "@/shared/lib/format-cop";
 import { cn } from "@/shared/lib/utils";
+import { Badge } from "@/shared/ui/badge";
 import { buttonVariants } from "@/shared/ui/button";
 import { PriceTag } from "@/shared/ui/price-tag";
 import { Progress } from "@/shared/ui/progress";
 
 import {
+  checkoutPath,
+  daysUntil,
   progressLabel,
   progressPercent,
+  renewalBadge,
   type CustomPlan,
   type LockedPlan,
   type OwnedPlan,
+  type PackUpgrade,
 } from "../domain/overview";
 
 // Tarjetas de «Mis planes» (COMPONENTES.md del design system, área del alumno). Sin foto: el
@@ -42,15 +48,23 @@ export function CustomPlanBanner({ plan }: { plan: CustomPlan }) {
   );
 }
 
-/** Plan comprado: nombre, progreso («5 de 24 días»), vencimiento y «Entrenar». */
+/**
+ * Plan comprado: nombre, progreso («5 de 24 días»), vencimiento y «Entrenar». Por renovar (la API
+ * manda `renewal` desde 7 días antes): insignia `warning` «Vence en N días» y `cta` «Renovar».
+ */
 export function PlanCard({ plan }: { plan: OwnedPlan }) {
   const percent = progressPercent(plan.progress);
   const label = progressLabel(plan.progress);
   return (
     <article aria-labelledby={`plan-${plan.slug}`} className={CARD}>
-      <h3 id={`plan-${plan.slug}`} className="font-display text-display-3 break-words">
-        {plan.name}
-      </h3>
+      <div className="flex flex-col items-start gap-2">
+        {plan.renewal ? (
+          <Badge variant="warning">{renewalBadge(daysUntil(plan.expiresAt, Date.now()))}</Badge>
+        ) : null}
+        <h3 id={`plan-${plan.slug}`} className="font-display text-display-3 break-words">
+          {plan.name}
+        </h3>
+      </div>
       <div className="flex flex-col gap-2">
         {/* En el tema oscuro `muted` (el fondo de la barra) es el mismo color de la tarjeta: sin
             `bg-secondary`, una barra en 0 % no se ve. */}
@@ -63,7 +77,50 @@ export function PlanCard({ plan }: { plan: OwnedPlan }) {
         <p className="text-sm tabular-nums">{label}</p>
       </div>
       <p className="text-muted-foreground text-sm">Vence el {formatDate(plan.expiresAt)}</p>
-      <TrainLink slug={plan.slug} name={plan.name} className="mt-auto" />
+      <div className="mt-auto flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {plan.renewal ? (
+          <Link
+            href={checkoutPath(plan.renewal.productSlug)}
+            className={cn(buttonVariants({ variant: "cta" }), "w-full sm:w-auto")}
+          >
+            Renovar<span className="sr-only"> {plan.name}</span>
+          </Link>
+        ) : null}
+        <TrainLink slug={plan.slug} name={plan.name} />
+      </div>
+    </article>
+  );
+}
+
+/**
+ * «Completa el pack por $ X» (spec `UpgradeCard`): solo si la API manda `pack_upgrade`. El total ya
+ * descuenta lo que el alumno pagó por sus planes; el checkout muestra el desglose.
+ */
+export function UpgradeCard({ upgrade, hasPlans }: { upgrade: PackUpgrade; hasPlans: boolean }) {
+  return (
+    <article
+      aria-labelledby="completa-pack"
+      className={cn(CARD, "sm:flex-row sm:items-center sm:justify-between")}
+    >
+      <div className="flex min-w-0 items-start gap-3">
+        <Package className="text-muted-foreground mt-1 size-6 shrink-0" aria-hidden />
+        <div className="flex flex-col gap-1">
+          <h2 id="completa-pack" className="font-display text-display-3">
+            Pack completo
+          </h2>
+          <p className="text-muted-foreground text-sm">
+            {hasPlans
+              ? "Todos los planes en uno. El precio ya descuenta lo que pagaste por los tuyos."
+              : "Todos los planes en uno."}
+          </p>
+        </div>
+      </div>
+      <Link
+        href={checkoutPath(upgrade.productSlug)}
+        className={cn(buttonVariants({ variant: "cta" }), "w-full shrink-0 sm:w-auto")}
+      >
+        Completa el pack por {formatCop(upgrade.totalCop)}
+      </Link>
     </article>
   );
 }
@@ -85,7 +142,7 @@ export function LockedPlanCard({ plan }: { plan: LockedPlan }) {
         <>
           <PriceTag priceCop={plan.unlock.priceCop} size="sm" />
           <Link
-            href={`/checkout/${encodeURIComponent(plan.unlock.productSlug)}`}
+            href={checkoutPath(plan.unlock.productSlug)}
             className={cn(buttonVariants({ variant: "cta" }), "mt-auto w-full")}
           >
             Desbloquear<span className="sr-only"> {plan.name}</span>

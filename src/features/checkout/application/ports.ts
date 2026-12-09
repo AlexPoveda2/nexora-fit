@@ -1,9 +1,14 @@
 import type { CreatedOrder, CurrentOrder, OrderRequest, PaymentParams } from "../domain/order";
-import type { Quote } from "../domain/quote";
+import type { Quote, SessionStudent } from "../domain/quote";
 
 export interface CheckoutRepository {
   /** Precio, crédito y total de un producto. Falla con `PRODUCT_UNAVAILABLE` si no se vende. */
   quote(productSlug: string): Promise<Quote>;
+  /**
+   * El alumno de la sesión (`GET /me`), o `null` sin sesión (o vencida): el checkout es público y
+   * un 401 aquí no es un error. La cotización y la orden aplican el crédito solo con ese correo.
+   */
+  sessionStudent(): Promise<SessionStudent | null>;
   /** Crea la orden `pending` y deja la cookie `nxf_checkout` en este navegador. */
   createOrder(order: OrderRequest): Promise<CreatedOrder>;
   /** La orden de la cookie `nxf_checkout`, o `null` si este navegador no tiene una vigente. */

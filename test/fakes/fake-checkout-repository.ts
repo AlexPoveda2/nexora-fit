@@ -1,6 +1,6 @@
 import type { CheckoutRepository } from "@/features/checkout/application/ports";
 import type { CreatedOrder, CurrentOrder, OrderRequest } from "@/features/checkout/domain/order";
-import type { Quote } from "@/features/checkout/domain/quote";
+import type { Quote, SessionStudent } from "@/features/checkout/domain/quote";
 import { AppError } from "@/shared/domain/errors";
 
 /** Cotización de `GET /products/plan-boxeo` del `make seed` del back. */
@@ -63,6 +63,8 @@ type FakeCheckoutOptions = {
    * repite la última.
    */
   currentOrders?: (CurrentOrder | null | Error)[];
+  /** El alumno de la sesión de este navegador; `null` (por defecto) es un visitante. */
+  student?: SessionStudent | null;
   /** Error con el que falla un método puntual (CAPTCHA_REQUIRED al crear la orden, red caída…). */
   errors?: Partial<Record<keyof CheckoutRepository, Error>>;
 };
@@ -80,13 +82,16 @@ export class FakeCheckoutRepository implements CheckoutRepository {
   private currentOrders: (CurrentOrder | null | Error)[];
   private currentOrdersOffset = 0;
   private readonly errors: Partial<Record<keyof CheckoutRepository, Error>>;
+  private readonly student: SessionStudent | null;
 
   constructor({
     quotes = { [sampleQuote.slug]: sampleQuote },
     createdOrder = sampleCreatedOrder,
     currentOrders = [null],
+    student = null,
     errors = {},
   }: FakeCheckoutOptions = {}) {
+    this.student = student;
     this.quotes = new Map(Object.entries(quotes));
     this.createdOrder = createdOrder;
     this.currentOrders = currentOrders;
@@ -99,6 +104,11 @@ export class FakeCheckoutRepository implements CheckoutRepository {
     const quote = this.quotes.get(productSlug);
     if (!quote) throw new AppError("PRODUCT_UNAVAILABLE", 409);
     return quote;
+  }
+
+  async sessionStudent(): Promise<SessionStudent | null> {
+    if (this.errors.sessionStudent) throw this.errors.sessionStudent;
+    return this.student;
   }
 
   async createOrder(order: OrderRequest): Promise<CreatedOrder> {

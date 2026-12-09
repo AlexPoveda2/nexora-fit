@@ -11,13 +11,14 @@ import {
   type OrderRequest,
   type OrderStatus,
 } from "../domain/order";
-import type { Quote } from "../domain/quote";
+import type { Quote, SessionStudent } from "../domain/quote";
 
 type Schemas = components["schemas"];
 type ProductQuoteResponse = Schemas["ProductQuoteResponse"];
 type CreateOrderRequest = Schemas["CreateOrderRequest"];
 type CreateOrderResponse = Schemas["CreateOrderResponse"];
 type CheckoutStatusResponse = Schemas["CheckoutStatusResponse"];
+type StudentResponse = Schemas["StudentResponse"];
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -104,6 +105,17 @@ export class HttpCheckoutRepository implements CheckoutRepository {
     if (!SLUG.test(productSlug)) throw new AppError("PRODUCT_UNAVAILABLE", 409);
     const { data } = await this.http.get<ProductQuoteResponse>(`/api/v1/products/${productSlug}`);
     return toQuote(data);
+  }
+
+  async sessionStudent(): Promise<SessionStudent | null> {
+    try {
+      const { data } = await this.http.get<StudentResponse>("/api/v1/me");
+      return { name: data.name, email: data.email };
+    } catch (error) {
+      // Sin sesión (o vencida) se compra como visitante: no se va al login desde el checkout.
+      if (error instanceof AppError && error.status === 401) return null;
+      throw error;
+    }
   }
 
   async createOrder(order: OrderRequest): Promise<CreatedOrder> {

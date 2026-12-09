@@ -2,6 +2,9 @@
 // Los tres montos los calcula la API (con sesión de alumno aplica el crédito, ajuste A4): el
 // front los muestra tal cual y nunca hace la resta (guía front §7).
 
+/** El alumno con sesión en este navegador: con él se compra (y se aplica el crédito). */
+export type SessionStudent = { name: string; email: string };
+
 export type Quote = {
   slug: string;
   name: string;

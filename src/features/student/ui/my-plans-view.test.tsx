@@ -241,3 +241,49 @@ it("con la sesión vencida no pinta un error (el 401 global lleva a /acceder)", 
   expect(await screen.findByRole("status", { name: "Cargando tus planes" })).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
+
+it("un plan por vencer avisa cuántos días le quedan y lleva a renovarlo", async () => {
+  const expiresAt = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+  const overview: Overview = {
+    ...sampleOverview,
+    ownedPlans: [
+      { ...sampleOverview.ownedPlans[0]!, expiresAt, renewal: { productSlug: "plan-boxeo" } },
+      sampleOverview.ownedPlans[1]!,
+    ],
+  };
+  setup(new FakeStudentRepository({ overview }));
+
+  const boxeo = await screen.findByRole("article", { name: "Boxeo" });
+  expect(within(boxeo).getByText("Vence en 5 días")).toBeInTheDocument();
+  expect(within(boxeo).getByRole("link", { name: "Renovar Boxeo" })).toHaveAttribute(
+    "href",
+    "/checkout/plan-boxeo",
+  );
+  // Sin `renewal`, ni insignia ni botón.
+  const calistenia = screen.getByRole("article", { name: "Calistenia" });
+  expect(within(calistenia).queryByRole("link", { name: /Renovar/ })).not.toBeInTheDocument();
+});
+
+it("ofrece completar el pack por el total de la API", async () => {
+  setup(
+    new FakeStudentRepository({
+      overview: {
+        ...sampleOverview,
+        packUpgrade: { productSlug: "pack-completo", totalCop: 80_000 },
+      },
+    }),
+  );
+
+  const card = await screen.findByRole("article", { name: "Pack completo" });
+  expect(
+    within(card).getByRole("link", { name: /Completa el pack por \$\s80\.000/ }),
+  ).toHaveAttribute("href", "/checkout/pack-completo");
+  expect(within(card).getByText(/ya descuenta lo que pagaste/)).toBeInTheDocument();
+});
+
+it("sin `pack_upgrade` no hay tarjeta del pack", async () => {
+  setup(new FakeStudentRepository({ overview: { ...sampleOverview, packUpgrade: null } }));
+
+  await screen.findByRole("article", { name: "Boxeo" });
+  expect(screen.queryByRole("article", { name: "Pack completo" })).not.toBeInTheDocument();
+});
