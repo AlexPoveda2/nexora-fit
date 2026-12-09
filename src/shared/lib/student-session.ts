@@ -19,6 +19,8 @@ export const STUDENT_QUERY_KEYS: readonly (readonly string[])[] = [
   ["plan"],
   ["level"],
   ["techniques"],
+  // Datos de salud (lesiones, edad): no deben quedar en la caché de otra sesión.
+  ["questionnaire"],
 ];
 
 /** `GET /me/overview` (/mis-planes). La invalidan el progreso y el cuestionario. */
@@ -38,3 +40,6 @@ export const LEVEL_QUERY_KEY = STUDENT_QUERY_KEYS[4]!;
 
 /** `GET /me/plans/{slug}/techniques`: `[...TECHNIQUES_QUERY_KEY, slug]`, 10 min en caché. */
 export const TECHNIQUES_QUERY_KEY = STUDENT_QUERY_KEYS[5]!;
+
+/** `GET /me/questionnaire`: 1 min en caché; enviarlo la reemplaza con lo guardado. */
+export const QUESTIONNAIRE_QUERY_KEY = STUDENT_QUERY_KEYS[6]!;

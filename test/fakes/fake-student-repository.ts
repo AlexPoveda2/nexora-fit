@@ -1,6 +1,7 @@
 import type { StudentRepository } from "@/features/student/application/ports";
 import type { Overview } from "@/features/student/domain/overview";
 import type { Day, LevelName, MyPlan, PlanLevel } from "@/features/student/domain/plan";
+import type { Questionnaire, QuestionnaireAnswers } from "@/features/student/domain/questionnaire";
 import type { TechniqueCategory } from "@/features/student/domain/techniques";
 import { AppError } from "@/shared/domain/errors";
 
@@ -173,6 +174,19 @@ export const sampleTechniques: Record<string, TechniqueCategory[]> = {
   "p-3h8k2q": [],
 };
 
+/** Lo que guardó Laura (equipo con una casilla y uno escrito a mano). */
+export const sampleQuestionnaire: Questionnaire = {
+  goal: "Bajar de peso y aprender a boxear",
+  sports: ["BOX", "RUN"],
+  level: "basic",
+  daysAvailable: 4,
+  injuries: "Rodilla derecha",
+  equipment: ["Lazo", "Rueda abdominal"],
+  age: 29,
+  submittedAt: "2026-12-08T22:55:05Z",
+  updatedAt: "2026-12-08T22:55:05Z",
+};
+
 type Method = keyof StudentRepository;
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -187,6 +201,7 @@ export class FakeStudentRepository implements StudentRepository {
   private readonly errors: Partial<Record<Method, (Error | undefined)[]>>;
   private readonly counts: Partial<Record<Method, number>> = {};
   private gate: Promise<void> | null = null;
+  private questionnaire: Questionnaire | null;
 
   constructor({
     overview = sampleOverview,
@@ -194,13 +209,17 @@ export class FakeStudentRepository implements StudentRepository {
     levels = sampleLevels,
     techniques = sampleTechniques,
     errors = {},
+    questionnaire = null,
   }: {
     overview?: Overview;
     plans?: MyPlan[];
     levels?: PlanLevel[];
     techniques?: Record<string, TechniqueCategory[]>;
     errors?: Partial<Record<Method, (Error | undefined)[]>>;
+    /** Lo que devuelve `getQuestionnaire` (`null`: todavía no lo envió). */
+    questionnaire?: Questionnaire | null;
   } = {}) {
+    this.questionnaire = clone(questionnaire);
     this.data = clone(overview);
     this.plans = clone(plans);
     this.levels = clone(levels);
@@ -291,5 +310,24 @@ export class FakeStudentRepository implements StudentRepository {
     const found = this.levels.find((l) => l.plan.slug === slug && l.level === level);
     if (!found) throw new AppError("NOT_FOUND", 404);
     return clone(found);
+  }
+
+  async getQuestionnaire(): Promise<Questionnaire | null> {
+    this.track("getQuestionnaire", []);
+    return clone(this.questionnaire);
+  }
+
+  /** Como la API: exige acceso directo vigente y conserva la fecha del primer envío. */
+  async saveQuestionnaire(answers: QuestionnaireAnswers): Promise<Questionnaire> {
+    this.track("saveQuestionnaire", [clone(answers)]);
+    if (!this.data.directAccess?.active) throw new AppError("NO_ACCESS", 403);
+    const now = new Date().toISOString();
+    this.questionnaire = {
+      ...clone(answers),
+      submittedAt: this.questionnaire?.submittedAt ?? now,
+      updatedAt: now,
+    };
+    this.data.directAccess.questionnaireCompleted = true;
+    return clone(this.questionnaire);
   }
 }

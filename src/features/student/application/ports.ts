@@ -1,5 +1,6 @@
 import type { Overview } from "../domain/overview";
 import type { LevelName, MyPlan, PlanLevel } from "../domain/plan";
+import type { Questionnaire, QuestionnaireAnswers } from "../domain/questionnaire";
 import type { TechniqueCategory } from "../domain/techniques";
 
 /** Área del alumno (`/me/*`, endpoints §7). Todo exige la cookie `nxf_session`. */
@@ -32,4 +33,15 @@ export interface StudentRepository {
   techniques(slug: string): Promise<TechniqueCategory[]>;
   /** Lo desmarca (`DELETE /me/progress/{day_id}`, 204). Idempotente, mismos errores. */
   unmarkDay(dayId: string): Promise<void>;
+  /**
+   * El cuestionario enviado, para precargar el formulario (`GET /me/questionnaire`). `null` si
+   * todavía no lo ha enviado (la API responde 404). Funciona aunque el acceso directo haya vencido.
+   */
+  getQuestionnaire(): Promise<Questionnaire | null>;
+  /**
+   * Envía o reemplaza el cuestionario (`PUT /me/questionnaire`). `NO_ACCESS` (403) sin acceso
+   * directo vigente; `INVALID_QUESTIONNAIRE` (422) con `details.field` si un campo está fuera de
+   * rango.
+   */
+  saveQuestionnaire(answers: QuestionnaireAnswers): Promise<Questionnaire>;
 }

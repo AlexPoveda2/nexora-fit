@@ -14,9 +14,12 @@ import {
 
 /**
  * «Habla con Sam» (spec `DirectAccessCard`) con los días restantes: insignia `warning` con 3 o
- * menos. El cuestionario y el botón de WhatsApp llegan con TF-51/TF-52: el número de Sam solo lo
- * entrega `GET /me/direct-access` (`whatsapp_url`) a quien pagó y llenó el cuestionario.
+ * menos. Vigente y sin cuestionario, invita a llenarlo (TF-51); con él enviado, deja editarlo. El
+ * botón de WhatsApp llega con TF-52: el número de Sam solo lo entrega `GET /me/direct-access`
+ * (`whatsapp_url`) a quien pagó y llenó el cuestionario.
  */
+const QUESTIONNAIRE_PATH = "/mis-planes/cuestionario";
+
 export function DirectAccessCard({ status }: { status: DirectAccessStatus }) {
   return (
     <article
@@ -35,9 +38,28 @@ export function DirectAccessCard({ status }: { status: DirectAccessStatus }) {
         </Badge>
       </div>
       {!isExpired(status) ? (
-        <p className="text-muted-foreground text-sm">
-          Tienes acceso directo: chat con Sam para armar tu plan personalizado.
-        </p>
+        <>
+          <p className="text-muted-foreground text-sm">
+            {status.questionnaireCompleted
+              ? "Tienes acceso directo: chat con Sam para armar tu plan personalizado."
+              : "Llena el cuestionario para que Sam conozca tu objetivo antes de escribirle."}
+          </p>
+          {status.questionnaireCompleted ? (
+            <Link
+              href={QUESTIONNAIRE_PATH}
+              className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center text-sm underline underline-offset-4 hover:no-underline"
+            >
+              Editar mis respuestas
+            </Link>
+          ) : (
+            <Link
+              href={QUESTIONNAIRE_PATH}
+              className={cn(buttonVariants({ variant: "default" }), "w-full sm:w-fit")}
+            >
+              Llenar cuestionario
+            </Link>
+          )}
+        </>
       ) : (
         <>
           <p className="text-muted-foreground text-sm">
