@@ -8,10 +8,12 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { errorMessage } from "@/shared/lib/error-messages";
+import { OVERVIEW_QUERY_KEY, STUDENT_HOME_PATH } from "@/shared/lib/student-session";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Container } from "@/shared/ui/container";
@@ -20,6 +22,7 @@ import type { CurrentOrder } from "../domain/order";
 import { AccessCodeCard } from "./access-code-card";
 import { EnterPlanButton } from "./enter-plan-button";
 import { useCheckoutOrder } from "./use-checkout-order";
+import { useSessionStudent } from "./use-session-student";
 
 /** Lo que muestra cada estado (spec PaymentResult): ícono, título, explicación y acción. */
 type ResultView = {
@@ -58,8 +61,20 @@ const CHECKING: ResultView = {
 const APPROVED = { icon: CircleCheck, iconClassName: "text-success", title: "Pago aprobado" };
 const FAILED = { icon: CircleAlert, iconClassName: "text-danger" };
 
-function approvedView(order: CurrentOrder): ResultView {
+function approvedView(order: CurrentOrder, hasSession: boolean): ResultView {
   const result = order.result;
+  // Renovó o mejoró con la sesión abierta en este navegador: vuelve directo a sus planes.
+  if (result && !result.newKey && hasSession) {
+    return {
+      ...APPROVED,
+      description: "Agregamos el plan a tu cuenta.",
+      content: (
+        <Button asChild size="lg" className="w-full">
+          <Link href={STUDENT_HOME_PATH}>Ir a mis planes</Link>
+        </Button>
+      ),
+    };
+  }
   // La orden agregó el plan a una llave que ya existía: no se muestra código ni se abre sesión
   // (ajuste A2 del contrato), porque cualquiera pudo comprar con ese correo.
   if (result && !result.newKey) {
@@ -90,10 +105,10 @@ function approvedView(order: CurrentOrder): ResultView {
   };
 }
 
-function orderView(order: CurrentOrder): ResultView {
+function orderView(order: CurrentOrder, hasSession: boolean): ResultView {
   switch (order.status) {
     case "approved":
-      return approvedView(order);
+      return approvedView(order, hasSession);
     case "pending":
       return {
         icon: TriangleAlert,
@@ -137,6 +152,13 @@ function orderView(order: CurrentOrder): ResultView {
  */
 export function PaymentResult() {
   const { order, error, isPending, isFetching, refetch, timedOut } = useCheckoutOrder();
+  const session = useSessionStudent();
+  const queryClient = useQueryClient();
+  const approved = order?.status === "approved";
+  // Lo comprado cambia «Mis planes» (planes, pack, renovaciones): no se muestra lo de antes.
+  useEffect(() => {
+    if (approved) void queryClient.invalidateQueries({ queryKey: OVERVIEW_QUERY_KEY });
+  }, [approved, queryClient]);
 
   let view: ResultView;
   if (isPending || (order === undefined && isFetching)) {
@@ -165,7 +187,7 @@ export function PaymentResult() {
   } else if (order.status === "pending" && !timedOut) {
     view = CHECKING;
   } else {
-    view = orderView(order);
+    view = orderView(order, Boolean(session.data));
   }
 
   const Icon = view.icon;

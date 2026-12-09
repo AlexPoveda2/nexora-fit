@@ -13,7 +13,10 @@ export type OwnedPlan = {
   name: string;
   /** Fin del acceso (ISO, UTC). */
   expiresAt: string;
-  /** Producto para renovarlo; llega 7 días antes de vencer (HUB-20). Por ahora siempre `null`. */
+  /**
+   * Producto para renovarlo: la API lo manda desde 7 días antes de vencer (HUB-20); si no, `null`.
+   * Comprarlo extiende desde el vencimiento actual: no se pierden días.
+   */
   renewal: { productSlug: string } | null;
   progress: PlanProgress;
 };
@@ -48,7 +51,7 @@ export type DirectAccessDetail = DirectAccessStatus & {
   whatsappUrl: string | null;
 };
 
-/** Lo que cuesta completar el pack hoy, según el checkout. */
+/** Lo que cuesta completar el pack hoy, ya con el descuento de lo pagado (lo calcula la API). */
 export type PackUpgrade = { productSlug: string; totalCop: number };
 
 export type Overview = {
@@ -81,6 +84,26 @@ export function progressPercent({ completedDays, totalDays }: PlanProgress): num
 export function progressLabel({ completedDays, totalDays }: PlanProgress): string {
   return `${completedDays} de ${totalDays} ${totalDays === 1 ? "día" : "días"}`;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Días que faltan para `expiresAt`, redondeando hacia arriba como la API (el último día cuenta como
+ * 1); 0 si ya pasó. El overview no trae los días de cada plan, solo su vencimiento.
+ */
+export function daysUntil(expiresAt: string, now: number): number {
+  const ms = Date.parse(expiresAt) - now;
+  return Number.isFinite(ms) ? Math.max(0, Math.ceil(ms / DAY_MS)) : 0;
+}
+
+/** Insignia de un plan por renovar (spec `PlanCard`): «Vence en 5 días», «Vence en 1 día», «Vence hoy». */
+export function renewalBadge(days: number): string {
+  if (days <= 0) return "Vence hoy";
+  return days === 1 ? "Vence en 1 día" : `Vence en ${days} días`;
+}
+
+/** Ruta del checkout de un producto (renovar, desbloquear o completar el pack). */
+export const checkoutPath = (productSlug: string) => `/checkout/${encodeURIComponent(productSlug)}`;
 
 /** Vencido: inactivo o sin días (una sola regla para la insignia, el texto y el botón). */
 export function isExpired({ active, daysLeft }: DirectAccessStatus): boolean {

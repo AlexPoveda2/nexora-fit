@@ -63,3 +63,24 @@ it("con un error de red deja reintentar", async () => {
 
   expect(checkout.quoteCalls).toBeGreaterThan(callsBefore);
 });
+
+it("con sesión, el formulario arranca con el nombre y el correo del alumno", async () => {
+  const checkout = new FakeCheckoutRepository({
+    student: { name: "Laura Gómez", email: "laura@correo.com" },
+  });
+  renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout });
+
+  expect(await screen.findByLabelText("Correo")).toHaveValue("laura@correo.com");
+  expect(screen.getByLabelText("Correo")).toHaveAttribute("readonly");
+  expect(screen.getByLabelText("Nombre")).toHaveValue("Laura Gómez");
+});
+
+it("si no se pudo saber si hay sesión, se compra como visitante", async () => {
+  const checkout = new FakeCheckoutRepository({
+    errors: { sessionStudent: new AppError("RATE_LIMITED", 429) },
+  });
+  renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout });
+
+  expect(await screen.findByLabelText("Correo")).toHaveValue("");
+  expect(screen.getByLabelText("Correo")).not.toHaveAttribute("readonly");
+});

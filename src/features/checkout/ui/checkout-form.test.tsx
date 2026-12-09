@@ -185,3 +185,47 @@ it("un doble toque en «Pagar» crea una sola orden", async () => {
 
   await waitFor(() => expect(checkout.orders).toHaveLength(1));
 });
+
+it("si se cierra el Widget sin pagar, «Pagar» con los mismos datos reabre la misma orden", async () => {
+  const user = userEvent.setup();
+  const createdOrder = {
+    ...sampleCreatedOrder,
+    payment: { ...sampleCreatedOrder.payment, expirationTime: "2099-01-01T00:00:00.000Z" },
+  };
+  const checkout = new FakeCheckoutRepository({ createdOrder });
+  const paymentWidget = new FakePaymentWidget();
+  renderForm({ checkout, paymentWidget });
+
+  await fillValidForm(user);
+  await user.click(screen.getByRole("button", { name: /Pagar/ }));
+  await waitFor(() => expect(paymentWidget.opened).toHaveLength(1));
+  await user.click(screen.getByRole("button", { name: /Pagar/ }));
+
+  await waitFor(() => expect(paymentWidget.opened).toHaveLength(2));
+  expect(checkout.orders).toHaveLength(1);
+
+  // Con otro correo es otra compra: se crea otra orden.
+  await user.clear(screen.getByLabelText("Correo"));
+  await user.type(screen.getByLabelText("Correo"), "otra@correo.com");
+  await user.click(screen.getByRole("button", { name: /Pagar/ }));
+  await waitFor(() => expect(checkout.orders).toHaveLength(2));
+});
+
+it("con sesión, llena nombre y correo y deja el correo fijo", async () => {
+  renderWithContainer(
+    <CheckoutForm
+      productSlug="pack-completo"
+      totalCop={80000}
+      student={{ name: "Laura Gómez", email: "laura@correo.com" }}
+      hasCredit
+    />,
+  );
+
+  expect(screen.getByLabelText("Nombre")).toHaveValue("Laura Gómez");
+  const email = screen.getByLabelText("Correo");
+  expect(email).toHaveValue("laura@correo.com");
+  expect(email).toHaveAttribute("readonly");
+  expect(email).toHaveAccessibleDescription(
+    "Es el correo de tu cuenta: la compra se suma a tus planes y se descuenta lo que ya pagaste.",
+  );
+});

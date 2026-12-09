@@ -162,3 +162,19 @@ it("anuncia el estado en una sola región viva, aparte del título", async () =>
   expect(liveRegions).toHaveLength(1);
   expect(liveRegions[0]).toHaveTextContent("Tu pago fue rechazado");
 });
+
+it("renovó o mejoró con la sesión abierta: vuelve a sus planes", async () => {
+  const checkout = new FakeCheckoutRepository({
+    currentOrders: [
+      { ...sampleApprovedOrder, result: { newKey: false, code: null, canStartSession: false } },
+    ],
+    student: { name: "Laura Gómez", email: "laura@correo.com" },
+  });
+  renderWithContainer(<PaymentResult />, { checkout });
+
+  expect(await screen.findByText("Agregamos el plan a tu cuenta.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ir a mis planes" })).toHaveAttribute(
+    "href",
+    "/mis-planes",
+  );
+});

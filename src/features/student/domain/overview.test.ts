@@ -1,11 +1,14 @@
 import {
+  checkoutPath,
   daysLeftLabel,
+  daysUntil,
   firstName,
   hasNoPlans,
   isExpired,
   isRunningOut,
   progressLabel,
   progressPercent,
+  renewalBadge,
   type Overview,
 } from "./overview";
 
@@ -97,5 +100,26 @@ describe("hasNoPlans", () => {
     expect(hasNoPlans({ ...base, ownedPlans: [owned] })).toBe(false);
     const custom = { slug: "p-3h8k2q", name: "Plan de Laura", expiresAt: "2027-06-27T00:00:00Z" };
     expect(hasNoPlans({ ...base, customPlans: [custom] })).toBe(false);
+  });
+});
+
+describe("plan por renovar", () => {
+  const now = Date.parse("2026-12-08T12:00:00Z");
+
+  it("daysUntil redondea hacia arriba como la API y no baja de 0", () => {
+    expect(daysUntil("2026-12-13T11:00:00Z", now)).toBe(5);
+    expect(daysUntil("2026-12-08T13:00:00Z", now)).toBe(1);
+    expect(daysUntil("2026-12-07T12:00:00Z", now)).toBe(0);
+    expect(daysUntil("x", now)).toBe(0);
+  });
+
+  it("renewalBadge dice los días que faltan", () => {
+    expect(renewalBadge(5)).toBe("Vence en 5 días");
+    expect(renewalBadge(1)).toBe("Vence en 1 día");
+    expect(renewalBadge(0)).toBe("Vence hoy");
+  });
+
+  it("checkoutPath lleva al checkout del producto", () => {
+    expect(checkoutPath("plan-boxeo")).toBe("/checkout/plan-boxeo");
   });
 });
