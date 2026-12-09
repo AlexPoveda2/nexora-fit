@@ -3,6 +3,7 @@
 import { ExternalLink, MessageCircle } from "lucide-react";
 import Link from "next/link";
 
+import { errorMessage } from "@/shared/lib/error-messages";
 import { isSessionEnded } from "@/shared/lib/session-routes";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
@@ -86,12 +87,19 @@ export function DirectAccessCard({ status }: { status: DirectAccessStatus }) {
   );
 }
 
-/** El enlace sale tal cual de la API; mientras carga, un esqueleto del mismo tamaño. */
+/** El enlace sale tal cual de la API; mientras carga, un esqueleto en su lugar. */
 function WhatsappButton() {
-  const detail = useDirectAccess(true);
+  const detail = useDirectAccess();
   if (detail.data) {
     const url = detail.data.whatsappUrl;
-    if (!url) return null;
+    // Sin enlace (p. ej. la API aún no tiene el número de Sam) no hay botón ni se arma uno.
+    if (!url) {
+      return (
+        <p className="text-muted-foreground text-sm">
+          El botón para escribirle a Sam aparece aquí apenas esté disponible.
+        </p>
+      );
+    }
     return (
       <a
         href={url}
@@ -109,7 +117,7 @@ function WhatsappButton() {
   if (detail.isPending || detail.isFetching || isSessionEnded(detail.error)) {
     return (
       <Skeleton
-        className="h-11 w-full sm:w-72"
+        className="h-11 w-full sm:w-80"
         role="status"
         aria-label="Cargando el enlace a Sam"
       />
@@ -117,7 +125,7 @@ function WhatsappButton() {
   }
   return (
     <div className="flex flex-wrap items-center gap-x-3" role="alert">
-      <p className="text-muted-foreground text-sm">No pudimos cargar el enlace para escribirle.</p>
+      <p className="text-muted-foreground text-sm">{errorMessage(detail.error)}</p>
       <Button variant="ghost" onClick={() => void detail.refetch()}>
         Reintentar
       </Button>

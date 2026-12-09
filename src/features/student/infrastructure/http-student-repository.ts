@@ -27,18 +27,6 @@ type TechniqueCategorySchema = Schemas["TechniqueCategorySchema"];
 type QuestionnaireRequest = Schemas["QuestionnaireRequest"];
 type DirectAccessResponse = Schemas["DirectAccessResponse"];
 
-/**
- * Solo un enlace `https:` llega a un `href`: si la API mandara otra cosa (`javascript:`…), no hay
- * botón. El front no arma ni corrige el enlace de WhatsApp (lo decide la API).
- */
-function safeHttpsUrl(raw: string | null): string | null {
-  if (!raw) return null;
-  try {
-    return new URL(raw).protocol === "https:" ? raw : null;
-  } catch {
-    return null;
-  }
-}
 type QuestionnaireResponse = Schemas["QuestionnaireResponse"];
 
 // En OpenAPI `sports` es texto libre: la API solo guarda estos códigos.
@@ -195,6 +183,24 @@ function toPlanLevel(data: StudentPlanLevelResponse): PlanLevel {
 }
 
 const planPath = (slug: string) => `/api/v1/me/plans/${encodeURIComponent(slug)}`;
+// Hosts del enlace de WhatsApp (`wa.me`, al que redirige `api.whatsapp.com`).
+const WHATSAPP_HOSTS = ["wa.me", "api.whatsapp.com"];
+
+/**
+ * Defensa para el `href`: solo un enlace `https:` a WhatsApp llega al botón; cualquier otra cosa
+ * (`javascript:`, otro sitio) queda en `null` y no hay botón. El front no arma ni corrige el
+ * enlace: lo decide la API.
+ */
+function whatsappLink(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" && WHATSAPP_HOSTS.includes(url.hostname) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 const QUESTIONNAIRE_PATH = "/api/v1/me/questionnaire";
 const progressPath = (dayId: string) => `/api/v1/me/progress/${encodeURIComponent(dayId)}`;
 
@@ -239,7 +245,7 @@ export class HttpStudentRepository implements StudentRepository {
       active: data.active,
       expiresAt: data.expires_at,
       daysLeft: data.days_left,
-      whatsappUrl: safeHttpsUrl(data.whatsapp_url),
+      whatsappUrl: whatsappLink(data.whatsapp_url),
       questionnaireCompleted: data.questionnaire_completed,
     };
   }

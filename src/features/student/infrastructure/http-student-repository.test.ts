@@ -412,15 +412,19 @@ describe("acceso directo", () => {
     expect(get).toHaveBeenCalledWith("/api/v1/me/direct-access");
   });
 
-  it.each([null, "", "javascript:alert(1)", "http://wa.me/57300", "no es una url"])(
-    "sin un enlace https (%p) no hay enlace",
-    async (whatsappUrl) => {
-      const get = jest
-        .fn()
-        .mockResolvedValue({ data: { ...directAccessResponse, whatsapp_url: whatsappUrl } });
-      const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+  it.each([
+    null,
+    "",
+    "javascript:alert(1)",
+    "http://wa.me/57300",
+    "https://phish.example/wa.me",
+    "no es una url",
+  ])("sin un enlace https a WhatsApp (%p) no hay enlace", async (whatsappUrl) => {
+    const get = jest
+      .fn()
+      .mockResolvedValue({ data: { ...directAccessResponse, whatsapp_url: whatsappUrl } });
+    const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
 
-      expect((await repo.directAccess()).whatsappUrl).toBeNull();
-    },
-  );
+    expect((await repo.directAccess()).whatsappUrl).toBeNull();
+  });
 });

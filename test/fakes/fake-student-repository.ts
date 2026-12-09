@@ -1,5 +1,9 @@
 import type { StudentRepository } from "@/features/student/application/ports";
-import type { DirectAccessDetail, Overview } from "@/features/student/domain/overview";
+import {
+  isExpired,
+  type DirectAccessDetail,
+  type Overview,
+} from "@/features/student/domain/overview";
 import type { Day, LevelName, MyPlan, PlanLevel } from "@/features/student/domain/plan";
 import type { Questionnaire, QuestionnaireAnswers } from "@/features/student/domain/questionnaire";
 import type { TechniqueCategory } from "@/features/student/domain/techniques";
@@ -354,8 +358,8 @@ export class FakeStudentRepository implements StudentRepository {
     }
     return {
       ...clone(status),
-      expiresAt: status.active ? "2026-12-30T05:00:00Z" : null,
-      whatsappUrl: status.active && status.questionnaireCompleted ? this.whatsappUrl : null,
+      expiresAt: isExpired(status) ? null : "2026-12-30T05:00:00Z",
+      whatsappUrl: !isExpired(status) && status.questionnaireCompleted ? this.whatsappUrl : null,
     };
   }
 }

@@ -123,6 +123,9 @@ it("si la API no manda el enlace, no hay botón de WhatsApp (el front no lo arma
     expect(within(card).queryByRole("status", { name: /Cargando/ })).not.toBeInTheDocument(),
   );
   expect(within(card).queryByRole("link", { name: /WhatsApp/ })).not.toBeInTheDocument();
+  expect(
+    within(card).getByText("El botón para escribirle a Sam aparece aquí apenas esté disponible."),
+  ).toBeInTheDocument();
   expect(within(card).getByRole("link", { name: "Editar mis respuestas" })).toBeInTheDocument();
 });
 
@@ -133,7 +136,8 @@ it("si falla el enlace de WhatsApp, lo dice y deja reintentar", async () => {
   };
   const student = new FakeStudentRepository({
     overview,
-    errors: { directAccess: [new AppError("NETWORK_ERROR", 0), new AppError("NETWORK_ERROR", 0)] },
+    // Un 4xx no se reintenta solo (planeación front §6).
+    errors: { directAccess: [new AppError("RATE_LIMITED", 429)] },
   });
   setup(student);
   const user = userEvent.setup();
