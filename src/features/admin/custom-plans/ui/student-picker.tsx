@@ -74,8 +74,11 @@ function SearchBox({
   }, [text]);
 
   const results = useStudentSearch(q);
-  const tooShort = q.trim().length < MIN_STUDENT_QUERY;
+  // Lo escrito manda: al borrar hasta 1 letra no se ve «Buscando…» mientras pasa la espera.
+  const tooShort = text.trim().length < MIN_STUDENT_QUERY;
   const stale = text.trim() !== q.trim() || results.isPlaceholderData;
+  const items = results.data?.items ?? [];
+  const more = results.data ? results.data.total - items.length : 0;
 
   return (
     <Command
@@ -104,8 +107,10 @@ function SearchBox({
             <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden />
             Buscando…
           </span>
-        ) : results.data?.length === 0 ? (
+        ) : results.data && items.length === 0 ? (
           "No encontramos alumnos con esa búsqueda."
+        ) : more > 0 ? (
+          `Hay ${more} más con esa búsqueda: escribe más del nombre, el correo o el ID.`
         ) : null}
       </p>
       {results.isError && !tooShort ? (
@@ -115,13 +120,13 @@ function SearchBox({
             Reintentar
           </Button>
         </div>
-      ) : !tooShort && results.data && results.data.length > 0 ? (
+      ) : !tooShort && items.length > 0 ? (
         <CommandList
           aria-label="Alumnos"
           aria-busy={stale || undefined}
           className={cn("border-border rounded-lg border p-1", stale && "opacity-60")}
         >
-          {results.data.map((student) => (
+          {items.map((student) => (
             <CommandItem
               key={student.keyId}
               value={student.keyId}

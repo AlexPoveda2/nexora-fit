@@ -7,7 +7,7 @@ import {
   isPaymentStatus,
   type CustomPlan,
   type NewCustomPlan,
-  type StudentOption,
+  type StudentMatches,
 } from "../domain/custom-plan";
 
 type Schemas = components["schemas"];
@@ -51,16 +51,19 @@ export function toCustomPlan(data: CustomPlanResponse): CustomPlan {
 export class HttpCustomPlansRepository implements CustomPlansRepository {
   constructor(private readonly http: AxiosInstance) {}
 
-  async searchStudents(q: string): Promise<StudentOption[]> {
+  async searchStudents(q: string): Promise<StudentMatches> {
     const body: KeySearchRequest = { q, page: 1, page_size: STUDENT_SEARCH_LIMIT };
     const { data } = await this.http.post<KeyPageResponse>("/api/v1/admin/keys/search", body);
-    return data.items.map((item) => ({
-      keyId: item.id,
-      publicId: item.public_id,
-      name: item.name,
-      email: item.email,
-      active: item.active,
-    }));
+    return {
+      items: data.items.map((item) => ({
+        keyId: item.id,
+        publicId: item.public_id,
+        name: item.name,
+        email: item.email,
+        active: item.active,
+      })),
+      total: data.total,
+    };
   }
 
   async create(input: NewCustomPlan): Promise<CustomPlan> {

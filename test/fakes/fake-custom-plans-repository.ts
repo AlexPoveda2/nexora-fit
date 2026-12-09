@@ -2,6 +2,7 @@ import type { CustomPlansRepository } from "@/features/admin/custom-plans/applic
 import type {
   CustomPlan,
   NewCustomPlan,
+  StudentMatches,
   StudentOption,
 } from "@/features/admin/custom-plans/domain/custom-plan";
 import { AppError } from "@/shared/domain/errors";
@@ -59,6 +60,7 @@ export class FakeCustomPlansRepository implements CustomPlansRepository {
   readonly calls: { method: Method; args: unknown[] }[] = [];
   private readonly students: StudentOption[];
   private readonly credit: number;
+  private readonly pageSize: number;
   private readonly errors: Partial<Record<Method, (Error | undefined)[]>>;
   private readonly counts: Partial<Record<Method, number>> = {};
   readonly plans: CustomPlan[] = [];
@@ -66,14 +68,17 @@ export class FakeCustomPlansRepository implements CustomPlansRepository {
   constructor({
     students = STUDENTS,
     credit = 80_000,
+    pageSize = 8,
     errors = {},
   }: {
     students?: StudentOption[];
     credit?: number;
+    pageSize?: number;
     errors?: Partial<Record<Method, (Error | undefined)[]>>;
   } = {}) {
     this.students = students;
     this.credit = credit;
+    this.pageSize = pageSize;
     this.errors = errors;
   }
 
@@ -89,12 +94,13 @@ export class FakeCustomPlansRepository implements CustomPlansRepository {
     if (error) throw error;
   }
 
-  async searchStudents(q: string): Promise<StudentOption[]> {
+  async searchStudents(q: string): Promise<StudentMatches> {
     this.track("searchStudents", [q]);
     const text = q.toLowerCase();
-    return this.students.filter((s) =>
+    const found = this.students.filter((s) =>
       [s.name, s.email, s.publicId].some((value) => value.toLowerCase().includes(text)),
     );
+    return { items: found.slice(0, this.pageSize), total: found.length };
   }
 
   async create(input: NewCustomPlan): Promise<CustomPlan> {

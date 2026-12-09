@@ -98,9 +98,7 @@ function CreatedPlan({ plan, onAnother }: { plan: CustomPlan; onAnother: () => v
           <CopyLinkButton url={plan.paymentLinkUrl} />
         </div>
       ) : (
-        <p className="text-muted-foreground text-sm">
-          El link ya no se puede pagar. Revisa el estado del plan en la lista.
-        </p>
+        <p className="text-muted-foreground text-sm">Este link ya no se puede pagar.</p>
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row">

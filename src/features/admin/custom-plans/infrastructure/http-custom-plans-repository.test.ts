@@ -60,15 +60,18 @@ describe("HttpCustomPlansRepository", () => {
       page: 1,
       page_size: STUDENT_SEARCH_LIMIT,
     });
-    expect(students).toEqual([
-      {
-        keyId: "b2b341d9-4e09-4a84-9e81-3753fe9370b5",
-        publicId: "QAVHNX",
-        name: "Sofía Crédito",
-        email: "sofia.credito@correo.com",
-        active: true,
-      },
-    ]);
+    expect(students).toEqual({
+      items: [
+        {
+          keyId: "b2b341d9-4e09-4a84-9e81-3753fe9370b5",
+          publicId: "QAVHNX",
+          name: "Sofía Crédito",
+          email: "sofia.credito@correo.com",
+          active: true,
+        },
+      ],
+      total: 1,
+    });
   });
 
   it("crea el plan solo con los 3 campos y mapea el desglose de la API", async () => {

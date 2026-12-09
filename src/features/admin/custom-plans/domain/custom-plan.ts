@@ -50,6 +50,9 @@ export type StudentOption = {
   active: boolean;
 };
 
+/** Lo que trae el buscador: pocos resultados y cuántos coinciden en total. */
+export type StudentMatches = { items: StudentOption[]; total: number };
+
 export type CustomPlanStudent = Omit<StudentOption, "active">;
 
 export type CustomPlan = {

@@ -166,3 +166,26 @@ it("«Cambiar» vuelve al buscador con el foco", async () => {
 
   expect(screen.getByRole("combobox", { name: "Alumno" })).toHaveFocus();
 });
+
+it("si hay más coincidencias de las que se ven, pide afinar la búsqueda", async () => {
+  const { user } = setup(new FakeCustomPlansRepository({ pageSize: 1 }));
+
+  await user.type(screen.getByRole("combobox", { name: "Alumno" }), "correo");
+
+  expect(await screen.findByText(/Hay 1 más con esa búsqueda/)).toBeInTheDocument();
+  expect(screen.getAllByRole("option")).toHaveLength(1);
+});
+
+it("«Cambiar» tras un envío fallido no marca error antes de tiempo", async () => {
+  const customPlans = new FakeCustomPlansRepository({
+    errors: { create: [new AppError("PAYMENT_PROVIDER_UNAVAILABLE", 503)] },
+  });
+  const { user } = setup(customPlans);
+  await fill(user);
+  await user.click(screen.getByRole("button", { name: "Crear link de pago" }));
+  await screen.findByText(/Wompi no respondió/);
+
+  await user.click(screen.getByRole("button", { name: "Cambiar" }));
+
+  expect(screen.queryByText("Elige al alumno.")).not.toBeInTheDocument();
+});

@@ -55,7 +55,7 @@ const FORM_FIELD: Record<CustomPlanField, keyof FormValues> = {
   priceCop: "price",
 };
 
-/** El texto que la API da para el campo rechazado (sin repetir valores). */
+/** Qué decir del campo que rechazó la API: texto fijo, nunca el mensaje crudo del servidor. */
 const REJECTED_MESSAGE: Record<CustomPlanField, string> = {
   keyId: "Ese alumno ya no existe. Búscalo de nuevo.",
   name: "Revisa el nombre del plan.",
@@ -132,8 +132,13 @@ export function CustomPlanForm({ onCreated }: { onCreated: (plan: CustomPlan) =>
               label="Alumno"
               inputRef={studentInput}
               onChange={(student) => {
-                field.onChange(student);
-                if (student) form.clearErrors("student");
+                if (student) {
+                  field.onChange(student);
+                  form.clearErrors("student");
+                } else {
+                  // «Cambiar» no es un error todavía: se valida al enviar.
+                  form.setValue("student", null);
+                }
               }}
               errorId={`${ID.student}-error`}
               invalid={Boolean(errors.student)}
