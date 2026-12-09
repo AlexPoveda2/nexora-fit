@@ -373,3 +373,78 @@ it("ordena semanas y días por número aunque lleguen desordenados", async () =>
   expect(plan.levels[0]!.weeks.map((w) => w.number)).toEqual([1, 2]);
   expect(plan.levels[0]!.weeks[0]!.days.map((d) => d.number)).toEqual([1, 2]);
 });
+
+it("lee la rutina pegada con POST /admin/routines/parse y la mapea a camelCase", async () => {
+  // Respuesta real de la API de develop con la plantilla de planeación §7.5 (recortada).
+  const post = jest.fn().mockResolvedValue({
+    data: {
+      plan_name: "Boxeo",
+      level: "basic",
+      days: [
+        {
+          week: 1,
+          number: 1,
+          title: "Lunes",
+          duration_min: null,
+          blocks: [
+            {
+              type: "warmup",
+              title: "Calentamiento (10 min)",
+              exercises: [
+                {
+                  name: "Saltar lazo",
+                  sets: "3 rondas",
+                  reps_or_time: "1 min",
+                  rest: "30 s",
+                  notes: null,
+                  video_ids: ["GEN-MOV-001"],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      unrecognized: [{ line: 18, text: "Plan (Boxeo)" }],
+      video_ids: ["GEN-MOV-001"],
+      unknown_video_ids: ["GEN-MOV-001"],
+    },
+  });
+  const repo = new HttpPlansEditorRepository({ post } as unknown as AxiosInstance);
+
+  const preview = await repo.parseRoutine("SEMANA 1 · DÍA 1 (Lunes)");
+
+  expect(post).toHaveBeenCalledWith("/api/v1/admin/routines/parse", {
+    text: "SEMANA 1 · DÍA 1 (Lunes)",
+  });
+  expect(preview).toEqual({
+    planName: "Boxeo",
+    level: "basic",
+    days: [
+      {
+        week: 1,
+        number: 1,
+        title: "Lunes",
+        durationMin: null,
+        blocks: [
+          {
+            type: "warmup",
+            title: "Calentamiento (10 min)",
+            exercises: [
+              {
+                name: "Saltar lazo",
+                sets: "3 rondas",
+                repsOrTime: "1 min",
+                rest: "30 s",
+                notes: null,
+                videoIds: ["GEN-MOV-001"],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    unrecognized: [{ line: 18, text: "Plan (Boxeo)" }],
+    videoIds: ["GEN-MOV-001"],
+    unknownVideoIds: ["GEN-MOV-001"],
+  });
+});

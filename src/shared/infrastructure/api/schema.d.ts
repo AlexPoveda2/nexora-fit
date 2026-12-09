@@ -482,6 +482,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard */
+        get: operations["get_dashboard_api_v1_admin_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["list_orders_api_v1_admin_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Order */
+        get: operations["get_order_api_v1_admin_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void Order */
+        post: operations["void_order_api_v1_admin_orders__order_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconcile Order */
+        post: operations["reconcile_order_api_v1_admin_orders__order_id__reconcile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Keys */
+        get: operations["list_keys_api_v1_admin_keys_get"];
+        put?: never;
+        /** Create Key */
+        post: operations["create_key_api_v1_admin_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/keys/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Keys */
+        post: operations["search_keys_api_v1_admin_keys_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Key */
+        get: operations["get_key_api_v1_admin_keys__key_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Key */
+        patch: operations["update_key_api_v1_admin_keys__key_id__patch"];
+        trace?: never;
+    };
     "/api/v1/admin/sports": {
         parameters: {
             query?: never;
@@ -1005,6 +1143,21 @@ export interface components {
          * @enum {string}
          */
         BlockType: "warmup" | "main" | "cooldown" | "other";
+        /** CancelledCreditSchema */
+        CancelledCreditSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Amount Cop */
+            amount_cop: number;
+            /** State */
+            state: string;
+            used_by: components["schemas"]["OrderRefSchema"] | null;
+        };
         /** CatalogDirectAccessSchema */
         CatalogDirectAccessSchema: {
             /** Slug */
@@ -1162,6 +1315,15 @@ export interface components {
             link_expires_in_hours: number;
             /** Sport */
             sport?: string | null;
+        };
+        /** CreateKeyRequest */
+        CreateKeyRequest: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Whatsapp */
+            whatsapp?: string | null;
         };
         /** CreateOrderRequest */
         CreateOrderRequest: {
@@ -1400,6 +1562,194 @@ export interface components {
              */
             database: "ok" | "error";
         };
+        /** KeyCreditSchema */
+        KeyCreditSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Amount Cop */
+            amount_cop: number;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** State */
+            state: string;
+            origin: components["schemas"]["OrderRefSchema"] | null;
+            used_by: components["schemas"]["OrderRefSchema"] | null;
+        };
+        /** KeyDetailResponse */
+        KeyDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Public Id */
+            public_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Whatsapp */
+            whatsapp: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Active */
+            active: boolean;
+            /** Expires At */
+            expires_at: string | null;
+            /** Entitlements */
+            entitlements: components["schemas"]["KeyEntitlementSchema"][];
+            /** Sessions */
+            sessions: components["schemas"]["KeySessionSchema"][];
+            /** Orders */
+            orders: components["schemas"]["KeyOrderSchema"][];
+            /** Orders Truncated */
+            orders_truncated: boolean;
+            /** Credits */
+            credits: components["schemas"]["KeyCreditSchema"][];
+            questionnaire: components["schemas"]["QuestionnaireResponse"] | null;
+        };
+        /** KeyEntitlementSchema */
+        KeyEntitlementSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Type */
+            type: string;
+            plan: components["schemas"]["KeyPlanSchema"] | null;
+            order: components["schemas"]["OrderRefSchema"] | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Revoked */
+            revoked: boolean;
+            /** Active */
+            active: boolean;
+        };
+        /** KeyOrderSchema */
+        KeyOrderSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            product: components["schemas"]["OrderProductSchema"] | null;
+            /** Amount Cop */
+            amount_cop: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Approved At */
+            approved_at: string | null;
+        };
+        /** KeyPageResponse */
+        KeyPageResponse: {
+            /** Items */
+            items: components["schemas"]["KeySummarySchema"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** By Code */
+            by_code: boolean;
+        };
+        /** KeyPlanSchema */
+        KeyPlanSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Is Custom */
+            is_custom: boolean;
+        };
+        /** KeySearchRequest */
+        KeySearchRequest: {
+            /** Q */
+            q?: string | null;
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+            /**
+             * Page Size
+             * @default 20
+             */
+            page_size: number;
+        };
+        /** KeySessionSchema */
+        KeySessionSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Device */
+            device: string;
+            /** Ip */
+            ip: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Last Used At
+             * Format: date-time
+             */
+            last_used_at: string;
+        };
+        /** KeySummarySchema */
+        KeySummarySchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Public Id */
+            public_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Whatsapp */
+            whatsapp: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Active */
+            active: boolean;
+            /** Expires At */
+            expires_at: string | null;
+        };
         /**
          * LevelName
          * @enum {string}
@@ -1440,6 +1790,217 @@ export interface components {
         NextVideoIdResponse: {
             /** Id */
             id: string;
+        };
+        /** OrderDetailResponse */
+        OrderDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            product: components["schemas"]["OrderProductSchema"] | null;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string;
+            /** Whatsapp */
+            whatsapp: string | null;
+            /** Amount Cop */
+            amount_cop: number;
+            /** Credit Cop */
+            credit_cop: number;
+            /** Amount Mismatch */
+            amount_mismatch: boolean;
+            /** Payment Link */
+            payment_link: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Approved At */
+            approved_at: string | null;
+            /** Accepted Terms Version */
+            accepted_terms_version: string;
+            /** Access Days */
+            access_days: number | null;
+            /** Created Key */
+            created_key: boolean | null;
+            /** Access Email Sent At */
+            access_email_sent_at: string | null;
+            /** Payment Link Url */
+            payment_link_url: string | null;
+            /** Payment Link Expires At */
+            payment_link_expires_at: string | null;
+            /** Void Reason */
+            void_reason: string | null;
+            /** Voided At */
+            voided_at: string | null;
+            key: components["schemas"]["OrderKeySchema"] | null;
+            /** Entitlements */
+            entitlements: components["schemas"]["OrderEntitlementSchema"][];
+            /** Wompi Events */
+            wompi_events: components["schemas"]["OrderWompiEventSchema"][];
+            /** Wompi Events Total */
+            wompi_events_total: number;
+        };
+        /** OrderEntitlementSchema */
+        OrderEntitlementSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Type */
+            type: string;
+            plan: components["schemas"]["OrderPlanSchema"] | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Revoked */
+            revoked: boolean;
+        };
+        /** OrderKeySchema */
+        OrderKeySchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Public Id */
+            public_id: string;
+            /** Name */
+            name: string;
+        };
+        /** OrderPageResponse */
+        OrderPageResponse: {
+            /** Items */
+            items: components["schemas"]["OrderSummarySchema"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** OrderPlanSchema */
+        OrderPlanSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+        };
+        /** OrderProductSchema */
+        OrderProductSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
+        /** OrderRefSchema */
+        OrderRefSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+        };
+        /**
+         * OrderStatus
+         * @enum {string}
+         */
+        OrderStatus: "pending" | "approved" | "declined" | "expired" | "voided" | "refunded";
+        /** OrderSummarySchema */
+        OrderSummarySchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            product: components["schemas"]["OrderProductSchema"] | null;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string;
+            /** Whatsapp */
+            whatsapp: string | null;
+            /** Amount Cop */
+            amount_cop: number;
+            /** Credit Cop */
+            credit_cop: number;
+            /** Amount Mismatch */
+            amount_mismatch: boolean;
+            /** Payment Link */
+            payment_link: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Approved At */
+            approved_at: string | null;
+        };
+        /** OrderWompiEventSchema */
+        OrderWompiEventSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Checksum Ok */
+            checksum_ok: boolean;
+            /** Processed */
+            processed: boolean;
+            /** Event */
+            event: string | null;
+            /** Source */
+            source: string | null;
+            /** Transaction Id */
+            transaction_id: string | null;
+            /** Status */
+            status: string | null;
+            /** Amount Cop */
+            amount_cop: number | null;
+            /** Payment Method Type */
+            payment_method_type: string | null;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
         };
         /** OverviewCustomPlanSchema */
         OverviewCustomPlanSchema: {
@@ -1502,6 +2063,13 @@ export interface components {
             duration_min: number | null;
             /** Blocks */
             blocks: components["schemas"]["BlockResponse"][];
+        };
+        /** PaymentProductSchema */
+        PaymentProductSchema: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
         };
         /** PlanLevelSchema */
         PlanLevelSchema: {
@@ -1783,6 +2351,37 @@ export interface components {
              */
             updated_at: string;
         };
+        /** RecentPaymentSchema */
+        RecentPaymentSchema: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Reference */
+            reference: string;
+            product: components["schemas"]["PaymentProductSchema"] | null;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string;
+            /** Amount Cop */
+            amount_cop: number;
+            /**
+             * Paid At
+             * Format: date-time
+             */
+            paid_at: string;
+        };
+        /** ReconcileOrderResponse */
+        ReconcileOrderResponse: {
+            order: components["schemas"]["OrderDetailResponse"];
+            wompi: components["schemas"]["WompiTransactionSchema"] | null;
+            /** Changed */
+            changed: boolean;
+            /** Needs Review */
+            needs_review: boolean;
+        };
         /** RecoverAccessRequest */
         RecoverAccessRequest: {
             /** Email */
@@ -1868,6 +2467,35 @@ export interface components {
             video_ids: string[];
             /** Unknown Video Ids */
             unknown_video_ids: string[];
+        };
+        /** SalesDashboardResponse */
+        SalesDashboardResponse: {
+            /** Timezone */
+            timezone: string;
+            today: components["schemas"]["SalesTotalSchema"];
+            week: components["schemas"]["SalesTotalSchema"];
+            month: components["schemas"]["SalesTotalSchema"];
+            /** Recent Payments */
+            recent_payments: components["schemas"]["RecentPaymentSchema"][];
+            /** Direct Access Active */
+            direct_access_active: number;
+        };
+        /** SalesTotalSchema */
+        SalesTotalSchema: {
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
         };
         /** SampleBlockSchema */
         SampleBlockSchema: {
@@ -2065,6 +2693,19 @@ export interface components {
             duration_min?: number | null;
             /** Number */
             number?: number | null;
+        };
+        /**
+         * UpdateKeyRequest
+         * @description Solo cambia lo que llega. `whatsapp: null` o `""` lo borra; `name` y
+         *     `email` no se pueden borrar.
+         */
+        UpdateKeyRequest: {
+            /** Email */
+            email?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
         };
         /** UpdateLevelRequest */
         UpdateLevelRequest: {
@@ -2285,6 +2926,28 @@ export interface components {
             /** Duration S */
             duration_s: number | null;
         };
+        /** VoidOrderRequest */
+        VoidOrderRequest: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "voided" | "refunded";
+            /** Reason */
+            reason: string;
+        };
+        /** VoidOrderResponse */
+        VoidOrderResponse: {
+            order: components["schemas"]["OrderDetailResponse"];
+            /** Revoked Entitlements */
+            revoked_entitlements: number;
+            /** Moved Entitlements */
+            moved_entitlements: number;
+            /** Returned Credit Cop */
+            returned_credit_cop: number;
+            /** Cancelled Credits */
+            cancelled_credits: components["schemas"]["CancelledCreditSchema"][];
+        };
         /** WeekResponse */
         WeekResponse: {
             /**
@@ -2307,6 +2970,15 @@ export interface components {
             phone_number: string;
             /** Phone Number Prefix */
             phone_number_prefix: string;
+        };
+        /** WompiTransactionSchema */
+        WompiTransactionSchema: {
+            /** Transaction Id */
+            transaction_id: string | null;
+            /** Status */
+            status: string;
+            /** Amount Cop */
+            amount_cop: number;
         };
     };
     responses: never;
@@ -3120,6 +3792,325 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminMeResponse"];
+                };
+            };
+        };
+    };
+    get_dashboard_api_v1_admin_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesDashboardResponse"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_admin_orders_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OrderStatus"] | null;
+                product?: string | null;
+                from?: string | null;
+                to?: string | null;
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_order_api_v1_admin_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    void_order_api_v1_admin_orders__order_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoidOrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconcile_order_api_v1_admin_orders__order_id__reconcile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileOrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_keys_api_v1_admin_keys_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyPageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_key_api_v1_admin_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeySummarySchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_keys_api_v1_admin_keys_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeySearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyPageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_key_api_v1_admin_keys__key_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_key_api_v1_admin_keys__key_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeySummarySchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

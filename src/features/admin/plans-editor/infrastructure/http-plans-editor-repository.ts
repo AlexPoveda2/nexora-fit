@@ -5,6 +5,7 @@ import type { components, operations } from "@/shared/infrastructure/api/schema"
 import type { DayChanges, PlansEditorRepository } from "../application/ports";
 import type { DayContent } from "../domain/day-draft";
 import type { LevelChanges, PlanChanges } from "../domain/plan-public";
+import type { ParsedDay, RoutinePreview } from "../domain/routine-import";
 import {
   VIDEO_SEARCH_LIMIT,
   type SportOption,
@@ -38,6 +39,9 @@ type UpdateLevelRequest = Schemas["UpdateLevelRequest"];
 type ExtraVideosRequest = Schemas["ExtraVideosRequest"];
 type VideoPageResponse = Schemas["VideoPageResponse"];
 type SportResponse = Schemas["SportResponse"];
+type ParseRoutineRequest = Schemas["ParseRoutineRequest"];
+type RoutinePreviewResponse = Schemas["RoutinePreviewResponse"];
+type ParsedDayResponse = Schemas["ParsedDayResponse"];
 type ListVideosQuery = NonNullable<
   operations["list_videos_api_v1_admin_videos_get"]["parameters"]["query"]
 >;
@@ -102,6 +106,14 @@ function toLevel(data: LevelResponse): Level {
     weeks: [...data.weeks].sort(byNumber).map(toWeek),
   };
 }
+
+const toParsedDay = (data: ParsedDayResponse): ParsedDay => ({
+  week: data.week,
+  number: data.number,
+  title: data.title,
+  durationMin: data.duration_min,
+  blocks: data.blocks.map(toBlock),
+});
 
 const toSummary = (data: PlanSummaryResponse): PlanSummary => ({
   id: data.id,
@@ -269,5 +281,21 @@ export class HttpPlansEditorRepository implements PlansEditorRepository {
       body,
     );
     return toPlanTree(data);
+  }
+
+  async parseRoutine(text: string): Promise<RoutinePreview> {
+    const body: ParseRoutineRequest = { text };
+    const { data } = await this.http.post<RoutinePreviewResponse>(
+      "/api/v1/admin/routines/parse",
+      body,
+    );
+    return {
+      planName: data.plan_name,
+      level: data.level === null ? null : toLevelName(data.level),
+      days: data.days.map(toParsedDay),
+      unrecognized: data.unrecognized.map(({ line, text: lineText }) => ({ line, text: lineText })),
+      videoIds: data.video_ids,
+      unknownVideoIds: data.unknown_video_ids,
+    };
   }
 }

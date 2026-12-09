@@ -4,6 +4,7 @@ import type {
 } from "@/features/admin/plans-editor/application/ports";
 import type { DayContent } from "@/features/admin/plans-editor/domain/day-draft";
 import type { LevelChanges, PlanChanges } from "@/features/admin/plans-editor/domain/plan-public";
+import type { RoutinePreview } from "@/features/admin/plans-editor/domain/routine-import";
 import {
   VIDEO_SEARCH_LIMIT,
   type SportOption,
@@ -147,7 +148,84 @@ type FakePlansEditorOptions = {
   /** IDs que existen al guardar (por defecto, los de `library`): otro falla con `UNKNOWN_VIDEO_IDS`. */
   libraryIds?: string[];
   sports?: SportOption[];
+  /** Lo que devuelve `parseRoutine` (por defecto, `sampleRoutinePreview()`). */
+  preview?: RoutinePreview;
 };
+
+/**
+ * La vista previa de la plantilla de planeación §7.5 con dos días: S1·D1 (con minutos) y S1·D2
+ * (sin minutos), una línea que no encaja y un video que no existe (`GEN-MOV-404`).
+ */
+export function sampleRoutinePreview(overrides: Partial<RoutinePreview> = {}): RoutinePreview {
+  return {
+    planName: "Boxeo",
+    level: "basic",
+    days: [
+      {
+        week: 1,
+        number: 1,
+        title: "Lunes",
+        durationMin: 45,
+        blocks: [
+          {
+            type: "warmup",
+            title: "Calentamiento (10 min)",
+            exercises: [
+              {
+                name: "Saltar lazo",
+                sets: "3 rondas",
+                repsOrTime: "1 min",
+                rest: "30 s",
+                notes: null,
+                videoIds: ["GEN-MOV-404"],
+              },
+            ],
+          },
+          {
+            type: "main",
+            title: "Trabajo principal (30 min)",
+            exercises: [
+              {
+                name: "Golpe recto al aire",
+                sets: "4 rondas",
+                repsOrTime: "3 min",
+                rest: "1 min",
+                notes: null,
+                videoIds: ["BOX-GOL-001"],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        week: 1,
+        number: 2,
+        title: "Miércoles",
+        durationMin: null,
+        blocks: [
+          {
+            type: "cooldown",
+            title: "Vuelta a la calma",
+            exercises: [
+              {
+                name: "Estiramiento de hombros",
+                sets: null,
+                repsOrTime: null,
+                rest: null,
+                notes: null,
+                videoIds: [],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    unrecognized: [{ line: 7, text: "esto no encaja en la plantilla" }],
+    videoIds: ["GEN-MOV-404", "BOX-GOL-001"],
+    unknownVideoIds: ["GEN-MOV-404"],
+    ...overrides,
+  };
+}
 
 /** La biblioteca de prueba: los videos de `samplePlanTree` y algunos más. */
 export const LIBRARY: PlanVideoRef[] = [
@@ -184,6 +262,7 @@ export class FakePlansEditorRepository implements PlansEditorRepository {
   private readonly libraryIds: string[];
   private readonly library: PlanVideoRef[];
   private readonly sportList: SportOption[];
+  private readonly preview: RoutinePreview;
 
   constructor({
     plans = samplePlans,
@@ -192,7 +271,9 @@ export class FakePlansEditorRepository implements PlansEditorRepository {
     library = LIBRARY,
     libraryIds = library.map(({ id }) => id),
     sports = SPORTS,
+    preview = sampleRoutinePreview(),
   }: FakePlansEditorOptions = {}) {
+    this.preview = preview;
     this.library = library;
     this.libraryIds = libraryIds;
     this.sportList = sports;
@@ -418,6 +499,12 @@ export class FakePlansEditorRepository implements PlansEditorRepository {
     tree.extraVideoIds = ids;
     this.refreshVideos(tree);
     return clone(tree);
+  }
+
+  /** No guarda nada, como la API: devuelve la vista previa configurada. */
+  async parseRoutine(text: string): Promise<RoutinePreview> {
+    this.track("parseRoutine", [text]);
+    return clone(this.preview);
   }
 
   /** `videos` del árbol: los que el plan referencia (ejercicios, extra y muestra). */
