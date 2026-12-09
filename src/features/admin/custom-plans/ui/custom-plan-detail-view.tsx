@@ -27,6 +27,10 @@ import { PaymentStatusBadge } from "./payment-status-badge";
 import { CUSTOM_PLANS_PATH } from "./paths";
 import { useCustomPlan, useRenewPaymentLink } from "./use-custom-plans";
 
+// Un id mal escrito en la URL responde 422 (FastAPI valida el UUID): también «no existe».
+const isMissingPlan = (error: unknown) =>
+  error instanceof AppError && (error.code === "NOT_FOUND" || error.code === "VALIDATION_ERROR");
+
 /**
  * /admin/personalizados/[id] (TF-54): estado del pago, desglose, el link con «Copiar link de pago»
  * (o «Generar nuevo link» si venció) y el enlace al editor de rutinas.
@@ -37,24 +41,23 @@ export function CustomPlanDetailView({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-4 px-4 py-6 lg:px-8 lg:py-10">
       <BackLink />
-      {plan.isPending ? (
-        <DetailSkeleton />
-      ) : plan.isError ? (
-        plan.error instanceof AppError && plan.error.code === "NOT_FOUND" ? (
-          <EmptyState
-            icon={FileQuestion}
-            title="Este plan personalizado no existe"
-            action={
-              <Button asChild variant="outline">
-                <Link href={CUSTOM_PLANS_PATH}>Ver los planes personalizados</Link>
-              </Button>
-            }
-          />
-        ) : (
-          <ErrorState message={errorMessage(plan.error)} onRetry={() => void plan.refetch()} />
-        )
-      ) : (
+      {/* Lo ya cargado manda: un refetch fallido en segundo plano no tapa el link. */}
+      {plan.data ? (
         <DetailContent plan={plan.data} />
+      ) : plan.isPending ? (
+        <DetailSkeleton />
+      ) : isMissingPlan(plan.error) ? (
+        <EmptyState
+          icon={FileQuestion}
+          title="Este plan personalizado no existe"
+          action={
+            <Button asChild variant="outline">
+              <Link href={CUSTOM_PLANS_PATH}>Ver los planes personalizados</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <ErrorState message={errorMessage(plan.error)} onRetry={() => void plan.refetch()} />
       )}
     </div>
   );
@@ -124,11 +127,13 @@ function PaymentState({ plan }: { plan: CustomPlan }) {
       </p>
     );
   }
-  if (canRenewLink(plan)) return <RenewLink planId={plan.id} />;
-  return <p className="text-muted-foreground text-sm">Este link ya no se puede pagar.</p>;
+  if (canRenewLink(plan)) {
+    return <RenewLink planId={plan.id} expired={plan.paymentStatus === "expired"} />;
+  }
+  return null;
 }
 
-function RenewLink({ planId }: { planId: string }) {
+function RenewLink({ planId, expired }: { planId: string; expired: boolean }) {
   const renew = useRenewPaymentLink(planId);
   const block = renew.isError ? renewBlock(renew.error) : null;
   const error = block
@@ -139,7 +144,10 @@ function RenewLink({ planId }: { planId: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm">El link venció sin pago. Genera otro para enviárselo al alumno.</p>
+      <p className="text-sm">
+        {expired ? "El link venció sin pago." : "Este link ya no se puede pagar."} Genera otro para
+        enviárselo al alumno.
+      </p>
       {/* Uno de los dos rojos del panel (VISUAL.md, «Reglas del rojo»). */}
       <Button
         type="button"

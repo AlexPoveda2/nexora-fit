@@ -72,11 +72,11 @@ it("editorPath lleva al editor de rutinas del plan", () => {
 });
 
 describe("renovar el link", () => {
-  it("solo se ofrece con el link vencido", () => {
-    expect(canRenewLink({ paymentStatus: "expired" })).toBe(true);
-    for (const status of ["pending", "approved", "declined", "voided", "refunded", null] as const) {
-      expect(canRenewLink({ paymentStatus: status })).toBe(false);
-    }
+  it("se ofrece sin link que pagar y sin pago aprobado", () => {
+    expect(canRenewLink({ paymentStatus: "expired", paymentLinkUrl: null })).toBe(true);
+    expect(canRenewLink({ paymentStatus: "voided", paymentLinkUrl: null })).toBe(true);
+    expect(canRenewLink({ paymentStatus: "pending", paymentLinkUrl: "https://x" })).toBe(false);
+    expect(canRenewLink({ paymentStatus: "approved", paymentLinkUrl: null })).toBe(false);
   });
 
   it("lee el motivo del 409 y la hora desde la que se puede", () => {

@@ -126,11 +126,12 @@ export function rejectedField(error: unknown): CustomPlanField | null {
 }
 
 /**
- * Se ofrece «Generar nuevo link» solo si el link venció sin pago (endpoints §10.2). Los demás casos
- * los rechaza la API con `PAYMENT_LINK_NOT_RENEWABLE`.
+ * «Generar nuevo link» se ofrece si no hay un link que se pueda pagar y el plan no está pagado: lo
+ * normal es un link vencido (endpoints §10.2). Si la API no lo permite, responde 409
+ * `PAYMENT_LINK_NOT_RENEWABLE` con el motivo, que se le muestra a Sam.
  */
-export const canRenewLink = (plan: Pick<CustomPlan, "paymentStatus">) =>
-  plan.paymentStatus === "expired";
+export const canRenewLink = (plan: Pick<CustomPlan, "paymentStatus" | "paymentLinkUrl">) =>
+  plan.paymentLinkUrl === null && plan.paymentStatus !== "approved";
 
 export type RenewBlockReason = "active" | "recently_expired" | "paid" | "review";
 

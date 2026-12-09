@@ -7,15 +7,11 @@ import {
 } from "@tanstack/react-query";
 
 import { useContainer } from "@/core/use-container";
+import { AppError } from "@/shared/domain/errors";
 
 import { createCustomPlan } from "../application/use-cases/create-custom-plan";
 import { renewPaymentLink } from "../application/use-cases/renew-payment-link";
-import {
-  rejectedField,
-  renewBlock,
-  type CustomPlan,
-  type NewCustomPlan,
-} from "../domain/custom-plan";
+import { rejectedField, type CustomPlan, type NewCustomPlan } from "../domain/custom-plan";
 
 export const CUSTOM_PLANS_KEY = ["admin", "custom-plans"] as const;
 const LIST_KEY = [...CUSTOM_PLANS_KEY, "list"] as const;
@@ -93,7 +89,8 @@ export function useRenewPaymentLink(planId: string) {
     mutationFn: () => renewPaymentLink(customPlans, planId),
     onSuccess: (plan) => storePlan(queryClient, plan),
     onError: (error) => {
-      if (renewBlock(error)) {
+      // Cualquier 409 de este código, aunque el motivo sea nuevo para el front.
+      if (error instanceof AppError && error.code === "PAYMENT_LINK_NOT_RENEWABLE") {
         void queryClient.invalidateQueries({ queryKey: customPlanKey(planId) });
         void queryClient.invalidateQueries({ queryKey: LIST_KEY });
       }

@@ -142,3 +142,12 @@ it("si el plan no existe, lo dice con un enlace a la lista", async () => {
     "/admin/personalizados",
   );
 });
+
+it("un id mal escrito (422 de la API) también es «no existe»", async () => {
+  const customPlans = new FakeCustomPlansRepository({
+    errors: { get: [new AppError("VALIDATION_ERROR", 422)] },
+  });
+  renderWithContainer(<CustomPlanDetailView id="abc" />, { customPlans });
+
+  expect(await screen.findByText("Este plan personalizado no existe")).toBeInTheDocument();
+});
