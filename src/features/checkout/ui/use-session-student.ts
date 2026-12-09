@@ -12,5 +12,8 @@ export function useSessionStudent() {
     queryKey: ["me", "checkout"],
     queryFn: () => checkout.sessionStudent(),
     staleTime: 5 * 60_000,
+    // El checkout espera esta respuesta para pintar el formulario: si falla, se compra como
+    // visitante sin reintentar.
+    retry: false,
   });
 }

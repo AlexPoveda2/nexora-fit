@@ -87,19 +87,29 @@ export function progressLabel({ completedDays, totalDays }: PlanProgress): strin
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// Fechas de calendario en la hora de Colombia, como las muestra `formatDate`.
+const BOGOTA_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Bogota",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const calendarDay = (ms: number) => Date.parse(`${BOGOTA_DAY.format(ms)}T00:00:00Z`);
+
 /**
- * Días que faltan para `expiresAt`, redondeando hacia arriba como la API (el último día cuenta como
- * 1); 0 si ya pasó. El overview no trae los días de cada plan, solo su vencimiento.
+ * Días de calendario (hora de Colombia) hasta `expiresAt`: 0 si vence hoy, 1 si mañana. Así la
+ * insignia coincide con «Vence el …» de la tarjeta. El overview no trae los días de cada plan.
  */
 export function daysUntil(expiresAt: string, now: number): number {
-  const ms = Date.parse(expiresAt) - now;
-  return Number.isFinite(ms) ? Math.max(0, Math.ceil(ms / DAY_MS)) : 0;
+  const end = Date.parse(expiresAt);
+  if (!Number.isFinite(end)) return 0;
+  return Math.max(0, Math.round((calendarDay(end) - calendarDay(now)) / DAY_MS));
 }
 
-/** Insignia de un plan por renovar (spec `PlanCard`): «Vence en 5 días», «Vence en 1 día», «Vence hoy». */
+/** Insignia de un plan por renovar (spec `PlanCard`): «Vence en 5 días», «Vence mañana», «Vence hoy». */
 export function renewalBadge(days: number): string {
   if (days <= 0) return "Vence hoy";
-  return days === 1 ? "Vence en 1 día" : `Vence en ${days} días`;
+  return days === 1 ? "Vence mañana" : `Vence en ${days} días`;
 }
 
 /** Ruta del checkout de un producto (renovar, desbloquear o completar el pack). */

@@ -22,7 +22,7 @@ import type { CurrentOrder } from "../domain/order";
 import { AccessCodeCard } from "./access-code-card";
 import { EnterPlanButton } from "./enter-plan-button";
 import { useCheckoutOrder } from "./use-checkout-order";
-import { useSessionStudent } from "./use-session-student";
+import { isSessionPurchase } from "./session-purchase";
 
 /** Lo que muestra cada estado (spec PaymentResult): ícono, título, explicación y acción. */
 type ResultView = {
@@ -61,10 +61,10 @@ const CHECKING: ResultView = {
 const APPROVED = { icon: CircleCheck, iconClassName: "text-success", title: "Pago aprobado" };
 const FAILED = { icon: CircleAlert, iconClassName: "text-danger" };
 
-function approvedView(order: CurrentOrder, hasSession: boolean): ResultView {
+function approvedView(order: CurrentOrder): ResultView {
   const result = order.result;
-  // Renovó o mejoró con la sesión abierta en este navegador: vuelve directo a sus planes.
-  if (result && !result.newKey && hasSession) {
+  // Renovó o mejoró con el correo de la sesión abierta en esta pestaña: vuelve a sus planes.
+  if (result && !result.newKey && isSessionPurchase(order.reference)) {
     return {
       ...APPROVED,
       description: "Agregamos el plan a tu cuenta.",
@@ -105,10 +105,10 @@ function approvedView(order: CurrentOrder, hasSession: boolean): ResultView {
   };
 }
 
-function orderView(order: CurrentOrder, hasSession: boolean): ResultView {
+function orderView(order: CurrentOrder): ResultView {
   switch (order.status) {
     case "approved":
-      return approvedView(order, hasSession);
+      return approvedView(order);
     case "pending":
       return {
         icon: TriangleAlert,
@@ -152,7 +152,6 @@ function orderView(order: CurrentOrder, hasSession: boolean): ResultView {
  */
 export function PaymentResult() {
   const { order, error, isPending, isFetching, refetch, timedOut } = useCheckoutOrder();
-  const session = useSessionStudent();
   const queryClient = useQueryClient();
   const approved = order?.status === "approved";
   // Lo comprado cambia «Mis planes» (planes, pack, renovaciones): no se muestra lo de antes.
@@ -187,7 +186,7 @@ export function PaymentResult() {
   } else if (order.status === "pending" && !timedOut) {
     view = CHECKING;
   } else {
-    view = orderView(order, Boolean(session.data));
+    view = orderView(order);
   }
 
   const Icon = view.icon;

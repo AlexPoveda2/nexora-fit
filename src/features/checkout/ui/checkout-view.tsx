@@ -2,6 +2,7 @@
 
 import { PackageX } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
@@ -10,6 +11,8 @@ import { Container } from "@/shared/ui/container";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
+
+import type { SessionStudent } from "../domain/quote";
 
 import { CheckoutForm } from "./checkout-form";
 import { OrderSummary } from "./order-summary";
@@ -40,7 +43,10 @@ export function CheckoutView({ productSlug }: { productSlug: string }) {
   // Con sesión, el formulario arranca con su nombre y su correo: se espera a saberlo para no
   // cambiar los campos bajo los dedos. Si falla, se compra como visitante.
   const session = useSessionStudent();
-  const student = session.isPending ? undefined : (session.data ?? null);
+  // Se fija el primer resultado: si la consulta cambia después (otra pestaña abrió sesión), no
+  // se bloquea de golpe un correo que la persona ya escribió.
+  const [student, setStudent] = useState<SessionStudent | null | undefined>(undefined);
+  if (student === undefined && !session.isPending) setStudent(session.data ?? null);
 
   return (
     <Container className="py-8 md:py-12">

@@ -106,16 +106,20 @@ describe("hasNoPlans", () => {
 describe("plan por renovar", () => {
   const now = Date.parse("2026-12-08T12:00:00Z");
 
-  it("daysUntil redondea hacia arriba como la API y no baja de 0", () => {
+  it("daysUntil cuenta días de calendario en la hora de Colombia", () => {
+    // now: 8 dic 7:00 a. m. en Bogotá.
     expect(daysUntil("2026-12-13T11:00:00Z", now)).toBe(5);
-    expect(daysUntil("2026-12-08T13:00:00Z", now)).toBe(1);
+    // 8 dic 11:00 p. m. en Bogotá: vence hoy, aunque falten 16 horas.
+    expect(daysUntil("2026-12-09T04:00:00Z", now)).toBe(0);
+    // 9 dic 1:00 a. m. en Bogotá: mañana.
+    expect(daysUntil("2026-12-09T06:00:00Z", now)).toBe(1);
     expect(daysUntil("2026-12-07T12:00:00Z", now)).toBe(0);
     expect(daysUntil("x", now)).toBe(0);
   });
 
   it("renewalBadge dice los días que faltan", () => {
     expect(renewalBadge(5)).toBe("Vence en 5 días");
-    expect(renewalBadge(1)).toBe("Vence en 1 día");
+    expect(renewalBadge(1)).toBe("Vence mañana");
     expect(renewalBadge(0)).toBe("Vence hoy");
   });
 

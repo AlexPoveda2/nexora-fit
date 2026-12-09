@@ -19,6 +19,7 @@ import { Label } from "@/shared/ui/label";
 
 import { isValidWhatsapp } from "../domain/checkout-form";
 import type { SessionStudent } from "../domain/quote";
+import { rememberSessionPurchase } from "./session-purchase";
 import { useStartCheckout } from "./use-start-checkout";
 
 const schema = z.object({
@@ -82,6 +83,7 @@ export function CheckoutForm({
   // Un token de Turnstile sirve para una sola petición: tras cada intento se monta otro captcha.
   const [captchaKey, setCaptchaKey] = useState(0);
   const [captchaMissing, setCaptchaMissing] = useState(false);
+  const reopening = useRef(false);
 
   const form = useForm<CheckoutValues>({
     resolver: zodResolver(schema),
@@ -107,10 +109,20 @@ export function CheckoutForm({
       email: values.email,
       whatsapp: values.whatsapp,
     };
-    // Se cerró el Widget sin pagar: se reabre la misma orden, sin captcha (no se crea otra).
+    // Se cerró el Widget sin pagar: se reabre la misma orden, sin captcha (no se crea otra). El
+    // ref evita que un doble toque abra dos Widgets antes de que el botón se deshabilite.
     if (startCheckout.canReopen(order)) {
+      if (reopening.current) return;
+      reopening.current = true;
       setCaptchaMissing(false);
-      startCheckout.mutate({ ...order, captchaToken: "" });
+      startCheckout.mutate(
+        { ...order, captchaToken: "" },
+        {
+          onSettled: () => {
+            reopening.current = false;
+          },
+        },
+      );
       return;
     }
     const token = captchaToken.current;
@@ -122,7 +134,12 @@ export function CheckoutForm({
     setCaptchaMissing(false);
     startCheckout.mutate(
       { ...order, captchaToken: token },
-      { onSettled: () => setCaptchaKey((key) => key + 1) },
+      {
+        onSuccess: ({ order: created }) => {
+          if (student) rememberSessionPurchase(created.reference);
+        },
+        onSettled: () => setCaptchaKey((key) => key + 1),
+      },
     );
   });
 

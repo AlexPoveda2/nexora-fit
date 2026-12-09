@@ -13,14 +13,15 @@ import { canReopenOrder, type CreatedOrder } from "../domain/order";
 
 /**
  * Crea la orden y abre el Widget; al terminar el pago en el Widget lleva a /pago/resultado. Si la
- * persona cierra el Widget sin pagar y vuelve a «Pagar» con los mismos datos, se reabre la misma
- * orden mientras no venza (con sesión, el crédito queda reservado en ella).
+ * persona cierra el Widget sin pagar y vuelve a «Pagar» con el mismo producto y correo, se reabre
+ * la misma orden mientras siga pendiente y no venza (con sesión, el crédito queda reservado en
+ * ella). Solo se guarda la última: es la que apunta la cookie `nxf_checkout`.
  */
 export function useStartCheckout() {
   const { checkout, paymentWidget } = useContainer();
   const router = useRouter();
-  // Órdenes creadas en esta página, por datos del formulario.
-  const orders = useRef(new Map<string, CreatedOrder>());
+  // La última orden creada en esta página, con su clave (producto y correo).
+  const last = useRef<{ key: string; order: CreatedOrder } | null>(null);
   // Si la persona se va de la página mientras el Widget carga, no se abre encima de otra.
   const abort = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -35,8 +36,10 @@ export function useStartCheckout() {
       return startCheckout({ checkout, paymentWidget }, input, {
         onPaymentFinished: (path) => router.push(path),
         signal: abort.current?.signal,
-        previous: orders.current.get(key),
-        onOrder: (order) => orders.current.set(key, order),
+        previous: last.current?.key === key ? last.current.order : null,
+        onOrder: (order) => {
+          last.current = { key, order };
+        },
       });
     },
   });
@@ -45,9 +48,13 @@ export function useStartCheckout() {
    * Con estos datos ya hay una orden que se puede reabrir: no hace falta otro captcha (no se crea
    * nada en la API).
    */
-  const canReopen = (input: Omit<StartCheckoutInput, "captchaToken">) => {
-    const order = orders.current.get(orderKey({ ...input, captchaToken: "" }));
-    return order !== undefined && canReopenOrder(order, Date.now());
+  const canReopen = (input: Pick<StartCheckoutInput, "productSlug" | "email">) => {
+    const previous = last.current;
+    return (
+      previous !== null &&
+      previous.key === orderKey(input) &&
+      canReopenOrder(previous.order, Date.now())
+    );
   };
 
   return { ...mutation, canReopen };

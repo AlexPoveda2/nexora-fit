@@ -243,7 +243,7 @@ it("con la sesión vencida no pinta un error (el 401 global lleva a /acceder)", 
 });
 
 it("un plan por vencer avisa cuántos días le quedan y lleva a renovarlo", async () => {
-  const expiresAt = new Date(Date.now() + 4.5 * 24 * 60 * 60 * 1000).toISOString();
+  const expiresAt = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
   const overview: Overview = {
     ...sampleOverview,
     ownedPlans: [

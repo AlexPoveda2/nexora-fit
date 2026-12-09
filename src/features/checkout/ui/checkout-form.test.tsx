@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 
 import { AppError } from "@/shared/domain/errors";
 import { FakeCaptchaProvider, FAKE_CAPTCHA_TOKEN } from "@/test/fakes/fake-captcha-provider";
-import { FakeCheckoutRepository, sampleCreatedOrder } from "@/test/fakes/fake-checkout-repository";
+import {
+  FakeCheckoutRepository,
+  sampleCreatedOrder,
+  samplePendingOrder,
+} from "@/test/fakes/fake-checkout-repository";
 import { FakePaymentWidget } from "@/test/fakes/fake-payment-widget";
 import { mockRouter } from "@/test/next-navigation";
 import { renderWithContainer } from "@/test/render";
@@ -192,7 +196,10 @@ it("si se cierra el Widget sin pagar, «Pagar» con los mismos datos reabre la m
     ...sampleCreatedOrder,
     payment: { ...sampleCreatedOrder.payment, expirationTime: "2099-01-01T00:00:00.000Z" },
   };
-  const checkout = new FakeCheckoutRepository({ createdOrder });
+  const checkout = new FakeCheckoutRepository({
+    createdOrder,
+    currentOrders: [samplePendingOrder],
+  });
   const paymentWidget = new FakePaymentWidget();
   renderForm({ checkout, paymentWidget });
 
