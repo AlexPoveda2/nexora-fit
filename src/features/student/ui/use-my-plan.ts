@@ -1,0 +1,26 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { useContainer } from "@/core/use-container";
+import { LEVEL_QUERY_KEY, PLAN_QUERY_KEY } from "@/shared/lib/student-session";
+
+import type { LevelName } from "../domain/plan";
+
+/** Encabezado del plan (nombre y niveles): cambia poco, 5 min en caché. */
+export function useMyPlan(slug: string) {
+  const { student } = useContainer();
+  return useQuery({
+    queryKey: [...PLAN_QUERY_KEY, slug],
+    queryFn: () => student.plan(slug),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Semanas, días y rutina de un nivel con el progreso del alumno, 1 min en caché. */
+export function usePlanLevel(slug: string, level: LevelName) {
+  const { student } = useContainer();
+  return useQuery({
+    queryKey: [...LEVEL_QUERY_KEY, slug, level],
+    queryFn: () => student.level(slug, level),
+    staleTime: 60_000,
+  });
+}

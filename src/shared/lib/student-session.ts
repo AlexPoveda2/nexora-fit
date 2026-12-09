@@ -16,6 +16,8 @@ export const STUDENT_QUERY_KEYS: readonly (readonly string[])[] = [
   ["me"],
   // La firma de cada video trae la marca de agua (el correo) de quien la pidió.
   ["playback"],
+  ["plan"],
+  ["level"],
 ];
 
 /** `GET /me/overview` (/mis-planes). La invalidan el progreso y el cuestionario. */
@@ -23,3 +25,12 @@ export const OVERVIEW_QUERY_KEY = STUDENT_QUERY_KEYS[0]!;
 
 /** `GET /videos/{id}/playback`: la clave de cada video es `[...PLAYBACK_QUERY_KEY, id]`. */
 export const PLAYBACK_QUERY_KEY = STUDENT_QUERY_KEYS[2]!;
+
+/** `GET /me/plans/{slug}`: la clave de cada plan es `[...PLAN_QUERY_KEY, slug]`. */
+export const PLAN_QUERY_KEY = STUDENT_QUERY_KEYS[3]!;
+
+/**
+ * `GET /me/plans/{slug}/levels/{level}`: `[...LEVEL_QUERY_KEY, slug, level]`. Trae el progreso de
+ * cada día: marcar o desmarcar un día la actualiza.
+ */
+export const LEVEL_QUERY_KEY = STUDENT_QUERY_KEYS[4]!;
