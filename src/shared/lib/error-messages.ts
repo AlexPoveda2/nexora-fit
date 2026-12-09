@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   CAPTCHA_REQUIRED: "Confirma que no eres un robot para seguir.",
   RATE_LIMITED: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
   NO_ACCESS: "No tienes acceso a este plan.",
+  INVALID_PRODUCT: "Revisa el precio y la duración del producto.",
   PRODUCT_UNAVAILABLE: "Este producto no está disponible en este momento.",
   VIDEO_IN_USE: "Este video se usa en uno o más planes. Quítalo de ahí primero.",
   VIDEO_ID_TAKEN: "Ya existe un video con ese ID. Usa el siguiente libre.",

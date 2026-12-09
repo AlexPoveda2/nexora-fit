@@ -1,0 +1,43 @@
+import type { AxiosInstance } from "axios";
+
+import type { components } from "@/shared/infrastructure/api/schema";
+
+import type { ProductsRepository } from "../application/ports";
+import type { Product, ProductChanges } from "../domain/product";
+
+type AdminProductResponse = components["schemas"]["AdminProductResponse"];
+type UpdateProductRequest = components["schemas"]["UpdateProductRequest"];
+
+function toProduct(data: AdminProductResponse): Product {
+  return {
+    id: data.id,
+    slug: data.slug,
+    name: data.name,
+    type: data.type,
+    priceCop: data.price_cop,
+    accessDays: data.access_days,
+    active: data.active,
+  };
+}
+
+export class HttpProductsRepository implements ProductsRepository {
+  constructor(private readonly http: AxiosInstance) {}
+
+  async list(): Promise<Product[]> {
+    const { data } = await this.http.get<AdminProductResponse[]>("/api/v1/admin/products");
+    return data.map(toProduct);
+  }
+
+  async update(id: string, changes: ProductChanges): Promise<Product> {
+    // La API es estricta: solo los campos que vienen, con números y booleanos JSON de verdad.
+    const body: UpdateProductRequest = {};
+    if (changes.priceCop !== undefined) body.price_cop = changes.priceCop;
+    if (changes.accessDays !== undefined) body.access_days = changes.accessDays;
+    if (changes.active !== undefined) body.active = changes.active;
+    const { data } = await this.http.patch<AdminProductResponse>(
+      `/api/v1/admin/products/${encodeURIComponent(id)}`,
+      body,
+    );
+    return toProduct(data);
+  }
+}

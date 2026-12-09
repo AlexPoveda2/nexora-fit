@@ -9,6 +9,8 @@ import { HttpVideosRepository } from "@/features/admin/videos/infrastructure/htt
 import { TusVideoUploader } from "@/features/admin/videos/infrastructure/tus-video-uploader";
 import type { PlansEditorRepository } from "@/features/admin/plans-editor/application/ports";
 import { HttpPlansEditorRepository } from "@/features/admin/plans-editor/infrastructure/http-plans-editor-repository";
+import type { ProductsRepository } from "@/features/admin/products/application/ports";
+import { HttpProductsRepository } from "@/features/admin/products/infrastructure/http-products-repository";
 import type { CatalogRepository } from "@/features/catalog/application/ports";
 import { HttpCatalogRepository } from "@/features/catalog/infrastructure/http-catalog-repository";
 import type { CheckoutRepository, PaymentWidget } from "@/features/checkout/application/ports";
@@ -32,6 +34,7 @@ export type Container = {
   health: HealthPort;
   paymentWidget: PaymentWidget;
   plansEditor: PlansEditorRepository;
+  products: ProductsRepository;
   videos: VideosRepository;
   videoUploader: VideoUploader;
 };
@@ -48,6 +51,7 @@ export function createContainer(http: AxiosInstance = createHttpClient("")): Con
     health: new HealthHttpRepository(http),
     paymentWidget: new WompiPaymentWidget(),
     plansEditor: new HttpPlansEditorRepository(http),
+    products: new HttpProductsRepository(http),
     videos: new HttpVideosRepository(http),
     videoUploader: new TusVideoUploader(),
   };
