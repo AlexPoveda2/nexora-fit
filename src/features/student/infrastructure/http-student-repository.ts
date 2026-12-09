@@ -9,15 +9,24 @@ type Schemas = components["schemas"];
 type StudentOverviewResponse = Schemas["StudentOverviewResponse"];
 type OverviewPlanSchema = Schemas["OverviewPlanSchema"];
 
+/**
+ * El contrato garantiza `expires_at` y `progress` en un plan comprado. Si faltan, se falla en vez de
+ * inventar una fecha o un «0 de 0 días»: la pantalla muestra el error con «Reintentar».
+ */
 function toOwnedPlan(plan: OverviewPlanSchema): OwnedPlan {
+  if (!plan.expires_at || !plan.progress) {
+    throw new Error(
+      `GET /me/overview: el plan comprado ${plan.slug} llegó sin vencimiento o progreso`,
+    );
+  }
   return {
     slug: plan.slug,
     name: plan.name,
-    expiresAt: plan.expires_at ?? null,
+    expiresAt: plan.expires_at,
     renewal: plan.renewal ? { productSlug: plan.renewal.product_slug } : null,
     progress: {
-      completedDays: plan.progress?.completed_days ?? 0,
-      totalDays: plan.progress?.total_days ?? 0,
+      completedDays: plan.progress.completed_days,
+      totalDays: plan.progress.total_days,
     },
   };
 }

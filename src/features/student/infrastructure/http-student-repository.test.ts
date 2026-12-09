@@ -99,3 +99,13 @@ it("mapea la renovación cuando llega", async () => {
 
   expect(overview.ownedPlans[0]?.renewal).toEqual({ productSlug: "plan-boxeo" });
 });
+
+it("falla si un plan comprado llega sin vencimiento o progreso, en vez de inventarlos", async () => {
+  const [boxeo] = overviewResponse.plans;
+  const get = jest.fn().mockResolvedValue({
+    data: { ...overviewResponse, plans: [{ ...boxeo, progress: null }] },
+  });
+  const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+  await expect(repo.overview()).rejects.toThrow("boxeo");
+});

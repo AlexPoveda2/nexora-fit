@@ -11,8 +11,8 @@ export type PlanUnlock = { productSlug: string; priceCop: number };
 export type OwnedPlan = {
   slug: string;
   name: string;
-  /** Fin del acceso (ISO, UTC). El contrato siempre lo trae en un plan comprado. */
-  expiresAt: string | null;
+  /** Fin del acceso (ISO, UTC). */
+  expiresAt: string;
   /** Producto para renovarlo; llega 7 días antes de vencer (HUB-20). Por ahora siempre `null`. */
   renewal: { productSlug: string } | null;
   progress: PlanProgress;
@@ -71,8 +71,9 @@ export function progressLabel({ completedDays, totalDays }: PlanProgress): strin
   return `${completedDays} de ${totalDays} ${totalDays === 1 ? "día" : "días"}`;
 }
 
-/** «Quedan 21 días» / «Queda 1 día». */
-export function daysLeftLabel(daysLeft: number): string {
+/** «Quedan 21 días» / «Queda 1 día»; «Venció» si ya no está activo. */
+export function daysLeftLabel({ active, daysLeft }: DirectAccessStatus): string {
+  if (!active || daysLeft <= 0) return "Venció";
   return daysLeft === 1 ? "Queda 1 día" : `Quedan ${daysLeft} días`;
 }
 
@@ -83,7 +84,11 @@ export function isRunningOut(status: DirectAccessStatus): boolean {
   return status.active && status.daysLeft <= DIRECT_ACCESS_WARNING_DAYS;
 }
 
-/** Sin planes propios (ni estándar ni personalizados): la pantalla muestra el estado vacío. */
+/**
+ * Sin planes propios (ni estándar ni personalizados): la sección de planes muestra el estado vacío.
+ * El resto de la pantalla sigue (tarjeta del acceso directo y planes por desbloquear): un alumno
+ * que solo compró el acceso directo también entra aquí.
+ */
 export function hasNoPlans(overview: Overview): boolean {
   return overview.ownedPlans.length === 0 && overview.customPlans.length === 0;
 }

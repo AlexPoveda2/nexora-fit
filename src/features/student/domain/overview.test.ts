@@ -14,8 +14,8 @@ describe("firstName", () => {
     expect(firstName("  María José   Ruiz ")).toBe("María");
   });
 
-  it("deja igual un nombre de una sola palabra (llaves viejas)", () => {
-    expect(firstName("laura")).toBe("laura");
+  it("deja igual un nombre de una sola palabra", () => {
+    expect(firstName("Laura")).toBe("Laura");
   });
 
   it("devuelve vacío si no hay nombre", () => {
@@ -45,8 +45,15 @@ describe("progreso", () => {
 
 describe("acceso directo", () => {
   it("dice los días que quedan en singular y plural", () => {
-    expect(daysLeftLabel(21)).toBe("Quedan 21 días");
-    expect(daysLeftLabel(1)).toBe("Queda 1 día");
+    const status = { active: true, questionnaireCompleted: false };
+    expect(daysLeftLabel({ ...status, daysLeft: 21 })).toBe("Quedan 21 días");
+    expect(daysLeftLabel({ ...status, daysLeft: 1 })).toBe("Queda 1 día");
+  });
+
+  it("dice que venció cuando ya no está activo", () => {
+    expect(daysLeftLabel({ active: false, daysLeft: 0, questionnaireCompleted: true })).toBe(
+      "Venció",
+    );
   });
 
   it("avisa con 3 días o menos mientras está activo", () => {
