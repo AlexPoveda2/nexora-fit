@@ -5,7 +5,7 @@ import { LoaderCircle, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { z } from "zod";
+import { z } from "@/shared/lib/zod";
 
 import { useContainer } from "@/core/use-container";
 import { errorMessage } from "@/shared/lib/error-messages";

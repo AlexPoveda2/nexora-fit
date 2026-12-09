@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Controller, useForm, type FieldErrors } from "react-hook-form";
-import { z } from "zod";
+import { z } from "@/shared/lib/zod";
 
 import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";

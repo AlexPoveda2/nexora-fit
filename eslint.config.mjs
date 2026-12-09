@@ -17,6 +17,11 @@ const featureElements = LAYERS.flatMap((layer) => [
   { type: layer, pattern: `src/features/*/${layer}/**`, mode: "full", capture: ["feature"] },
 ]);
 
+// zod se importa desde @/shared/lib/zod, que lo deja sin JIT (issue #166).
+const ZOD_PATH = {
+  name: "zod",
+  message: "Importa z desde @/shared/lib/zod (zod sin JIT, issue #166).",
+};
 const sameFeature = (type) => [type, { feature: "${from.feature}" }];
 
 const eslintConfig = [
@@ -137,6 +142,15 @@ const eslintConfig = [
     },
   },
   {
+    // Zod sin JIT para no chocar con la CSP (issue #166): todo el código importa z desde
+    // @/shared/lib/zod. Los bloques de abajo reemplazan esta regla y repiten la restricción.
+    files: ["src/**"],
+    ignores: ["src/shared/lib/zod.ts", "src/shared/infrastructure/env.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [ZOD_PATH], patterns: ["zod/*"] }],
+    },
+  },
+  {
     // El núcleo es TypeScript puro: sin React, Next.js, Axios, Zod ni TanStack.
     files: ["src/features/**/domain/**", "src/features/**/application/**", "src/shared/domain/**"],
     rules: {
@@ -166,7 +180,8 @@ const eslintConfig = [
         "error",
         {
           // "**/infrastructure/**" cubre @/shared, @/features/…, admin/* y rutas relativas.
-          patterns: ["axios", "**/infrastructure", "**/infrastructure/**"],
+          patterns: ["axios", "**/infrastructure", "**/infrastructure/**", "zod/*"],
+          paths: [ZOD_PATH],
         },
       ],
     },
