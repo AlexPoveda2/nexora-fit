@@ -36,6 +36,14 @@ function playerErrorMessage(error: unknown): string {
   return (error instanceof AppError && PLAYER_MESSAGES[error.code]) || errorMessage(error);
 }
 
+/**
+ * Sin acceso o sin versión lista (`playback` responde 403/404) no cambian al repetir: no se ofrece
+ * «Reintentar». Un `PLAYBACK_FAILED` sí (aunque traiga 403: la firma venció y se pide otra).
+ */
+function canRetry(error: unknown): boolean {
+  return !(error instanceof AppError && (error.code === "NO_ACCESS" || error.code === "NOT_FOUND"));
+}
+
 const ROUND_BUTTON =
   "bg-negro/60 text-blanco hover:bg-negro/80 focus-visible:ring-ring/50 flex items-center justify-center rounded-full outline-none focus-visible:ring-3";
 
@@ -60,6 +68,8 @@ export function VideoPlayer({
 }: VideoPlayerProps) {
   const { mediaEngine } = useContainer();
   const [requested, setRequested] = useState(autoPlay);
+  // Una miniatura firmada puede llegar vencida (p. ej. en una página guardada por ISR).
+  const [posterFailed, setPosterFailed] = useState(false);
   const playback = usePlayback(videoId, requested);
   // Error de la reproducción, o de pedir otra firma con «Reintentar».
   const [mediaError, setMediaError] = useState<unknown>(null);
@@ -130,7 +140,7 @@ export function VideoPlayer({
             <ErrorState
               className="bg-negro absolute inset-0 justify-center"
               message={playerErrorMessage(error)}
-              onRetry={retry}
+              onRetry={canRetry(error) ? retry : undefined}
             />
           ) : null}
         </>
@@ -138,7 +148,7 @@ export function VideoPlayer({
         <ErrorState
           className="absolute inset-0 justify-center"
           message={playerErrorMessage(error)}
-          onRetry={retry}
+          onRetry={canRetry(error) ? retry : undefined}
         />
       ) : requested ? (
         <Skeleton
@@ -148,11 +158,16 @@ export function VideoPlayer({
         />
       ) : (
         <>
-          {posterUrl ? (
+          {posterUrl && !posterFailed ? (
             // Miniatura firmada de Bunny: no pasa por next/image (su dominio no está en
             // images.remotePatterns y la firma cambia cada vez).
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={posterUrl} alt="" className="absolute inset-0 size-full object-cover" />
+            <img
+              src={posterUrl}
+              alt=""
+              className="absolute inset-0 size-full object-cover"
+              onError={() => setPosterFailed(true)}
+            />
           ) : null}
           <button
             type="button"

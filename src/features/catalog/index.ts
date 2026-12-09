@@ -25,7 +25,7 @@ export { DirectAccessHeader } from "./ui/direct-access-header";
 export { DirectAccessSteps } from "./ui/direct-access-steps";
 export { EquipmentList } from "./ui/equipment-list";
 export { Faq } from "./ui/faq";
-export { FreeSampleTeaser } from "./ui/free-sample-teaser";
+export { FreeSampleVideo } from "./ui/free-sample-video";
 export { Hero } from "./ui/hero";
 export { HowItWorks } from "./ui/how-it-works";
 export { Includes } from "./ui/includes";
