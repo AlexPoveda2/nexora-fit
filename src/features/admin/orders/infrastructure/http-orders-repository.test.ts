@@ -171,4 +171,76 @@ describe("HttpOrdersRepository", () => {
     ]);
     expect(get).toHaveBeenCalledWith("/api/v1/admin/products");
   });
+
+  it("anula con el estado y el motivo, y mapea lo que cambió", async () => {
+    const post = jest.fn().mockResolvedValue({
+      data: {
+        order: {
+          ...detail,
+          status: "refunded",
+          void_reason: "Prueba",
+          voided_at: "2026-12-09T04:09:48Z",
+        },
+        revoked_entitlements: 1,
+        moved_entitlements: 0,
+        returned_credit_cop: 0,
+        cancelled_credits: [
+          {
+            id: "3a35149f-0eb0-45c4-897e-01d1c3afb3c4",
+            kind: "direct_access",
+            amount_cop: 80000,
+            state: "available",
+            used_by: null,
+          },
+        ],
+      },
+    });
+    const repo = new HttpOrdersRepository({ post } as unknown as AxiosInstance);
+
+    const result = await repo.void("o-1", { status: "refunded", reason: "Prueba" });
+
+    expect(post).toHaveBeenCalledWith("/api/v1/admin/orders/o-1/void", {
+      status: "refunded",
+      reason: "Prueba",
+    });
+    expect(result.order.status).toBe("refunded");
+    expect(result.order.voidReason).toBe("Prueba");
+    expect(result.revokedEntitlements).toBe(1);
+    expect(result.cancelledCredits).toEqual([
+      {
+        id: "3a35149f-0eb0-45c4-897e-01d1c3afb3c4",
+        kind: "direct_access",
+        amountCop: 80000,
+        state: "available",
+        usedBy: null,
+      },
+    ]);
+  });
+
+  it("concilia sin cuerpo y mapea lo que dijo Wompi", async () => {
+    const post = jest.fn().mockResolvedValue({
+      data: {
+        order: detail,
+        wompi: { transaction_id: "t-1", status: "APPROVED", amount_cop: 80000 },
+        changed: true,
+        needs_review: false,
+      },
+    });
+    const repo = new HttpOrdersRepository({ post } as unknown as AxiosInstance);
+
+    const result = await repo.reconcile("o-1");
+
+    expect(post).toHaveBeenCalledWith("/api/v1/admin/orders/o-1/reconcile");
+    expect(result.wompi).toEqual({ transactionId: "t-1", status: "APPROVED", amountCop: 80000 });
+    expect(result).toMatchObject({ changed: true, needsReview: false });
+  });
+
+  it("concilia una orden que Wompi no conoce (wompi: null)", async () => {
+    const post = jest.fn().mockResolvedValue({
+      data: { order: detail, wompi: null, changed: false, needs_review: false },
+    });
+    const repo = new HttpOrdersRepository({ post } as unknown as AxiosInstance);
+
+    expect((await repo.reconcile("o-1")).wompi).toBeNull();
+  });
 });

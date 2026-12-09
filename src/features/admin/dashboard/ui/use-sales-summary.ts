@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useContainer } from "@/core/use-container";
 
 /**
- * `['admin', 'dashboard']`. Una orden anulada deja de contar en los totales: quien anula (las
- * órdenes del panel, TF-60) lo invalida con esta clave, que sale por el `index.ts` de la feature.
+ * `['admin', 'dashboard']`. Una orden anulada deja de contar en los totales: al anular, las órdenes
+ * del panel (TF-60) marcan viejo todo `['admin', …]`, y esta consulta entra ahí.
  */
 export const DASHBOARD_KEY = ["admin", "dashboard"] as const;
 

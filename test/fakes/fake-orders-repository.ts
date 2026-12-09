@@ -4,6 +4,11 @@ import type {
   ProductOption,
 } from "@/features/admin/orders/application/ports";
 import type { OrderDetail, OrderSummary } from "@/features/admin/orders/domain/order";
+import type {
+  ReconcileResult,
+  VoidKind,
+  VoidResult,
+} from "@/features/admin/orders/domain/order-actions";
 import type { OrderFilters } from "@/features/admin/orders/domain/order-filters";
 import { AppError } from "@/shared/domain/errors";
 
@@ -69,27 +74,54 @@ export function sampleOrder(overrides: Partial<OrderDetail> = {}): OrderDetail {
   };
 }
 
-type Errors = { list?: (Error | undefined)[]; get?: (Error | undefined)[]; products?: Error };
+type Errors = {
+  list?: (Error | undefined)[];
+  get?: (Error | undefined)[];
+  products?: Error;
+  void?: (Error | undefined)[];
+  reconcile?: (Error | undefined)[];
+};
+
+/** Lo que responde la anulación si la prueba no da otro: revoca los accesos de la orden. */
+type VoidExtras = Omit<VoidResult, "order">;
 
 /**
  * Órdenes en memoria. Filtra y pagina como la API (`q` contiene en referencia, correo o nombre).
- * `errors.list[n]` / `errors.get[n]` hacen fallar la llamada n.
+ * `errors.<método>[n]` hace fallar la llamada n. `void` y `reconcile` cambian la orden guardada
+ * como la API (la anulada queda `voided`/`refunded`; la conciliada, con `reconcileWith`).
  */
 export class FakeOrdersRepository implements OrdersRepository {
   readonly listCalls: { filters: OrderFilters; pageSize: number }[] = [];
   readonly getCalls: string[] = [];
+  readonly voidCalls: { id: string; status: VoidKind; reason: string }[] = [];
+  readonly reconcileCalls: string[] = [];
   protected readonly orders: OrderDetail[];
   private readonly productOptions: ProductOption[];
   protected readonly errors: Errors;
+
+  private readonly voidExtras: Partial<VoidExtras>;
+  private readonly reconcileWith: Omit<ReconcileResult, "order"> & {
+    status?: OrderDetail["status"];
+  };
 
   constructor({
     orders = [],
     products = [{ id: BOX_PRODUCT.id, name: BOX_PRODUCT.name }],
     errors = {},
-  }: { orders?: OrderDetail[]; products?: ProductOption[]; errors?: Errors } = {}) {
-    this.orders = orders;
+    voidExtras = {},
+    reconcileWith = { wompi: null, changed: false, needsReview: false },
+  }: {
+    orders?: OrderDetail[];
+    products?: ProductOption[];
+    errors?: Errors;
+    voidExtras?: Partial<VoidExtras>;
+    reconcileWith?: Omit<ReconcileResult, "order"> & { status?: OrderDetail["status"] };
+  } = {}) {
+    this.orders = [...orders];
     this.productOptions = products;
     this.errors = errors;
+    this.voidExtras = voidExtras;
+    this.reconcileWith = reconcileWith;
   }
 
   async list(filters: OrderFilters, pageSize: number): Promise<OrdersPage> {
@@ -124,6 +156,49 @@ export class FakeOrdersRepository implements OrdersRepository {
   async products(): Promise<ProductOption[]> {
     if (this.errors.products) throw this.errors.products;
     return this.productOptions;
+  }
+
+  async void(id: string, input: { status: VoidKind; reason: string }): Promise<VoidResult> {
+    const error = this.errors.void?.[this.voidCalls.length];
+    this.voidCalls.push({ id, ...input });
+    if (error) throw error;
+    const order = this.replace(id, (o) => ({
+      ...o,
+      status: input.status,
+      voidReason: input.reason,
+      voidedAt: "2026-12-09T15:00:00Z",
+      entitlements: o.entitlements.map((e) => ({ ...e, revoked: true })),
+    }));
+    return {
+      order,
+      revokedEntitlements: order.entitlements.length,
+      movedEntitlements: 0,
+      returnedCreditCop: 0,
+      cancelledCredits: [],
+      ...this.voidExtras,
+    };
+  }
+
+  async reconcile(id: string): Promise<ReconcileResult> {
+    const error = this.errors.reconcile?.[this.reconcileCalls.length];
+    this.reconcileCalls.push(id);
+    if (error) throw error;
+    const { status, ...result } = this.reconcileWith;
+    const order = this.replace(id, (o) => (status ? { ...o, status } : o));
+    return { order, ...result };
+  }
+
+  /** Otra persona cambió la orden (para probar el 409): las lecturas siguientes la ven así. */
+  changeElsewhere(id: string, change: Partial<OrderDetail>) {
+    this.replace(id, (o) => ({ ...o, ...change }));
+  }
+
+  private replace(id: string, change: (order: OrderDetail) => OrderDetail): OrderDetail {
+    const index = this.orders.findIndex((o) => o.id === id);
+    if (index < 0) throw new AppError("NOT_FOUND", 404);
+    const next = change(this.orders[index]!);
+    this.orders[index] = next;
+    return next;
   }
 }
 

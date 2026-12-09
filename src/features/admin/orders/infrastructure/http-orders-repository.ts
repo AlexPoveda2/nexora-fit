@@ -4,6 +4,7 @@ import type { components, operations } from "@/shared/infrastructure/api/schema"
 
 import type { OrdersPage, OrdersRepository, ProductOption } from "../application/ports";
 import { isOrderStatus, type OrderDetail, type OrderSummary } from "../domain/order";
+import type { ReconcileResult, VoidKind, VoidResult } from "../domain/order-actions";
 import type { OrderFilters } from "../domain/order-filters";
 
 type Schemas = components["schemas"];
@@ -100,5 +101,44 @@ export class HttpOrdersRepository implements OrdersRepository {
     const { data } =
       await this.http.get<Schemas["AdminProductResponse"][]>("/api/v1/admin/products");
     return data.map((product) => ({ id: product.id, name: product.name }));
+  }
+
+  async void(id: string, input: { status: VoidKind; reason: string }): Promise<VoidResult> {
+    const body: Schemas["VoidOrderRequest"] = input;
+    const { data } = await this.http.post<Schemas["VoidOrderResponse"]>(
+      `/api/v1/admin/orders/${encodeURIComponent(id)}/void`,
+      body,
+    );
+    return {
+      order: toOrderDetail(data.order),
+      revokedEntitlements: data.revoked_entitlements,
+      movedEntitlements: data.moved_entitlements,
+      returnedCreditCop: data.returned_credit_cop,
+      cancelledCredits: data.cancelled_credits.map((credit) => ({
+        id: credit.id,
+        kind: credit.kind,
+        amountCop: credit.amount_cop,
+        state: credit.state,
+        usedBy: credit.used_by,
+      })),
+    };
+  }
+
+  async reconcile(id: string): Promise<ReconcileResult> {
+    const { data } = await this.http.post<Schemas["ReconcileOrderResponse"]>(
+      `/api/v1/admin/orders/${encodeURIComponent(id)}/reconcile`,
+    );
+    return {
+      order: toOrderDetail(data.order),
+      wompi: data.wompi
+        ? {
+            transactionId: data.wompi.transaction_id,
+            status: data.wompi.status,
+            amountCop: data.wompi.amount_cop,
+          }
+        : null,
+      changed: data.changed,
+      needsReview: data.needs_review,
+    };
   }
 }
