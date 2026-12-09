@@ -5,7 +5,7 @@ import type { components } from "@/shared/infrastructure/api/schema";
 import { AppError } from "@/shared/domain/errors";
 
 import type { StudentRepository } from "../application/ports";
-import type { LockedPlan, Overview, OwnedPlan } from "../domain/overview";
+import type { DirectAccessDetail, LockedPlan, Overview, OwnedPlan } from "../domain/overview";
 import { isLevelName, type LevelName, type MyPlan, type PlanLevel } from "../domain/plan";
 import {
   FITNESS_LEVELS,
@@ -25,6 +25,20 @@ type StudentPlanLevelResponse = Schemas["StudentPlanLevelResponse"];
 type StudentExerciseSchema = Schemas["StudentExerciseSchema"];
 type TechniqueCategorySchema = Schemas["TechniqueCategorySchema"];
 type QuestionnaireRequest = Schemas["QuestionnaireRequest"];
+type DirectAccessResponse = Schemas["DirectAccessResponse"];
+
+/**
+ * Solo un enlace `https:` llega a un `href`: si la API mandara otra cosa (`javascript:`…), no hay
+ * botón. El front no arma ni corrige el enlace de WhatsApp (lo decide la API).
+ */
+function safeHttpsUrl(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    return new URL(raw).protocol === "https:" ? raw : null;
+  } catch {
+    return null;
+  }
+}
 type QuestionnaireResponse = Schemas["QuestionnaireResponse"];
 
 // En OpenAPI `sports` es texto libre: la API solo guarda estos códigos.
@@ -217,6 +231,17 @@ export class HttpStudentRepository implements StudentRepository {
 
   async unmarkDay(dayId: string): Promise<void> {
     await this.http.delete(progressPath(dayId));
+  }
+
+  async directAccess(): Promise<DirectAccessDetail> {
+    const { data } = await this.http.get<DirectAccessResponse>("/api/v1/me/direct-access");
+    return {
+      active: data.active,
+      expiresAt: data.expires_at,
+      daysLeft: data.days_left,
+      whatsappUrl: safeHttpsUrl(data.whatsapp_url),
+      questionnaireCompleted: data.questionnaire_completed,
+    };
   }
 
   async getQuestionnaire(): Promise<Questionnaire | null> {

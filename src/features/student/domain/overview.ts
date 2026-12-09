@@ -37,6 +37,17 @@ export type DirectAccessStatus = {
   questionnaireCompleted: boolean;
 };
 
+/**
+ * Detalle del acceso directo (`GET /me/direct-access`). `whatsappUrl` es el enlace a Sam con el
+ * mensaje prellenado: la API lo manda solo con acceso vigente **y** el cuestionario enviado (y si
+ * tiene configurado el número). El front nunca lo arma: si es `null`, no hay botón.
+ */
+export type DirectAccessDetail = DirectAccessStatus & {
+  /** Fin del acceso (ISO, UTC), o `null` si no está vigente. */
+  expiresAt: string | null;
+  whatsappUrl: string | null;
+};
+
 /** Lo que cuesta completar el pack hoy, según el checkout. */
 export type PackUpgrade = { productSlug: string; totalCop: number };
 

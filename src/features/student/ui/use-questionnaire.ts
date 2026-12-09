@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useContainer } from "@/core/use-container";
-import { OVERVIEW_QUERY_KEY, QUESTIONNAIRE_QUERY_KEY } from "@/shared/lib/student-session";
+import {
+  DIRECT_ACCESS_QUERY_KEY,
+  OVERVIEW_QUERY_KEY,
+  QUESTIONNAIRE_QUERY_KEY,
+} from "@/shared/lib/student-session";
 
 import { submitQuestionnaire } from "../application/use-cases/submit-questionnaire";
 import type { QuestionnaireAnswers } from "../domain/questionnaire";
@@ -17,8 +21,8 @@ export function useQuestionnaire() {
 }
 
 /**
- * Enviar el cuestionario: la caché queda con lo guardado y «Mis planes» se vuelve a pedir, porque
- * la tarjeta del acceso directo cambia (`questionnaire_completed`).
+ * Enviar el cuestionario: la caché queda con lo guardado y se vuelven a pedir «Mis planes» y el
+ * acceso directo, porque la tarjeta cambia (`questionnaire_completed` y el enlace a Sam).
  */
 export function useSubmitQuestionnaire() {
   const { student } = useContainer();
@@ -27,7 +31,10 @@ export function useSubmitQuestionnaire() {
     mutationFn: (answers: QuestionnaireAnswers) => submitQuestionnaire(student, answers),
     onSuccess: async (saved) => {
       queryClient.setQueryData(QUESTIONNAIRE_QUERY_KEY, saved);
-      await queryClient.invalidateQueries({ queryKey: OVERVIEW_QUERY_KEY });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: OVERVIEW_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: DIRECT_ACCESS_QUERY_KEY }),
+      ]);
     },
   });
 }

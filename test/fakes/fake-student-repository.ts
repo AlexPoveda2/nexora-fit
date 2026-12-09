@@ -1,5 +1,5 @@
 import type { StudentRepository } from "@/features/student/application/ports";
-import type { Overview } from "@/features/student/domain/overview";
+import type { DirectAccessDetail, Overview } from "@/features/student/domain/overview";
 import type { Day, LevelName, MyPlan, PlanLevel } from "@/features/student/domain/plan";
 import type { Questionnaire, QuestionnaireAnswers } from "@/features/student/domain/questionnaire";
 import type { TechniqueCategory } from "@/features/student/domain/techniques";
@@ -174,6 +174,9 @@ export const sampleTechniques: Record<string, TechniqueCategory[]> = {
   "p-3h8k2q": [],
 };
 
+export const SAM_WHATSAPP_URL =
+  "https://wa.me/573001234567?text=Hola%20Sam%2C%20tengo%20acceso%20directo.%20Mi%20ID%20es%20A7K4Q9";
+
 /** Lo que guardó Laura (equipo con una casilla y uno escrito a mano). */
 export const sampleQuestionnaire: Questionnaire = {
   goal: "Bajar de peso y aprender a boxear",
@@ -202,6 +205,7 @@ export class FakeStudentRepository implements StudentRepository {
   private readonly counts: Partial<Record<Method, number>> = {};
   private gate: Promise<void> | null = null;
   private questionnaire: Questionnaire | null;
+  private readonly whatsappUrl: string | null;
 
   constructor({
     overview = sampleOverview,
@@ -210,6 +214,7 @@ export class FakeStudentRepository implements StudentRepository {
     techniques = sampleTechniques,
     errors = {},
     questionnaire = null,
+    whatsappUrl = SAM_WHATSAPP_URL,
   }: {
     overview?: Overview;
     plans?: MyPlan[];
@@ -218,7 +223,10 @@ export class FakeStudentRepository implements StudentRepository {
     errors?: Partial<Record<Method, (Error | undefined)[]>>;
     /** Lo que devuelve `getQuestionnaire` (`null`: todavía no lo envió). */
     questionnaire?: Questionnaire | null;
+    /** El enlace que daría la API con acceso vigente y cuestionario (`null`: sin número de Sam). */
+    whatsappUrl?: string | null;
   } = {}) {
+    this.whatsappUrl = whatsappUrl;
     this.questionnaire = clone(questionnaire);
     this.data = clone(overview);
     this.plans = clone(plans);
@@ -329,5 +337,25 @@ export class FakeStudentRepository implements StudentRepository {
     };
     this.data.directAccess.questionnaireCompleted = true;
     return clone(this.questionnaire);
+  }
+
+  /** Como la API: el enlace solo con acceso vigente y cuestionario enviado; sin compra, inactivo. */
+  async directAccess(): Promise<DirectAccessDetail> {
+    this.track("directAccess", []);
+    const status = this.data.directAccess;
+    if (!status) {
+      return {
+        active: false,
+        expiresAt: null,
+        daysLeft: 0,
+        whatsappUrl: null,
+        questionnaireCompleted: false,
+      };
+    }
+    return {
+      ...clone(status),
+      expiresAt: status.active ? "2026-12-30T05:00:00Z" : null,
+      whatsappUrl: status.active && status.questionnaireCompleted ? this.whatsappUrl : null,
+    };
   }
 }

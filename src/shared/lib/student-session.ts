@@ -21,6 +21,8 @@ export const STUDENT_QUERY_KEYS: readonly (readonly string[])[] = [
   ["techniques"],
   // Datos de salud (lesiones, edad): no deben quedar en la caché de otra sesión.
   ["questionnaire"],
+  // Trae el enlace a Sam con el ID público del alumno.
+  ["direct-access"],
 ];
 
 /** `GET /me/overview` (/mis-planes). La invalidan el progreso y el cuestionario. */
@@ -43,3 +45,6 @@ export const TECHNIQUES_QUERY_KEY = STUDENT_QUERY_KEYS[5]!;
 
 /** `GET /me/questionnaire`: 1 min en caché; enviarlo la reemplaza con lo guardado. */
 export const QUESTIONNAIRE_QUERY_KEY = STUDENT_QUERY_KEYS[6]!;
+
+/** `GET /me/direct-access` (enlace de WhatsApp a Sam): 1 min; enviar el cuestionario la renueva. */
+export const DIRECT_ACCESS_QUERY_KEY = STUDENT_QUERY_KEYS[7]!;

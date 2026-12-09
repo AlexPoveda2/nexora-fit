@@ -1,4 +1,4 @@
-import type { Overview } from "../domain/overview";
+import type { DirectAccessDetail, Overview } from "../domain/overview";
 import type { LevelName, MyPlan, PlanLevel } from "../domain/plan";
 import type { Questionnaire, QuestionnaireAnswers } from "../domain/questionnaire";
 import type { TechniqueCategory } from "../domain/techniques";
@@ -44,4 +44,9 @@ export interface StudentRepository {
    * rango.
    */
   saveQuestionnaire(answers: QuestionnaireAnswers): Promise<Questionnaire>;
+  /**
+   * Estado del acceso directo con el enlace de WhatsApp a Sam (`GET /me/direct-access`). Si nunca
+   * lo compró responde igual (inactivo, sin enlace), no con un error.
+   */
+  directAccess(): Promise<DirectAccessDetail>;
 }
