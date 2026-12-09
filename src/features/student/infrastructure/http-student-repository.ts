@@ -4,10 +4,14 @@ import type { components } from "@/shared/infrastructure/api/schema";
 
 import type { StudentRepository } from "../application/ports";
 import type { LockedPlan, Overview, OwnedPlan } from "../domain/overview";
+import { isLevelName, type LevelName, type MyPlan, type PlanLevel } from "../domain/plan";
 
 type Schemas = components["schemas"];
 type StudentOverviewResponse = Schemas["StudentOverviewResponse"];
 type OverviewPlanSchema = Schemas["OverviewPlanSchema"];
+type StudentPlanResponse = Schemas["StudentPlanResponse"];
+type StudentPlanLevelResponse = Schemas["StudentPlanLevelResponse"];
+type StudentExerciseSchema = Schemas["StudentExerciseSchema"];
 
 /**
  * El contrato garantiza `expires_at` y `progress` en un plan comprado. Si faltan, se falla en vez de
@@ -68,6 +72,68 @@ function toOverview(data: StudentOverviewResponse): Overview {
   };
 }
 
+function toMyPlan(data: StudentPlanResponse): MyPlan {
+  return {
+    slug: data.plan.slug,
+    name: data.plan.name,
+    custom: data.custom,
+    expiresAt: data.expires_at,
+    // En OpenAPI `level` es texto libre: un nivel que el front no conoce no se ofrece.
+    levels: data.levels.flatMap((level) =>
+      isLevelName(level.level)
+        ? [
+            {
+              level: level.level,
+              weeks: level.weeks,
+              daysPerWeek: level.days_per_week,
+              minutesPerSession: level.minutes_per_session,
+              outcome: level.outcome,
+            },
+          ]
+        : [],
+    ),
+  };
+}
+
+function toExercise(exercise: StudentExerciseSchema) {
+  return {
+    name: exercise.name,
+    sets: exercise.sets,
+    repsOrTime: exercise.reps_or_time,
+    rest: exercise.rest,
+    notes: exercise.notes,
+    videos: exercise.videos.map((video) => ({
+      id: video.id,
+      title: video.title,
+      posterUrl: video.poster_url,
+    })),
+  };
+}
+
+function toPlanLevel(data: StudentPlanLevelResponse): PlanLevel {
+  return {
+    plan: { slug: data.plan.slug, name: data.plan.name },
+    level: data.level,
+    weeks: data.weeks.map((week) => ({
+      number: week.number,
+      days: week.days.map((day) => ({
+        id: day.id,
+        number: day.number,
+        title: day.title,
+        durationMin: day.duration_min,
+        completedAt: day.completed_at,
+        blocks: day.blocks.map((block) => ({
+          type: block.type,
+          title: block.title,
+          exercises: block.exercises.map(toExercise),
+        })),
+      })),
+    })),
+  };
+}
+
+const planPath = (slug: string) => `/api/v1/me/plans/${encodeURIComponent(slug)}`;
+
 // Solo en el navegador: la cookie nxf_session viaja por el proxy /api/v1 (guía front §5.4). Las
 // páginas privadas no se renderizan en el servidor con la sesión del alumno (guía front §5.1).
 export class HttpStudentRepository implements StudentRepository {
@@ -76,5 +142,17 @@ export class HttpStudentRepository implements StudentRepository {
   async overview(): Promise<Overview> {
     const { data } = await this.http.get<StudentOverviewResponse>("/api/v1/me/overview");
     return toOverview(data);
+  }
+
+  async plan(slug: string): Promise<MyPlan> {
+    const { data } = await this.http.get<StudentPlanResponse>(planPath(slug));
+    return toMyPlan(data);
+  }
+
+  async level(slug: string, level: LevelName): Promise<PlanLevel> {
+    const { data } = await this.http.get<StudentPlanLevelResponse>(
+      `${planPath(slug)}/levels/${level}`,
+    );
+    return toPlanLevel(data);
   }
 }

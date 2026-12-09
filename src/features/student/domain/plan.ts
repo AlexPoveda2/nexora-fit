@@ -1,0 +1,127 @@
+// Un plan del alumno por dentro (`GET /me/plans/{slug}` y `…/levels/{level}`, endpoints §7):
+// niveles → semanas → días → bloques → ejercicios. La rutina la escribe Sam en el panel; el front
+// solo la muestra.
+
+/** `custom` solo existe en los planes personalizados, que tienen ese único nivel. */
+export type LevelName = "basic" | "intermediate" | "custom";
+
+export const LEVEL_NAMES: readonly LevelName[] = ["basic", "intermediate", "custom"];
+
+// Nombres fijos de los niveles («Voz y textos» de UX.md): nunca el valor crudo de la API.
+export const LEVEL_LABEL: Record<LevelName, string> = {
+  basic: "Básico",
+  intermediate: "Intermedio",
+  custom: "Tu plan",
+};
+
+export function isLevelName(value: string): value is LevelName {
+  return (LEVEL_NAMES as readonly string[]).includes(value);
+}
+
+/** Resumen de un nivel para el selector (el mismo de la página pública del deporte). */
+export type LevelSummary = {
+  level: LevelName;
+  weeks: number;
+  daysPerWeek: number;
+  minutesPerSession: number;
+  outcome: string;
+};
+
+/** Encabezado de un plan con acceso vigente, estándar o personalizado. */
+export type MyPlan = {
+  slug: string;
+  name: string;
+  custom: boolean;
+  /** Fin del acceso (ISO, UTC). */
+  expiresAt: string;
+  /** En el orden de la API (básico, intermedio); un personalizado trae solo `custom`. */
+  levels: LevelSummary[];
+};
+
+/** El nivel que se abre primero: el primero que trae la API (básico, o el único del personalizado). */
+export function defaultLevel(plan: MyPlan): LevelName | null {
+  return plan.levels[0]?.level ?? null;
+}
+
+export type BlockType = "warmup" | "main" | "cooldown" | "other";
+
+const BLOCK_LABEL: Record<BlockType, string> = {
+  warmup: "Calentamiento",
+  main: "Trabajo principal",
+  cooldown: "Vuelta a la calma",
+  other: "Bloque",
+};
+
+/** Video de un ejercicio: el ▶ abre el reproductor con su ID. */
+export type ExerciseVideo = { id: string; title: string; posterUrl: string | null };
+
+export type Exercise = {
+  name: string;
+  sets: string | null;
+  repsOrTime: string | null;
+  rest: string | null;
+  notes: string | null;
+  /** Ordenados por ID (el editor no guarda su orden). */
+  videos: ExerciseVideo[];
+};
+
+export type Block = { type: BlockType; title: string | null; exercises: Exercise[] };
+
+export type Day = {
+  id: string;
+  number: number;
+  title: string;
+  durationMin: number;
+  /** Cuándo se marcó por primera vez; `null` si no está completado. */
+  completedAt: string | null;
+  /** Vacío = día de descanso. */
+  blocks: Block[];
+};
+
+export type Week = { number: number; days: Day[] };
+
+export type PlanLevel = {
+  plan: { slug: string; name: string };
+  level: LevelName;
+  weeks: Week[];
+};
+
+/** El título que puso Sam o, si no puso ninguno, el nombre del tipo de bloque. */
+export function blockTitle(block: Pick<Block, "type" | "title">): string {
+  const title = block.title?.trim();
+  return title ? title : BLOCK_LABEL[block.type];
+}
+
+/** «4 rondas · 3 min · Descanso 1 min» (spec `ExerciseRow`): solo lo que Sam escribió. */
+export function exerciseDetails(exercise: Pick<Exercise, "sets" | "repsOrTime" | "rest">): string {
+  const parts = [exercise.sets, exercise.repsOrTime, exercise.rest && `Descanso ${exercise.rest}`];
+  return parts.filter((part): part is string => Boolean(part?.trim())).join(" · ");
+}
+
+/** «Día 1 · Guardia y recto» (spec `DayRoutine`). */
+export function dayLabel(day: Pick<Day, "number" | "title">): string {
+  return `Día ${day.number} · ${day.title}`;
+}
+
+export type WeekProgress = { completed: number; total: number };
+
+export function weekProgress(week: Week): WeekProgress {
+  return {
+    completed: week.days.filter((day) => day.completedAt !== null).length,
+    total: week.days.length,
+  };
+}
+
+/** «3 de 5 días» (spec `WeekAccordion`). */
+export function weekProgressLabel({ completed, total }: WeekProgress): string {
+  return `${completed} de ${total} ${total === 1 ? "día" : "días"}`;
+}
+
+/**
+ * La semana que se abre al entrar (spec `WeekAccordion`): la primera con días sin completar. Si
+ * todo está completo, la última; sin semanas, `null`.
+ */
+export function firstOpenWeek(weeks: Week[]): number | null {
+  const pending = weeks.find((week) => week.days.some((day) => day.completedAt === null));
+  return (pending ?? weeks.at(-1))?.number ?? null;
+}
