@@ -23,6 +23,7 @@ import {
 } from "../domain/order";
 
 import { BackLink } from "./back-link";
+import { OrderActions } from "./order-actions";
 import { ordersListHref } from "./list-return";
 import { OrderStatusBadge } from "./order-status-badge";
 import { keyPath, ORDERS_PATH } from "./paths";
@@ -184,6 +185,8 @@ function DetailContent({ order }: { order: OrderDetail }) {
       </section>
 
       <WompiEvents events={order.wompiEvents} total={order.wompiEventsTotal} />
+
+      <OrderActions order={order} />
     </div>
   );
 }
