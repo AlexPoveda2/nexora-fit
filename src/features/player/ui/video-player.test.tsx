@@ -85,6 +85,8 @@ it("si la API no lo deja ver, muestra el error en el mismo recuadro", async () =
   setup({ playback, autoPlay: true });
 
   expect(await screen.findByRole("alert")).toHaveTextContent("No tienes acceso a este video.");
+  // Repetir no cambia un 403: no se ofrece.
+  expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
 });
 
 it("un video sin versión lista lo dice en vez de un error genérico", async () => {
@@ -132,4 +134,31 @@ it("si al reintentar la API falla, muestra ese error sin volver a conectar la fi
 
   expect(await screen.findByRole("alert")).toHaveTextContent("No tienes acceso a este video.");
   expect(mediaEngine.attachments).toHaveLength(1);
+});
+
+it("un error de red sí se puede reintentar", async () => {
+  // Las queries reintentan una vez los errores que no son 4xx (core/providers.tsx).
+  const offline = new AppError("NETWORK_ERROR", 0);
+  const playback = new FakePlaybackRepository({ errors: [offline, offline] });
+  const { user, mediaEngine } = setup({ playback, autoPlay: true });
+
+  await user.click(await screen.findByRole("button", { name: "Reintentar" }, { timeout: 3000 }));
+
+  await waitFor(() => expect(mediaEngine.active).toHaveLength(1));
+});
+
+it("si la miniatura no carga, queda el fondo negro con ▶", () => {
+  const { container } = renderWithContainer(
+    <VideoPlayer
+      videoId="BOX-GOL-001"
+      title="Golpe recto"
+      posterUrl="https://p.example/vencida.jpg"
+    />,
+  );
+  const poster = container.querySelector("img")!;
+
+  act(() => poster.dispatchEvent(new Event("error")));
+
+  expect(container.querySelector("img")).toBeNull();
+  expect(screen.getByRole("button", { name: "Reproducir Golpe recto" })).toBeInTheDocument();
 });
