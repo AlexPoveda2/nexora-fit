@@ -1,0 +1,89 @@
+// Lo que pinta /mis-planes (`GET /me/overview`, endpoints §7). Vencimientos, días restantes,
+// progreso y precios los calcula la API: el front solo los muestra (guía front §7).
+
+/** Avance de un plan comprado: días marcados como completados sobre los de todos sus niveles. */
+export type PlanProgress = { completedDays: number; totalDays: number };
+
+/** Producto con el que se compra un plan que el alumno no tiene. */
+export type PlanUnlock = { productSlug: string; priceCop: number };
+
+/** Plan estándar comprado y vigente. */
+export type OwnedPlan = {
+  slug: string;
+  name: string;
+  /** Fin del acceso (ISO, UTC). El contrato siempre lo trae en un plan comprado. */
+  expiresAt: string | null;
+  /** Producto para renovarlo; llega 7 días antes de vencer (HUB-20). Por ahora siempre `null`. */
+  renewal: { productSlug: string } | null;
+  progress: PlanProgress;
+};
+
+/** Plan estándar que el alumno no tiene (o que venció): se muestra en gris para venderlo. */
+export type LockedPlan = {
+  slug: string;
+  name: string;
+  /** `null` si el plan no se vende suelto (sin producto activo): no hay «Desbloquear». */
+  unlock: PlanUnlock | null;
+};
+
+/** Plan personalizado vigente: va arriba de todo («Tu plan personalizado»). */
+export type CustomPlan = { slug: string; name: string; expiresAt: string };
+
+/** Acceso directo con Sam. El número de WhatsApp no viene aquí (`GET /me/direct-access`). */
+export type DirectAccessStatus = {
+  active: boolean;
+  /** Redondeado hacia arriba por la API: el último día cuenta como 1. 0 si venció. */
+  daysLeft: number;
+  questionnaireCompleted: boolean;
+};
+
+/** Lo que cuesta completar el pack hoy, según el checkout. */
+export type PackUpgrade = { productSlug: string; totalCop: number };
+
+export type Overview = {
+  student: { name: string; publicId: string };
+  customPlans: CustomPlan[];
+  /** En el orden de la API (por nombre). */
+  ownedPlans: OwnedPlan[];
+  lockedPlans: LockedPlan[];
+  /** `null` si ya tiene todos los planes del pack o no hay pack. */
+  packUpgrade: PackUpgrade | null;
+  /** `null` si nunca compró el acceso directo. */
+  directAccess: DirectAccessStatus | null;
+};
+
+/**
+ * El primer nombre para el saludo («Hola, Laura»). Desde #187 del back, `name` es el nombre
+ * completo que se escribió en el checkout; las llaves viejas traen uno derivado del correo.
+ */
+export function firstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] ?? "";
+}
+
+/** Porcentaje entero (0–100) para la barra de progreso. Un plan sin días cargados va en 0. */
+export function progressPercent({ completedDays, totalDays }: PlanProgress): number {
+  if (totalDays <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((completedDays / totalDays) * 100)));
+}
+
+/** «5 de 24 días» (spec `PlanCard`). */
+export function progressLabel({ completedDays, totalDays }: PlanProgress): string {
+  return `${completedDays} de ${totalDays} ${totalDays === 1 ? "día" : "días"}`;
+}
+
+/** «Quedan 21 días» / «Queda 1 día». */
+export function daysLeftLabel(daysLeft: number): string {
+  return daysLeft === 1 ? "Queda 1 día" : `Quedan ${daysLeft} días`;
+}
+
+/** Con 3 días o menos, la tarjeta del acceso directo avisa en `warning` (spec `DirectAccessCard`). */
+export const DIRECT_ACCESS_WARNING_DAYS = 3;
+
+export function isRunningOut(status: DirectAccessStatus): boolean {
+  return status.active && status.daysLeft <= DIRECT_ACCESS_WARNING_DAYS;
+}
+
+/** Sin planes propios (ni estándar ni personalizados): la pantalla muestra el estado vacío. */
+export function hasNoPlans(overview: Overview): boolean {
+  return overview.ownedPlans.length === 0 && overview.customPlans.length === 0;
+}

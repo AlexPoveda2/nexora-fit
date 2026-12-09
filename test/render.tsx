@@ -13,6 +13,7 @@ import { FakeHealthRepository } from "./fakes/fake-health-repository";
 import { FakePaymentWidget } from "./fakes/fake-payment-widget";
 import { FakePlansEditorRepository } from "./fakes/fake-plans-editor-repository";
 import { FakeProductsRepository } from "./fakes/fake-products-repository";
+import { FakeStudentRepository } from "./fakes/fake-student-repository";
 import { FakeVideoUploader } from "./fakes/fake-video-uploader";
 import { FakeVideosRepository } from "./fakes/fake-videos-repository";
 
@@ -28,6 +29,7 @@ export function emptyContainer(): Container {
     paymentWidget: new FakePaymentWidget(),
     plansEditor: new FakePlansEditorRepository(),
     products: new FakeProductsRepository(),
+    student: new FakeStudentRepository(),
     videos: new FakeVideosRepository(),
     videoUploader: new FakeVideoUploader(),
   };
