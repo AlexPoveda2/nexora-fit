@@ -45,6 +45,12 @@ const MESSAGES: Record<string, string> = {
   INVALID_CUSTOM_PLAN: "Revisa los datos del plan personalizado.",
   PAYMENT_LINK_NOT_RENEWABLE: "No se puede generar otro link para este plan.",
   PAYMENT_WIDGET_UNAVAILABLE: "No pudimos abrir el pago. Revisa tu conexión e intenta de nuevo.",
+  INVALID_CUSTOMER_DATA: "Revisa los datos del alumno.",
+  EMAIL_TAKEN: "Ya hay un alumno con ese correo.",
+  EMAIL_NOT_SENT: "El correo no salió. Intenta de nuevo en un momento.",
+  INVALID_ENTITLEMENT: "Revisa los datos del acceso.",
+  ENTITLEMENT_REVOKED: "Ese acceso ya estaba revocado. Abajo se ve como está ahora.",
+  NOT_FOUND: "Ya no existe. La página se actualizó con lo que hay ahora.",
 };
 
 const DEFAULT_MESSAGE = "Algo salió mal. Intenta de nuevo.";

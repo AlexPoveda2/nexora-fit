@@ -122,7 +122,8 @@ it("muestra nombre, ID, estado y datos de contacto; vuelve a Alumnos", async () 
   const datos = section("Datos del alumno");
   expect(datos.getByText("laura@correo.com")).toBeInTheDocument();
   expect(datos.getByText("+573001112233")).toBeInTheDocument();
-  expect(datos.getByText("1/12/2027")).toBeInTheDocument();
+  // `ends_at` es exclusivo: termina el 1/12 a medianoche, sirve hasta el 30/11.
+  expect(datos.getByText("30/11/2027")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Alumnos" })).toHaveAttribute("href", "/admin/alumnos");
 });
 
@@ -132,11 +133,16 @@ it("accesos: vigentes primero, programados, vencidos y revocados; con su orden o
   const accesos = await screen.findByRole("region", { name: /Accesos/ });
   const rows = within(accesos).getAllByRole("listitem");
   expect(rows.map((row) => row.textContent)).toEqual([
-    expect.stringMatching(/^Acceso directoVigente.*Cortesía$/),
-    expect.stringMatching(/^BoxeoProgramado.*NXF-RENOV1$/),
-    expect.stringMatching(/^RunningVencido.*NXF-VIEJO1$/),
+    expect.stringMatching(/^Acceso directoVigente.*Cortesía/),
+    expect.stringMatching(/^BoxeoProgramado.*NXF-RENOV1/),
+    expect.stringMatching(/^RunningVencido.*NXF-VIEJO1/),
     expect.stringMatching(/^Plan de LauraPersonalizadoRevocado/),
   ]);
+  // Los revocados no tienen acciones; los demás, «Ajustar» y «Revocar».
+  expect(within(rows[3]!).queryByRole("button")).not.toBeInTheDocument();
+  expect(
+    within(rows[0]!).getByRole("button", { name: "Ajustar Acceso directo" }),
+  ).toBeInTheDocument();
   expect(within(rows[1]!).getByRole("link", { name: "NXF-RENOV1" })).toHaveAttribute(
     "href",
     "/admin/ordenes/o-renov",

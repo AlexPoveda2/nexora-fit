@@ -4,6 +4,12 @@ import type { components } from "@/shared/infrastructure/api/schema";
 
 import type { KeySearchQuery, KeysRepository } from "../application/ports";
 import type { KeyDetail, KeyPage, KeyQuestionnaire, KeySummary } from "../domain/key";
+import type {
+  ContactChanges,
+  CourtesyInput,
+  PlanOption,
+  RegenerateResult,
+} from "../domain/key-actions";
 
 type Schemas = components["schemas"];
 type SummaryResponse = Schemas["KeySummarySchema"];
@@ -105,9 +111,70 @@ export class HttpKeysRepository implements KeysRepository {
   }
 
   async get(id: string): Promise<KeyDetail> {
-    const { data } = await this.http.get<DetailResponse>(
-      `/api/v1/admin/keys/${encodeURIComponent(id)}`,
+    const { data } = await this.http.get<DetailResponse>(keyUrl(id));
+    return toDetail(data);
+  }
+
+  async updateContact(id: string, changes: ContactChanges): Promise<KeySummary> {
+    const body: Schemas["UpdateKeyRequest"] = { ...changes };
+    const { data } = await this.http.patch<SummaryResponse>(keyUrl(id), body);
+    return toSummary(data);
+  }
+
+  async resendCode(id: string): Promise<{ email: string }> {
+    const { data } = await this.http.post<Schemas["ResendCodeResponse"]>(
+      `${keyUrl(id)}/resend-code`,
+    );
+    return { email: data.email };
+  }
+
+  async regenerateCode(id: string): Promise<RegenerateResult> {
+    const { data } = await this.http.post<Schemas["RegenerateCodeResponse"]>(
+      `${keyUrl(id)}/regenerate-code`,
+    );
+    return {
+      email: data.email,
+      emailSent: data.email_sent,
+      revokedSessions: data.revoked_sessions,
+    };
+  }
+
+  async closeSessions(id: string, sessionId?: string): Promise<number> {
+    const url = sessionId
+      ? `${keyUrl(id)}/sessions/${encodeURIComponent(sessionId)}`
+      : `${keyUrl(id)}/sessions`;
+    const { data } = await this.http.delete<Schemas["RevokedSessionsResponse"]>(url);
+    return data.revoked_sessions;
+  }
+
+  async grantCourtesy(id: string, input: CourtesyInput): Promise<KeyDetail> {
+    const body: Schemas["GrantEntitlementRequest"] = { type: input.type, days: input.days };
+    if (input.type === "plan" && input.planId) body.plan_id = input.planId;
+    const { data } = await this.http.post<DetailResponse>(`${keyUrl(id)}/entitlements`, body);
+    return toDetail(data);
+  }
+
+  async updateEntitlement(
+    entitlementId: string,
+    change: { until: string } | { revoked: true },
+  ): Promise<KeyDetail> {
+    const body: Schemas["UpdateEntitlementRequest"] = { ...change };
+    const { data } = await this.http.patch<DetailResponse>(
+      `/api/v1/admin/entitlements/${encodeURIComponent(entitlementId)}`,
+      body,
     );
     return toDetail(data);
   }
+
+  async plans(): Promise<PlanOption[]> {
+    const { data } = await this.http.get<Schemas["PlanSummaryResponse"][]>("/api/v1/admin/plans");
+    return data.map((plan) => ({
+      id: plan.id,
+      name: plan.name,
+      isCustom: plan.is_custom,
+      keyId: plan.key_id,
+    }));
+  }
 }
+
+const keyUrl = (id: string) => `/api/v1/admin/keys/${encodeURIComponent(id)}`;

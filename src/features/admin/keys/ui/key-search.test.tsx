@@ -42,7 +42,7 @@ it("sin búsqueda lista a todos, con estado y vencimiento, y cada uno lleva a su
   const lauraRow = table().getByRole("link", { name: "Laura Gómez" }).closest("tr")!;
   expect(lauraRow).toHaveTextContent("FRLAU2");
   expect(lauraRow).toHaveTextContent("Con acceso");
-  expect(lauraRow).toHaveTextContent("1/12/2027");
+  expect(lauraRow).toHaveTextContent("30/11/2027");
   const pedroRow = table().getByRole("link", { name: "Pedro Ruiz" }).closest("tr")!;
   expect(pedroRow).toHaveTextContent("Sin acceso");
   expect(screen.getByText("1–2 de 2")).toBeInTheDocument();
