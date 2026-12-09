@@ -1,4 +1,5 @@
 import {
+  type BlockType,
   blockTitle,
   dayLabel,
   defaultLevel,
@@ -51,6 +52,10 @@ describe("rutina", () => {
     expect(blockTitle({ type: "main", title: "Combinaciones" })).toBe("Combinaciones");
     expect(blockTitle({ type: "warmup", title: null })).toBe("Calentamiento");
     expect(blockTitle({ type: "cooldown", title: "  " })).toBe("Vuelta a la calma");
+    // Un tipo nuevo del back antes de regenerar el esquema no deja el encabezado vacío.
+    expect(blockTitle({ type: "intervals" as BlockType, title: null })).toBe(
+      blockTitle({ type: "other", title: null }),
+    );
   });
 
   it("une series, tiempo y descanso con punto medio, solo lo que hay", () => {
@@ -58,11 +63,14 @@ describe("rutina", () => {
       "4 rondas · 3 min · Descanso 1 min",
     );
     expect(exerciseDetails({ sets: null, repsOrTime: "5 min", rest: null })).toBe("5 min");
+    expect(exerciseDetails({ sets: " 4 rondas ", repsOrTime: null, rest: "  " })).toBe("4 rondas");
     expect(exerciseDetails({ sets: null, repsOrTime: null, rest: null })).toBe("");
   });
 
   it("nombra el día con su número y título", () => {
     expect(dayLabel({ number: 1, title: "Guardia y recto" })).toBe("Día 1 · Guardia y recto");
+    expect(dayLabel({ number: 3, title: "Día 3" })).toBe("Día 3");
+    expect(dayLabel({ number: 3, title: "  " })).toBe("Día 3");
   });
 });
 

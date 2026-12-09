@@ -110,7 +110,10 @@ function sampleDay(id: string, number: number, title: string, completedAt: strin
   };
 }
 
-/** Boxeo básico: semana 1 completa, semana 2 con un día hecho y uno pendiente. */
+/**
+ * Boxeo básico: semana 1 completa, semana 2 con un día hecho y uno pendiente. Independiente de
+ * `sampleOverview`: su progreso («5 de 24») no sale de estos días.
+ */
 export const sampleLevels: PlanLevel[] = [
   {
     plan: { slug: "boxeo", name: "Boxeo" },
@@ -140,7 +143,7 @@ export const sampleLevels: PlanLevel[] = [
   {
     plan: { slug: "p-3h8k2q", name: "Plan de Laura" },
     level: "custom",
-    weeks: [{ number: 1, days: [{ ...sampleDay("d-c-1", 1, "Fuerza", null), blocks: [] }] }],
+    weeks: [{ number: 1, days: [sampleDay("d-c-1", 1, "Fuerza", null)] }],
   },
 ];
 

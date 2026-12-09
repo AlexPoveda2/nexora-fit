@@ -89,18 +89,24 @@ export type PlanLevel = {
 /** El título que puso Sam o, si no puso ninguno, el nombre del tipo de bloque. */
 export function blockTitle(block: Pick<Block, "type" | "title">): string {
   const title = block.title?.trim();
-  return title ? title : BLOCK_LABEL[block.type];
+  return title ? title : (BLOCK_LABEL[block.type] ?? BLOCK_LABEL.other);
 }
 
 /** «4 rondas · 3 min · Descanso 1 min» (spec `ExerciseRow`): solo lo que Sam escribió. */
 export function exerciseDetails(exercise: Pick<Exercise, "sets" | "repsOrTime" | "rest">): string {
-  const parts = [exercise.sets, exercise.repsOrTime, exercise.rest && `Descanso ${exercise.rest}`];
-  return parts.filter((part): part is string => Boolean(part?.trim())).join(" · ");
+  const rest = exercise.rest?.trim();
+  const parts = [exercise.sets?.trim(), exercise.repsOrTime?.trim(), rest && `Descanso ${rest}`];
+  return parts.filter((part): part is string => Boolean(part)).join(" · ");
 }
 
-/** «Día 1 · Guardia y recto» (spec `DayRoutine`). */
+/**
+ * «Día 1 · Guardia y recto» (spec `DayRoutine`). El back titula «Día N» los días que crea solos;
+ * ese título no se repite («Día 1», no «Día 1 · Día 1»).
+ */
 export function dayLabel(day: Pick<Day, "number" | "title">): string {
-  return `Día ${day.number} · ${day.title}`;
+  const prefix = `Día ${day.number}`;
+  const title = day.title.trim();
+  return !title || title.toLowerCase() === prefix.toLowerCase() ? prefix : `${prefix} · ${title}`;
 }
 
 export type WeekProgress = { completed: number; total: number };
