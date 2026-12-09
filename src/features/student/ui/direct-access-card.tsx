@@ -1,9 +1,14 @@
-import { MessageCircle } from "lucide-react";
+"use client";
+
+import { ExternalLink, MessageCircle } from "lucide-react";
 import Link from "next/link";
 
+import { errorMessage } from "@/shared/lib/error-messages";
+import { isSessionEnded } from "@/shared/lib/session-routes";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
-import { buttonVariants } from "@/shared/ui/button";
+import { Button, buttonVariants } from "@/shared/ui/button";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 import {
   daysLeftLabel,
@@ -12,15 +17,19 @@ import {
   type DirectAccessStatus,
 } from "../domain/overview";
 
+import { useDirectAccess } from "./use-direct-access";
+
 const QUESTIONNAIRE_PATH = "/mis-planes/cuestionario";
 
 /**
  * «Habla con Sam» (spec `DirectAccessCard`) con los días restantes: insignia `warning` con 3 o
- * menos. Vigente y sin cuestionario, invita a llenarlo (TF-51); con él enviado, deja editarlo. El
- * botón de WhatsApp llega con TF-52: el número de Sam solo lo entrega `GET /me/direct-access`
- * (`whatsapp_url`) a quien pagó y llenó el cuestionario.
+ * menos. Vigente y sin cuestionario, invita a llenarlo (TF-51). Con él enviado, «Escribirle a Sam
+ * por WhatsApp» (TF-52) y editar las respuestas. El número de Sam solo lo entrega
+ * `GET /me/direct-access` (`whatsapp_url`) a quien pagó y llenó el cuestionario: sin enlace, no
+ * hay botón. Esta tarjeta solo existe en el área del alumno, nunca en páginas públicas.
  */
 export function DirectAccessCard({ status }: { status: DirectAccessStatus }) {
+  const canChat = !isExpired(status) && status.questionnaireCompleted;
   return (
     <article
       aria-labelledby="acceso-directo-titulo"
@@ -44,6 +53,7 @@ export function DirectAccessCard({ status }: { status: DirectAccessStatus }) {
               ? "Tienes acceso directo: chat con Sam para armar tu plan personalizado."
               : "Llena el cuestionario para que Sam conozca tu objetivo antes de escribirle."}
           </p>
+          {canChat ? <WhatsappButton /> : null}
           {status.questionnaireCompleted ? (
             <Link
               href={QUESTIONNAIRE_PATH}
@@ -74,5 +84,51 @@ export function DirectAccessCard({ status }: { status: DirectAccessStatus }) {
         </>
       )}
     </article>
+  );
+}
+
+/** El enlace sale tal cual de la API; mientras carga, un esqueleto en su lugar. */
+function WhatsappButton() {
+  const detail = useDirectAccess();
+  if (detail.data) {
+    const url = detail.data.whatsappUrl;
+    // Sin enlace (p. ej. la API aún no tiene el número de Sam) no hay botón ni se arma uno.
+    if (!url) {
+      return (
+        <p className="text-muted-foreground text-sm">
+          El botón para escribirle a Sam aparece aquí apenas esté disponible.
+        </p>
+      );
+    }
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(buttonVariants({ variant: "default" }), "w-full sm:w-fit")}
+      >
+        <MessageCircle aria-hidden />
+        Escribirle a Sam por WhatsApp
+        <ExternalLink className="size-4" aria-hidden />
+        <span className="sr-only">(se abre en otra pestaña)</span>
+      </a>
+    );
+  }
+  if (detail.isPending || detail.isFetching || isSessionEnded(detail.error)) {
+    return (
+      <Skeleton
+        className="h-11 w-full sm:w-80"
+        role="status"
+        aria-label="Cargando el enlace a Sam"
+      />
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-3" role="alert">
+      <p className="text-muted-foreground text-sm">{errorMessage(detail.error)}</p>
+      <Button variant="ghost" onClick={() => void detail.refetch()}>
+        Reintentar
+      </Button>
+    </div>
   );
 }

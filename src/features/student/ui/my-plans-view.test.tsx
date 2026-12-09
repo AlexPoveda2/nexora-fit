@@ -1,9 +1,13 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { AppError } from "@/shared/domain/errors";
 import { formatDate } from "@/shared/lib/format-date";
-import { FakeStudentRepository, sampleOverview } from "@/test/fakes/fake-student-repository";
+import {
+  FakeStudentRepository,
+  SAM_WHATSAPP_URL,
+  sampleOverview,
+} from "@/test/fakes/fake-student-repository";
 import { renderWithContainer } from "@/test/render";
 
 import type { Overview } from "../domain/overview";
@@ -80,6 +84,74 @@ it("muestra la tarjeta del acceso directo con los días restantes, sin WhatsApp"
   );
 });
 
+it("sin cuestionario no pide el enlace de WhatsApp a la API", async () => {
+  const { student } = setup();
+
+  await screen.findByRole("article", { name: "Habla con Sam" });
+
+  expect(student.callsTo("directAccess")).toEqual([]);
+});
+
+it("con el cuestionario enviado muestra «Escribirle a Sam por WhatsApp» con el enlace de la API", async () => {
+  const overview: Overview = {
+    ...sampleOverview,
+    directAccess: { active: true, daysLeft: 9, questionnaireCompleted: true },
+  };
+  setup(new FakeStudentRepository({ overview }));
+
+  const card = await screen.findByRole("article", { name: "Habla con Sam" });
+  const whatsapp = await within(card).findByRole("link", {
+    name: /Escribirle a Sam por WhatsApp/,
+  });
+  expect(whatsapp).toHaveAttribute("href", SAM_WHATSAPP_URL);
+  expect(whatsapp).toHaveAttribute("target", "_blank");
+  expect(whatsapp).toHaveAttribute("rel", "noopener noreferrer");
+  expect(whatsapp).toHaveAccessibleName("Escribirle a Sam por WhatsApp (se abre en otra pestaña)");
+});
+
+it("si la API no manda el enlace, no hay botón de WhatsApp (el front no lo arma)", async () => {
+  const overview: Overview = {
+    ...sampleOverview,
+    directAccess: { active: true, daysLeft: 9, questionnaireCompleted: true },
+  };
+  const student = new FakeStudentRepository({ overview, whatsappUrl: null });
+  setup(student);
+
+  const card = await screen.findByRole("article", { name: "Habla con Sam" });
+  await waitFor(() => expect(student.callsTo("directAccess")).toHaveLength(1));
+  await waitFor(() =>
+    expect(within(card).queryByRole("status", { name: /Cargando/ })).not.toBeInTheDocument(),
+  );
+  expect(within(card).queryByRole("link", { name: /WhatsApp/ })).not.toBeInTheDocument();
+  expect(
+    within(card).getByText("El botón para escribirle a Sam aparece aquí apenas esté disponible."),
+  ).toBeInTheDocument();
+  expect(within(card).getByRole("link", { name: "Editar mis respuestas" })).toBeInTheDocument();
+});
+
+it("si falla el enlace de WhatsApp, lo dice y deja reintentar", async () => {
+  const overview: Overview = {
+    ...sampleOverview,
+    directAccess: { active: true, daysLeft: 9, questionnaireCompleted: true },
+  };
+  const student = new FakeStudentRepository({
+    overview,
+    // Un 4xx no se reintenta solo (planeación front §6).
+    errors: { directAccess: [new AppError("RATE_LIMITED", 429)] },
+  });
+  setup(student);
+  const user = userEvent.setup();
+
+  const card = await screen.findByRole("article", { name: "Habla con Sam" });
+  await user.click(
+    await within(card).findByRole("button", { name: "Reintentar" }, { timeout: 5000 }),
+  );
+
+  expect(
+    await within(card).findByRole("link", { name: /Escribirle a Sam por WhatsApp/ }),
+  ).toHaveAttribute("href", SAM_WHATSAPP_URL);
+});
+
 it("con el cuestionario enviado deja editarlo, y vencido no lo ofrece", async () => {
   const overview: Overview = {
     ...sampleOverview,
@@ -115,7 +187,7 @@ it("con el acceso directo vencido ofrece volver a tomarlo", async () => {
 
   const card = await screen.findByRole("article", { name: "Habla con Sam" });
   expect(within(card).getByText("Venció")).toBeInTheDocument();
-  expect(within(card).queryByRole("link", { name: /cuestionario|respuestas/ })).toBeNull();
+  expect(within(card).queryByRole("link", { name: /cuestionario|respuestas|WhatsApp/ })).toBeNull();
   expect(within(card).getByRole("link", { name: "Ver el acceso directo" })).toHaveAttribute(
     "href",
     "/acceso-directo",

@@ -386,3 +386,45 @@ describe("cuestionario", () => {
     expect(saved).toEqual(questionnaire);
   });
 });
+
+describe("acceso directo", () => {
+  // Respuesta real de `GET /me/direct-access` en la API local de develop (con SAM_WHATSAPP).
+  const directAccessResponse = {
+    active: true,
+    expires_at: "2026-12-11T14:12:41.085555Z",
+    days_left: 3,
+    whatsapp_url:
+      "https://wa.me/573001234567?text=Hola%20Sam%2C%20tengo%20acceso%20directo.%20Mi%20ID%20es%20FRLAU2",
+    questionnaire_completed: true,
+  };
+
+  it("directAccess pide GET /me/direct-access y deja el enlace tal cual llega", async () => {
+    const get = jest.fn().mockResolvedValue({ data: directAccessResponse });
+    const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+    await expect(repo.directAccess()).resolves.toEqual({
+      active: true,
+      expiresAt: "2026-12-11T14:12:41.085555Z",
+      daysLeft: 3,
+      whatsappUrl: directAccessResponse.whatsapp_url,
+      questionnaireCompleted: true,
+    });
+    expect(get).toHaveBeenCalledWith("/api/v1/me/direct-access");
+  });
+
+  it.each([
+    null,
+    "",
+    "javascript:alert(1)",
+    "http://wa.me/57300",
+    "https://phish.example/wa.me",
+    "no es una url",
+  ])("sin un enlace https a WhatsApp (%p) no hay enlace", async (whatsappUrl) => {
+    const get = jest
+      .fn()
+      .mockResolvedValue({ data: { ...directAccessResponse, whatsapp_url: whatsappUrl } });
+    const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+    expect((await repo.directAccess()).whatsappUrl).toBeNull();
+  });
+});

@@ -5,7 +5,7 @@ import type { components } from "@/shared/infrastructure/api/schema";
 import { AppError } from "@/shared/domain/errors";
 
 import type { StudentRepository } from "../application/ports";
-import type { LockedPlan, Overview, OwnedPlan } from "../domain/overview";
+import type { DirectAccessDetail, LockedPlan, Overview, OwnedPlan } from "../domain/overview";
 import { isLevelName, type LevelName, type MyPlan, type PlanLevel } from "../domain/plan";
 import {
   FITNESS_LEVELS,
@@ -25,6 +25,8 @@ type StudentPlanLevelResponse = Schemas["StudentPlanLevelResponse"];
 type StudentExerciseSchema = Schemas["StudentExerciseSchema"];
 type TechniqueCategorySchema = Schemas["TechniqueCategorySchema"];
 type QuestionnaireRequest = Schemas["QuestionnaireRequest"];
+type DirectAccessResponse = Schemas["DirectAccessResponse"];
+
 type QuestionnaireResponse = Schemas["QuestionnaireResponse"];
 
 // En OpenAPI `sports` es texto libre: la API solo guarda estos códigos.
@@ -181,6 +183,24 @@ function toPlanLevel(data: StudentPlanLevelResponse): PlanLevel {
 }
 
 const planPath = (slug: string) => `/api/v1/me/plans/${encodeURIComponent(slug)}`;
+// Hosts del enlace de WhatsApp (`wa.me`, al que redirige `api.whatsapp.com`).
+const WHATSAPP_HOSTS = ["wa.me", "api.whatsapp.com"];
+
+/**
+ * Defensa para el `href`: solo un enlace `https:` a WhatsApp llega al botón; cualquier otra cosa
+ * (`javascript:`, otro sitio) queda en `null` y no hay botón. El front no arma ni corrige el
+ * enlace: lo decide la API.
+ */
+function whatsappLink(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" && WHATSAPP_HOSTS.includes(url.hostname) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 const QUESTIONNAIRE_PATH = "/api/v1/me/questionnaire";
 const progressPath = (dayId: string) => `/api/v1/me/progress/${encodeURIComponent(dayId)}`;
 
@@ -217,6 +237,17 @@ export class HttpStudentRepository implements StudentRepository {
 
   async unmarkDay(dayId: string): Promise<void> {
     await this.http.delete(progressPath(dayId));
+  }
+
+  async directAccess(): Promise<DirectAccessDetail> {
+    const { data } = await this.http.get<DirectAccessResponse>("/api/v1/me/direct-access");
+    return {
+      active: data.active,
+      expiresAt: data.expires_at,
+      daysLeft: data.days_left,
+      whatsappUrl: whatsappLink(data.whatsapp_url),
+      questionnaireCompleted: data.questionnaire_completed,
+    };
   }
 
   async getQuestionnaire(): Promise<Questionnaire | null> {
