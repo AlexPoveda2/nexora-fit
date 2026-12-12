@@ -732,6 +732,8 @@ MEDIA_HOST=img.nexorafit.com                        # bucket público de imágen
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA   # llave de prueba de Cloudflare
 NEXT_PUBLIC_INDEXABLE=false
+NEXT_PUBLIC_SENTRY_DSN=                             # vacío = sin Sentry (§15.1)
+NEXT_PUBLIC_SENTRY_ENVIRONMENT=                     # dev o prod, obligatorio con DSN
 ```
 - Se validan con Zod al arrancar (`src/shared/infrastructure/env.ts`); si falta una, el build falla.
 - **Solo lo que empieza con `NEXT_PUBLIC_` llega al navegador**, y ahí nunca va un secreto. La llave pública de Wompi la entrega la API en los parámetros del Widget.
@@ -1020,6 +1022,8 @@ El de la guía del back (§14.2), con el orden de §2.6 de esta guía (dominio �
 - `src/app/error.tsx` y `not-found.tsx` con el diseño de la marca.
 - Las mutaciones muestran el error junto al formulario; las consultas, un estado vacío con "Reintentar".
 - Sentry (plan gratis) captura errores no controlados en dev y prod, **sin** datos de formularios ni respuestas de la API.
+  - Implementado en #186: `@sentry/browser` en el navegador (solo integraciones de errores, cargado aparte del JS de la primera carga, `src/instrumentation-client.ts`) y `@sentry/nextjs` en el servidor (`src/instrumentation.ts`). Sin `NEXT_PUBLIC_SENTRY_DSN` no se inicializa.
+  - Lo que se recoge se define en `DATA_COLLECTION` (`shared/infrastructure/observability/sentry.ts`): desde el SDK 11, `sendDefaultPii` ya no restringe nada. Además, `scrubEvent` y `scrubBreadcrumb` quitan la query de toda URL (los enlaces llevan `?token=`), el cuerpo, las cookies y los encabezados (menos el User-Agent), y las migas de consola y de campos.
 
 ### 15.2 Estados de carga
 Cada pantalla con datos tiene tres estados: cargando (esqueleto con la forma del contenido, no un spinner a pantalla completa), vacío y error. Las páginas públicas no tienen estado de carga porque llegan renderizadas del servidor.

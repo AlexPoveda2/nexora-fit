@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 import { env } from "./src/shared/infrastructure/env";
+import { sentryIngestOrigin } from "./src/shared/infrastructure/observability/sentry";
 import {
   MAGIC_LINK_HEADERS,
   securityHeaders,
@@ -26,6 +27,7 @@ const nextConfig: NextConfig = {
         headers: securityHeaders({
           dev: process.env.NODE_ENV !== "production",
           hsts: env.RENDER === "true",
+          sentryOrigin: sentryIngestOrigin(env.NEXT_PUBLIC_SENTRY_DSN),
         }),
       },
       { source: "/acceder", has: withToken, headers: MAGIC_LINK_HEADERS },

@@ -8,8 +8,8 @@
 // - Report-Only: la lista completa de orígenes (scripts, iframes, conexiones, medios) y
 //   `form-action` (el widget de Wompi corre en nuestra página y no hemos probado PSE ni Nequi).
 //   Wompi en producción y el CDN de Bunny del ambiente no se pueden probar en local: hasta
-//   verlos sin reportes en un ambiente real, solo avisan en la consola. El front todavía no
-//   tiene Sentry: cuando llegue, su origen va en connect-src.
+//   verlos sin reportes en un ambiente real, solo avisan en la consola. Con Sentry (issue
+//   #186), el origen de ingesta de su DSN va en connect-src.
 
 /** Orígenes de terceros que carga el front (los scripts, en el código que los inserta). */
 export const THIRD_PARTY = {
@@ -27,6 +27,8 @@ type Options = {
   dev: boolean;
   /** Fuera de local (Render): HSTS. En local no, para no fijar HTTPS en localhost. */
   hsts: boolean;
+  /** Origen de ingesta de Sentry (`sentryIngestOrigin`), si hay DSN. */
+  sentryOrigin?: string;
 };
 
 const join = (directives: Record<string, string[]>) =>
@@ -48,7 +50,10 @@ export function enforcedCsp(): string {
  * línea (sin nonce, que obligaría a renderizar todo en el servidor en cada petición); igual impide
  * cargar scripts de orígenes que no están en la lista.
  */
-export function reportOnlyCsp({ dev }: Pick<Options, "dev">): string {
+export function reportOnlyCsp({
+  dev,
+  sentryOrigin,
+}: Pick<Options, "dev" | "sentryOrigin">): string {
   return join({
     "default-src": ["'self'"],
     "script-src": [
@@ -63,7 +68,13 @@ export function reportOnlyCsp({ dev }: Pick<Options, "dev">): string {
     "img-src": ["'self'", "data:", "blob:", "https:"],
     "font-src": ["'self'", "data:"],
     "media-src": ["'self'", "blob:", THIRD_PARTY.bunnyCdn],
-    "connect-src": ["'self'", THIRD_PARTY.bunnyCdn, THIRD_PARTY.bunnyUpload, THIRD_PARTY.wompi],
+    "connect-src": [
+      "'self'",
+      THIRD_PARTY.bunnyCdn,
+      THIRD_PARTY.bunnyUpload,
+      THIRD_PARTY.wompi,
+      ...(sentryOrigin ? [sentryOrigin] : []),
+    ],
     "frame-src": [THIRD_PARTY.wompi, THIRD_PARTY.turnstile],
     // hls.js arma su worker desde un blob.
     "worker-src": ["'self'", "blob:"],

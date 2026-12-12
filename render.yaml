@@ -25,6 +25,10 @@ services:
         sync: false # sitio de Turnstile de dev (par de TURNSTILE_SECRET_KEY del back de dev)
       - key: FRONT_PROXY_SECRET
         sync: false # el mismo valor que FRONT_PROXY_SECRET de nexorafit-api-dev (issue #113)
+      - key: NEXT_PUBLIC_SENTRY_DSN
+        sync: false # DSN del proyecto de Sentry del front (issue #186); vacío = sin Sentry
+      - key: NEXT_PUBLIC_SENTRY_ENVIRONMENT
+        value: dev
       - key: TRUSTED_PROXY_HOPS
         value: "1" # proxies de Render delante del front que agregan a X-Forwarded-For; confirmar en dev
 
@@ -52,5 +56,9 @@ services:
         sync: false # sitio de Turnstile de prod (par de TURNSTILE_SECRET_KEY del back de prod)
       - key: FRONT_PROXY_SECRET
         sync: false # el mismo valor que FRONT_PROXY_SECRET de nexorafit-api-prod (issue #113)
+      - key: NEXT_PUBLIC_SENTRY_DSN
+        sync: false # DSN del proyecto de Sentry del front (issue #186); vacío = sin Sentry
+      - key: NEXT_PUBLIC_SENTRY_ENVIRONMENT
+        value: prod
       - key: TRUSTED_PROXY_HOPS
         value: "1" # proxies de Render delante del front que agregan a X-Forwarded-For; confirmar en dev
