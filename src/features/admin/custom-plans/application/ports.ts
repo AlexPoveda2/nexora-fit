@@ -16,6 +16,11 @@ export interface CustomPlansRepository {
   create(input: NewCustomPlan): Promise<CustomPlan>;
   /** Todos los planes personalizados, del más reciente al más viejo (sin paginar). */
   list(): Promise<CustomPlan[]>;
+  /**
+   * La bandeja «Por autorizar» (`?access_status=awaiting_authorization`, politicas.md `ADM-5`):
+   * los pagados que esperan a Sam, del que más lleva esperando al que menos.
+   */
+  listAwaiting(): Promise<CustomPlan[]>;
   /** Un plan (`NOT_FOUND` si no existe). */
   get(id: string): Promise<CustomPlan>;
   /**
@@ -24,4 +29,10 @@ export interface CustomPlansRepository {
    * 503 `PAYMENT_PROVIDER_UNAVAILABLE`.
    */
   renewLink(id: string): Promise<CustomPlan>;
+  /**
+   * Habilita el plan que el alumno ya pagó (`POST /admin/custom-plans/{id}/authorize`,
+   * politicas.md `PER-3`, `PER-4`): el mes empieza ahora, se publica y al alumno le llega un correo.
+   * 409 `NOTHING_TO_AUTHORIZE` si ya no hay un pago esperando.
+   */
+  authorize(id: string): Promise<CustomPlan>;
 }

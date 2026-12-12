@@ -57,6 +57,7 @@ function toDetail(data: DetailResponse): KeyDetail {
       endsAt: e.ends_at,
       revoked: e.revoked,
       active: e.active,
+      awaitingAuthorizationSince: e.awaiting_authorization_since,
     })),
     sessions: data.sessions.map((s) => ({
       id: s.id,

@@ -31,6 +31,8 @@ export type SalesSummary = {
   /** Los 10 últimos pagos aprobados, del más nuevo al más viejo. */
   recentPayments: RecentPayment[];
   directAccessActive: number;
+  /** Planes personalizados pagados que esperan a que Sam los autorice (politicas.md `ADM-5`). */
+  awaitingAuthorization: number;
 };
 
 export type PeriodKey = "today" | "week" | "month";
@@ -45,6 +47,12 @@ export const PERIODS: readonly { key: PeriodKey; label: string }[] = [
 export function salesCountText(count: number): string {
   if (count === 0) return "Sin ventas";
   return count === 1 ? "1 venta" : `${count} ventas`;
+}
+
+/** «Ninguno», «1 plan», «3 planes». */
+export function awaitingCountText(count: number): string {
+  if (count === 0) return "Ninguno";
+  return count === 1 ? "1 plan" : `${count} planes`;
 }
 
 /** «1 vigente», «5 vigentes». */

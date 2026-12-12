@@ -4,6 +4,7 @@ import type { components } from "@/shared/infrastructure/api/schema";
 
 import type { CustomPlansRepository } from "../application/ports";
 import {
+  isAccessStatus,
   isPaymentStatus,
   type CustomPlan,
   type NewCustomPlan,
@@ -44,6 +45,10 @@ export function toCustomPlan(data: CustomPlanResponse): CustomPlan {
     paymentLinkUrl: data.payment_link_url,
     paymentLinkExpiresAt: data.payment_link_expires_at,
     createdAt: data.created_at,
+    accessStatus:
+      data.access_status && isAccessStatus(data.access_status) ? data.access_status : null,
+    awaitingSince: data.awaiting_since,
+    accessExpiresAt: data.access_expires_at,
   };
 }
 
@@ -83,6 +88,13 @@ export class HttpCustomPlansRepository implements CustomPlansRepository {
     return data.map(toCustomPlan);
   }
 
+  async listAwaiting(): Promise<CustomPlan[]> {
+    const { data } = await this.http.get<CustomPlanResponse[]>("/api/v1/admin/custom-plans", {
+      params: { access_status: "awaiting_authorization" },
+    });
+    return data.map(toCustomPlan);
+  }
+
   async get(id: string): Promise<CustomPlan> {
     const { data } = await this.http.get<CustomPlanResponse>(
       `/api/v1/admin/custom-plans/${encodeURIComponent(id)}`,
@@ -94,6 +106,13 @@ export class HttpCustomPlansRepository implements CustomPlansRepository {
     // Sin cuerpo: el link nuevo vence a las 72 h por defecto, como el primero.
     const { data } = await this.http.post<CustomPlanResponse>(
       `/api/v1/admin/custom-plans/${encodeURIComponent(id)}/payment-link`,
+    );
+    return toCustomPlan(data);
+  }
+
+  async authorize(id: string): Promise<CustomPlan> {
+    const { data } = await this.http.post<CustomPlanResponse>(
+      `/api/v1/admin/custom-plans/${encodeURIComponent(id)}/authorize`,
     );
     return toCustomPlan(data);
   }

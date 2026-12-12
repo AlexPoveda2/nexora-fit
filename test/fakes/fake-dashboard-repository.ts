@@ -37,6 +37,7 @@ export function sampleSummary(overrides: Partial<SalesSummary> = {}): SalesSumma
     },
     recentPayments: [samplePayment()],
     directAccessActive: 5,
+    awaitingAuthorization: 2,
     ...overrides,
   };
 }

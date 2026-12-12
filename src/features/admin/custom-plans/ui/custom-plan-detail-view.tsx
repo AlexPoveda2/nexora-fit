@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
+import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate, formatDateTime } from "@/shared/lib/format-date";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -14,6 +15,8 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 import {
   canRenewLink,
+  daysWaiting,
+  waitingLabel,
   editorPath,
   renewBlock,
   renewBlockMessage,
@@ -23,6 +26,8 @@ import {
 import { BackLink } from "./back-link";
 import { PaymentBreakdown } from "./payment-breakdown";
 import { PaymentLinkPanel } from "./payment-link-panel";
+import { AccessStatusBadge } from "./access-status-badge";
+import { AuthorizeAccessButton } from "./authorize-access-button";
 import { PaymentStatusBadge } from "./payment-status-badge";
 import { CUSTOM_PLANS_PATH } from "./paths";
 import { useCustomPlan, useRenewPaymentLink } from "./use-custom-plans";
@@ -67,7 +72,10 @@ function DetailContent({ plan }: { plan: CustomPlan }) {
   return (
     <div className="flex w-full max-w-md flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <PaymentStatusBadge status={plan.paymentStatus} />
+        <div className="flex flex-wrap gap-2">
+          <PaymentStatusBadge status={plan.paymentStatus} />
+          <AccessStatusBadge status={plan.accessStatus} />
+        </div>
         <h1 className="font-display text-display-2 tracking-[0.01em] break-words">{plan.name}</h1>
         {plan.student ? (
           <p className="text-muted-foreground flex flex-col text-sm">
@@ -94,6 +102,8 @@ function DetailContent({ plan }: { plan: CustomPlan }) {
         <PaymentState plan={plan} />
       </section>
 
+      {plan.accessStatus ? <AccessSection plan={plan} /> : null}
+
       <Link
         href={editorPath(plan.id)}
         className={buttonVariants({ variant: "outline", className: "w-full sm:w-fit" })}
@@ -115,18 +125,51 @@ function DetailContent({ plan }: { plan: CustomPlan }) {
   );
 }
 
+/**
+ * El acceso del alumno (politicas.md `PER-3` a `PER-5`): pagado y esperando, «Autorizar acceso»
+ * cuando la rutina esté lista; activo, hasta cuándo; vencido, desde cuándo.
+ */
+function AccessSection({ plan }: { plan: CustomPlan }) {
+  return (
+    <section
+      aria-labelledby="personalizado-acceso"
+      className="border-border flex flex-col gap-4 rounded-lg border p-4 sm:p-6"
+    >
+      <h2 id="personalizado-acceso" className="text-xl font-medium">
+        Acceso
+      </h2>
+      {plan.accessStatus === "awaiting_authorization" ? (
+        <>
+          <p className="text-sm">
+            {plan.awaitingSince
+              ? `${waitingLabel(daysWaiting(plan.awaitingSince, Date.now()))}. `
+              : null}
+            El alumno ve «Sam está armando tu plan» y todavía no puede entrar. Cuando la rutina esté
+            lista, autoriza el acceso: su mes empieza ese día.
+          </p>
+          <AuthorizeAccessButton plan={plan} className="w-full sm:w-fit" />
+        </>
+      ) : plan.accessStatus === "active" ? (
+        <p className="text-sm">
+          El alumno ya puede entrar
+          {plan.accessExpiresAt ? ` hasta el ${formatDate(lastMoment(plan.accessExpiresAt))}` : ""}.
+        </p>
+      ) : (
+        <p className="text-sm">
+          El acceso venció
+          {plan.accessExpiresAt ? ` el ${formatDate(lastMoment(plan.accessExpiresAt))}` : ""}.
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** Lo que se puede hacer con el link según el estado del pago. */
 function PaymentState({ plan }: { plan: CustomPlan }) {
   if (plan.paymentLinkUrl) {
     return <PaymentLinkPanel url={plan.paymentLinkUrl} expiresAt={plan.paymentLinkExpiresAt} />;
   }
-  if (plan.paymentStatus === "approved") {
-    return (
-      <p className="text-sm">
-        Pagado. El alumno ya ve el plan en «Mis planes» con lo que tenga armado.
-      </p>
-    );
-  }
+  if (plan.paymentStatus === "approved") return <p className="text-sm">Pagado.</p>;
   if (canRenewLink(plan)) {
     return <RenewLink planId={plan.id} expired={plan.paymentStatus === "expired"} />;
   }

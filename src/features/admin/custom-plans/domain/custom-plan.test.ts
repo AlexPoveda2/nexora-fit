@@ -1,6 +1,8 @@
 import { AppError } from "@/shared/domain/errors";
 
 import {
+  daysWaiting,
+  waitingLabel,
   canRenewLink,
   editorPath,
   parsePriceCop,
@@ -105,4 +107,23 @@ describe("renovar el link", () => {
     expect(renewBlockMessage({ reason: "paid", renewableAt: null }, null)).toMatch(/pagado/);
     expect(renewBlockMessage({ reason: "review", renewableAt: null }, null)).toMatch(/soporte/);
   });
+});
+
+it("daysWaiting cuenta días de calendario en Colombia desde el pago", () => {
+  const since = "2026-12-05T15:00:00Z";
+  const at = (iso: string) => Date.parse(iso);
+  expect(daysWaiting(since, at("2026-12-05T23:00:00Z"))).toBe(0);
+  expect(daysWaiting(since, at("2026-12-06T15:00:00Z"))).toBe(1);
+  expect(daysWaiting(since, at("2026-12-11T14:59:00Z"))).toBe(6);
+  // Pagó a las 11 p. m. y son las 9 a. m. del día siguiente (hora de Colombia): ya es «hace 1 día».
+  expect(daysWaiting("2026-12-12T04:00:00Z", at("2026-12-12T14:00:00Z"))).toBe(1);
+  // A las 11:59 p. m. de Colombia (04:59 UTC del día siguiente) sigue siendo el mismo día.
+  expect(daysWaiting(since, at("2026-12-06T04:59:00Z"))).toBe(0);
+  expect(daysWaiting("no es fecha", at("2026-12-11T14:59:00Z"))).toBe(0);
+});
+
+it("waitingLabel", () => {
+  expect(waitingLabel(0)).toBe("Pagó hoy");
+  expect(waitingLabel(1)).toBe("Espera hace 1 día");
+  expect(waitingLabel(6)).toBe("Espera hace 6 días");
 });

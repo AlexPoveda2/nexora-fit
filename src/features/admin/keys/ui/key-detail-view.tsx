@@ -23,7 +23,7 @@ import {
   AccordionTrigger,
 } from "@/shared/ui/accordion";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { Button, buttonVariants } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -379,18 +379,33 @@ function EntitlementRow({
         <Badge variant={ENTITLEMENT_STATE_TONE[state]}>{ENTITLEMENT_STATE_LABEL[state]}</Badge>
       </span>
       <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
-        <span>
-          {formatDate(entitlement.startsAt)} – {formatDate(lastMoment(entitlement.endsAt))}
-        </span>
+        {/* Esperando a Sam, sus fechas son provisionales: el mes empieza al autorizar (PER-4). */}
+        {entitlement.awaitingAuthorizationSince ? (
+          <span>Pagado el {formatDate(entitlement.awaitingAuthorizationSince)}</span>
+        ) : (
+          <span>
+            {formatDate(entitlement.startsAt)} – {formatDate(lastMoment(entitlement.endsAt))}
+          </span>
+        )}
         <span aria-hidden>·</span>
         {entitlement.order ? <OrderLink order={entitlement.order} /> : <span>Cortesía</span>}
       </span>
       {/* Un acceso revocado ya no admite cambios (la API responde 409). */}
       {entitlement.revoked ? null : (
         <span className="flex gap-2 sm:basis-full sm:justify-end">
-          <Button variant="outline" size="sm" className="h-11" onClick={onExtend}>
-            Ajustar<span className="sr-only"> {name}</span>
-          </Button>
+          {/* Sin fechas todavía no se ajusta (la API responde 422): se autoriza desde su plan. */}
+          {entitlement.awaitingAuthorizationSince && entitlement.plan ? (
+            <Link
+              href={`/admin/personalizados/${encodeURIComponent(entitlement.plan.id)}`}
+              className={buttonVariants({ variant: "outline", size: "sm", className: "h-11" })}
+            >
+              Autorizar<span className="sr-only"> {name}</span>
+            </Link>
+          ) : (
+            <Button variant="outline" size="sm" className="h-11" onClick={onExtend}>
+              Ajustar<span className="sr-only"> {name}</span>
+            </Button>
+          )}
           <Button variant="ghost" size="sm" className="text-danger h-11" onClick={onRevoke}>
             Revocar<span className="sr-only"> {name}</span>
           </Button>

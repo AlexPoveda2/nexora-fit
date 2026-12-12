@@ -1,9 +1,12 @@
-import { screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 
 import { AppError } from "@/shared/domain/errors";
+import { Toaster } from "@/shared/ui/sonner";
 import type { CustomPlan } from "@/features/admin/custom-plans/domain/custom-plan";
 import {
+  awaitingCustomPlan,
   FakeCustomPlansRepository,
   sampleCustomPlan,
 } from "@/test/fakes/fake-custom-plans-repository";
@@ -12,6 +15,8 @@ import { renderWithContainer } from "@/test/render";
 import { CustomPlanDetailView } from "./custom-plan-detail-view";
 
 const PLAN_ID = sampleCustomPlan().id;
+
+afterEach(() => toast.dismiss());
 
 const expired: Partial<CustomPlan> = {
   paymentStatus: "expired",
@@ -119,8 +124,7 @@ it("si Wompi falla al renovar, lo dice y deja reintentar", async () => {
 it("pagado no ofrece link ni renovación", async () => {
   setup({ paymentStatus: "approved", published: true, paymentLinkUrl: null });
 
-  expect(await screen.findByText("Pagado")).toBeInTheDocument();
-  expect(screen.getByText(/El alumno ya ve el plan/)).toBeInTheDocument();
+  expect(await screen.findByText("Pagado.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Copiar|Generar/ })).not.toBeInTheDocument();
 });
 
@@ -150,4 +154,75 @@ it("un id mal escrito (422 de la API) también es «no existe»", async () => {
   renderWithContainer(<CustomPlanDetailView id="abc" />, { customPlans });
 
   expect(await screen.findByText("Este plan personalizado no existe")).toBeInTheDocument();
+});
+
+describe("acceso (politicas.md PER-3, PER-4)", () => {
+  function setupAwaiting(errors: object = {}) {
+    const customPlans = new FakeCustomPlansRepository({
+      plans: [
+        awaitingCustomPlan({ awaitingSince: new Date(Date.now() - 6 * 86_400_000).toISOString() }),
+      ],
+      errors,
+    });
+    const user = userEvent.setup();
+    renderWithContainer(<CustomPlanDetailView id={PLAN_ID} />, { customPlans });
+    return { user, customPlans };
+  }
+
+  it("pagado y esperando: cuántos días lleva y «Autorizar acceso» tras confirmar", async () => {
+    const { user, customPlans } = setupAwaiting();
+
+    expect(await screen.findByText(/Espera hace 6 días/)).toBeInTheDocument();
+    expect(screen.getAllByText("Por autorizar").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: /Autorizar acceso/ }));
+    const confirm = screen.getByRole("alertdialog", {
+      name: "¿Autorizar el acceso a Calistenia + Running para Laura?",
+    });
+    expect(confirm).toHaveTextContent("Laura Gómez puede entrar desde ahora y su mes empieza hoy");
+    expect(customPlans.callsTo("authorize")).toEqual([]);
+    await user.click(within(confirm).getByRole("button", { name: "Autorizar acceso" }));
+
+    expect(await screen.findByText(/El alumno ya puede entrar hasta el/)).toBeInTheDocument();
+    expect(customPlans.callsTo("authorize")).toEqual([[PLAN_ID]]);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Autorizar acceso/ })).not.toBeInTheDocument();
+  });
+
+  it("si ya no hay pago esperando, cierra la confirmación y lo avisa", async () => {
+    const { user, customPlans } = setupAwaiting({
+      authorize: [new AppError("NOTHING_TO_AUTHORIZE", 409)],
+    });
+    render(<Toaster />);
+
+    await user.click(await screen.findByRole("button", { name: /Autorizar acceso/ }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Autorizar acceso" }),
+    );
+
+    expect(await screen.findByText(/ya no tiene un pago esperando/)).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    // Vuelve a pedir el plan para mostrar su estado real.
+    await waitFor(() => expect(customPlans.callsTo("get").length).toBeGreaterThan(1));
+  });
+
+  it("autorizar avisa que le llegó el correo al alumno", async () => {
+    const { user } = setupAwaiting();
+    render(<Toaster />);
+
+    await user.click(await screen.findByRole("button", { name: /Autorizar acceso/ }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Autorizar acceso" }),
+    );
+
+    expect(
+      await screen.findByText("Acceso autorizado: le avisamos a Laura Gómez por correo."),
+    ).toBeInTheDocument();
+  });
+
+  it("sin pagar no hay sección de acceso", async () => {
+    setup();
+
+    await screen.findByRole("heading", { name: "Calistenia + Running para Laura" });
+    expect(screen.queryByRole("heading", { name: "Acceso" })).not.toBeInTheDocument();
+  });
 });

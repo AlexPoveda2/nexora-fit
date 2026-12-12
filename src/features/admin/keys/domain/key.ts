@@ -40,6 +40,11 @@ export type KeyEntitlement = {
   revoked: boolean;
   /** Rige hoy. */
   active: boolean;
+  /**
+   * Plan personalizado pagado que espera a que Sam lo autorice (politicas.md `PER-3`): desde
+   * cuándo. Mientras tanto no da acceso y sus fechas son provisionales.
+   */
+  awaitingAuthorizationSince: string | null;
 };
 
 export type KeySession = {
@@ -101,9 +106,10 @@ export type KeyDetail = KeySummary & {
 type Tone = "neutral" | "success" | "warning" | "danger";
 
 /** Cómo está un acceso hoy. «Programado» es una renovación o cortesía en cola. */
-export type EntitlementState = "active" | "scheduled" | "expired" | "revoked";
+export type EntitlementState = "awaiting" | "active" | "scheduled" | "expired" | "revoked";
 
 export const ENTITLEMENT_STATE_LABEL: Record<EntitlementState, string> = {
+  awaiting: "Por autorizar",
   active: "Vigente",
   scheduled: "Programado",
   expired: "Vencido",
@@ -111,6 +117,7 @@ export const ENTITLEMENT_STATE_LABEL: Record<EntitlementState, string> = {
 };
 
 export const ENTITLEMENT_STATE_TONE: Record<EntitlementState, Tone> = {
+  awaiting: "warning",
   active: "success",
   scheduled: "warning",
   expired: "neutral",
@@ -120,11 +127,13 @@ export const ENTITLEMENT_STATE_TONE: Record<EntitlementState, Tone> = {
 /** `now` lo pasa quien llama (el dominio no lee el reloj). */
 export function entitlementState(entitlement: KeyEntitlement, now: Date): EntitlementState {
   if (entitlement.revoked) return "revoked";
+  if (entitlement.awaitingAuthorizationSince) return "awaiting";
   if (entitlement.active) return "active";
   return new Date(entitlement.startsAt).getTime() > now.getTime() ? "scheduled" : "expired";
 }
 
 const STATE_ORDER: Record<EntitlementState, number> = {
+  awaiting: 0,
   active: 0,
   scheduled: 1,
   expired: 2,

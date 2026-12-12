@@ -67,6 +67,13 @@ it("un periodo sin ventas dice «Sin ventas»", async () => {
   expect(await tile("Hoy")).toHaveTextContent("Sin ventas");
 });
 
+it("muestra cuántos planes personalizados esperan autorización, con enlace a la bandeja", async () => {
+  setup();
+
+  const link = await screen.findByRole("link", { name: /Por autorizar · 2 planes/ });
+  expect(link).toHaveAttribute("href", "/admin/personalizados#por-autorizar");
+});
+
 it("muestra los accesos directos vigentes con enlace a su lista", async () => {
   setup();
 

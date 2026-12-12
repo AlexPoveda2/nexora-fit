@@ -12,7 +12,15 @@ import { AppError } from "@/shared/domain/errors";
 /** Como la llave de verificación de develop: dos planes, un personalizado y el acceso directo. */
 export const sampleOverview: Overview = {
   student: { name: "Laura Gómez", publicId: "A7K4Q9" },
-  customPlans: [{ slug: "p-3h8k2q", name: "Plan de Laura", expiresAt: "2027-06-27T05:00:00Z" }],
+  customPlans: [
+    {
+      slug: "p-3h8k2q",
+      name: "Plan de Laura",
+      status: "active",
+      expiresAt: "2027-06-27T05:00:00Z",
+      whatsappUrl: "https://wa.me/573001234567?text=Hola%20Sam",
+    },
+  ],
   ownedPlans: [
     {
       slug: "boxeo",

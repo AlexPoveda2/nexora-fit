@@ -98,8 +98,23 @@ describe("hasNoPlans", () => {
       progress: { completedDays: 0, totalDays: 12 },
     };
     expect(hasNoPlans({ ...base, ownedPlans: [owned] })).toBe(false);
-    const custom = { slug: "p-3h8k2q", name: "Plan de Laura", expiresAt: "2027-06-27T00:00:00Z" };
+    const custom = {
+      slug: "p-3h8k2q",
+      name: "Plan de Laura",
+      status: "active" as const,
+      expiresAt: "2027-06-27T00:00:00Z",
+      whatsappUrl: null,
+    };
     expect(hasNoPlans({ ...base, customPlans: [custom] })).toBe(false);
+    // Uno que Sam todavía arma también cuenta: no es «Aún no tienes planes» (PER-5).
+    const awaiting = {
+      slug: "p-3h8k2q",
+      name: "Plan de Laura",
+      status: "awaiting" as const,
+      awaitingSince: "2026-12-10T15:00:00Z",
+      whatsappUrl: null,
+    };
+    expect(hasNoPlans({ ...base, customPlans: [awaiting] })).toBe(false);
   });
 });
 

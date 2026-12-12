@@ -44,6 +44,7 @@ const dashboardResponse = {
     },
   ],
   direct_access_active: 4,
+  awaiting_authorization: 2,
 };
 
 describe("HttpDashboardRepository", () => {
@@ -62,6 +63,7 @@ describe("HttpDashboardRepository", () => {
     });
     expect(summary.month.totalCop).toBe(560000);
     expect(summary.directAccessActive).toBe(4);
+    expect(summary.awaitingAuthorization).toBe(2);
     expect(summary.recentPayments[0]).toEqual({
       orderId: "22a640e1-9e14-480e-bcd3-63a0194b91f2",
       reference: "NXF-E2XRCM",

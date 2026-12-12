@@ -43,6 +43,9 @@ const planResponse = {
   payment_link_url: "https://checkout.wompi.co/l/mockb7e1272f",
   payment_link_expires_at: "2026-12-12T02:29:30Z",
   created_at: "2026-12-09T02:29:30.206626Z",
+  access_status: null,
+  awaiting_since: null,
+  access_expires_at: null,
 };
 
 function fakeHttp(post: jest.Mock, get: jest.Mock = jest.fn()) {
@@ -112,6 +115,9 @@ describe("HttpCustomPlansRepository", () => {
       paymentLinkUrl: "https://checkout.wompi.co/l/mockb7e1272f",
       paymentLinkExpiresAt: "2026-12-12T02:29:30Z",
       createdAt: "2026-12-09T02:29:30.206626Z",
+      accessStatus: null,
+      awaitingSince: null,
+      accessExpiresAt: null,
     });
   });
 
@@ -151,5 +157,48 @@ describe("HttpCustomPlansRepository", () => {
 
     expect(post).toHaveBeenCalledWith(`/api/v1/admin/custom-plans/${planResponse.id}/payment-link`);
     expect(plan.paymentLinkUrl).toBe("https://checkout.wompi.co/l/mockb7e1272f");
+  });
+
+  it("pide la bandeja «Por autorizar» con el filtro y mapea el estado del acceso", async () => {
+    const awaiting = {
+      ...planResponse,
+      payment_status: "approved",
+      payment_link_url: null,
+      access_status: "awaiting_authorization",
+      awaiting_since: "2026-12-05T15:00:00Z",
+    };
+    const get = jest.fn().mockResolvedValue({ data: [awaiting] });
+    const { repo } = fakeHttp(jest.fn(), get);
+
+    const [plan] = await repo.listAwaiting();
+
+    expect(get).toHaveBeenCalledWith("/api/v1/admin/custom-plans", {
+      params: { access_status: "awaiting_authorization" },
+    });
+    expect(plan).toMatchObject({
+      accessStatus: "awaiting_authorization",
+      awaitingSince: "2026-12-05T15:00:00Z",
+      accessExpiresAt: null,
+    });
+  });
+
+  it("autoriza sin cuerpo y devuelve el plan activo; un estado de acceso desconocido es null", async () => {
+    const post = jest
+      .fn()
+      .mockResolvedValueOnce({
+        data: {
+          ...planResponse,
+          access_status: "active",
+          access_expires_at: "2027-01-11T15:00:00Z",
+        },
+      })
+      .mockResolvedValueOnce({ data: { ...planResponse, access_status: "otro" } });
+    const { repo } = fakeHttp(post);
+
+    const plan = await repo.authorize(planResponse.id);
+    expect(post).toHaveBeenCalledWith(`/api/v1/admin/custom-plans/${planResponse.id}/authorize`);
+    expect(plan).toMatchObject({ accessStatus: "active", accessExpiresAt: "2027-01-11T15:00:00Z" });
+
+    expect((await repo.authorize(planResponse.id)).accessStatus).toBeNull();
   });
 });
