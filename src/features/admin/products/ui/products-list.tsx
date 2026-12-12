@@ -12,7 +12,7 @@ import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
-import { formatAccessDays, PRODUCT_TYPE_LABEL, type Product } from "../domain/product";
+import { formatProductDuration, PRODUCT_TYPE_LABEL, type Product } from "../domain/product";
 
 import { ProductForm } from "./product-form";
 import { useProducts } from "./use-products";
@@ -76,7 +76,7 @@ function ProductsTable({
               <div className="flex min-w-0 flex-col gap-0.5">
                 <p className="font-medium break-words">{product.name}</p>
                 <p className="text-muted-foreground text-sm">
-                  {PRODUCT_TYPE_LABEL[product.type]} · {formatAccessDays(product.accessDays)}
+                  {PRODUCT_TYPE_LABEL[product.type]} · {formatProductDuration(product)}
                 </p>
               </div>
               <ActiveBadge active={product.active} />
@@ -118,7 +118,7 @@ function ProductsTable({
                 {formatCop(product.priceCop)}
               </TableCell>
               <TableCell className="text-muted-foreground text-right tabular-nums">
-                {formatAccessDays(product.accessDays)}
+                {formatProductDuration(product)}
               </TableCell>
               <TableCell>
                 <ActiveBadge active={product.active} />

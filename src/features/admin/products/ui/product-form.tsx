@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { formatMonths } from "@/shared/domain/durations";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { formatCop } from "@/shared/lib/format-cop";
 import {
@@ -30,7 +31,9 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
 import {
+  durationPriceField,
   hasChanges,
+  hasDurations,
   hasIssues,
   MAX_PRICE_COP,
   MIN_PRICE_COP,
@@ -41,6 +44,7 @@ import {
   productFieldIssue,
   toProductDraft,
   validateProduct,
+  type DurationDraft,
   type Product,
   type ProductDraft,
   type ProductField,
@@ -50,15 +54,29 @@ import {
 import { describeChanges } from "./describe-changes";
 import { useUpdateProduct } from "./use-products";
 
-const FIELD_ID: Record<ProductField, string> = {
-  price: "producto-precio",
-  accessDays: "producto-duracion",
-};
+const PRICE_ID = "producto-precio";
+const DAYS_ID = "producto-duracion";
+
+/** El `id` del control de cada campo (para el foco y los mensajes). */
+function fieldId(field: ProductField, draft: ProductDraft): string {
+  if (field === "price") return PRICE_ID;
+  if (field === "accessDays") return DAYS_ID;
+  // El aviso de la lista de duraciones lleva el foco a la primera «A la venta».
+  if (field === "durations") return `producto-venta-${draft.durations[0]?.months ?? 0}`;
+  return `producto-${field}`;
+}
+
+/** Los campos en el orden del formulario, para enfocar el primero con error. */
+function fieldOrder(draft: ProductDraft): ProductField[] {
+  if (draft.durations.length === 0) return ["price", "accessDays"];
+  return [...draft.durations.map((duration) => durationPriceField(duration.months)), "durations"];
+}
 
 /**
- * Editar un producto (spec `ProductForm`): precio en COP, duración y si se vende. «Revisar
- * cambios» muestra qué cambia y pide confirmar antes del `PATCH` (UX.md: lo que afecta la tienda se
- * confirma). Un `INVALID_PRODUCT` de la API vuelve al campo que lo causó.
+ * Editar un producto (spec `ProductForm`): precio en COP, duración y si se vende; en un plan o el
+ * pack, el precio de cada duración y cuáles están a la venta (politicas.md `DUR-1`, `DUR-6`).
+ * «Revisar cambios» muestra qué cambia y pide confirmar antes del `PATCH` (UX.md: lo que afecta
+ * la tienda se confirma). Un `INVALID_PRODUCT` de la API vuelve al campo que lo causó.
  */
 export function ProductForm({
   product,
@@ -94,6 +112,91 @@ function priceHint(price: number | null, issue: string | undefined): string {
   return `Se cobra ${formatCop(price)}.`;
 }
 
+/**
+ * Las 4 duraciones de un plan o el pack: «A la venta» y el precio de cada una, en una fila que
+ * cabe a 360 px. Sus días son fijos (`DUR-3`): se muestran, no se editan.
+ */
+function DurationsEditor({
+  product,
+  durations,
+  issues,
+  onChange,
+}: {
+  product: Product;
+  durations: DurationDraft[];
+  issues: ProductIssues;
+  onChange: (months: number, next: Partial<DurationDraft>) => void;
+}) {
+  return (
+    <fieldset
+      className="flex flex-col gap-3"
+      aria-describedby={`producto-duraciones-ayuda${issues.durations ? " producto-duraciones-error" : ""}`}
+    >
+      <legend className="text-sm font-medium">Duraciones</legend>
+      <p id="producto-duraciones-ayuda" className="text-muted-foreground -mt-1 text-sm">
+        Marca las que se venden y pon el precio de cada una. Debe quedar al menos una.
+      </p>
+      {durations.map((duration) => {
+        const label = formatMonths(duration.months);
+        const days = product.options.find(
+          (option) => option.months === duration.months,
+        )?.accessDays;
+        const priceField = durationPriceField(duration.months);
+        const priceId = `producto-${priceField}`;
+        const issue = issues[priceField];
+        return (
+          <div
+            key={duration.months}
+            className="grid grid-cols-[minmax(0,1fr)_8.5rem] items-start gap-x-3 gap-y-1"
+          >
+            <div className="flex min-h-11 items-center gap-3">
+              <Checkbox
+                id={`producto-venta-${duration.months}`}
+                checked={duration.active}
+                onCheckedChange={(checked) =>
+                  onChange(duration.months, { active: checked === true })
+                }
+                aria-invalid={issues.durations ? true : undefined}
+              />
+              <label
+                htmlFor={`producto-venta-${duration.months}`}
+                className="flex flex-col text-sm leading-5"
+              >
+                <span className="font-medium">
+                  {label}
+                  <span className="sr-only">: a la venta</span>
+                </span>
+                {days ? <span className="text-muted-foreground">{days} días</span> : null}
+              </label>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={priceId} className="sr-only">
+                Precio de {label} (COP)
+              </Label>
+              <Input
+                id={priceId}
+                inputMode="numeric"
+                autoComplete="off"
+                value={duration.price}
+                onChange={(event) => onChange(duration.months, { price: event.target.value })}
+                aria-invalid={issue ? true : undefined}
+                aria-describedby={issue ? `${priceId}-error` : undefined}
+                className="tabular-nums"
+              />
+            </div>
+            {issue ? (
+              <div className="col-span-2">
+                <FieldError id={`${priceId}-error`}>{issue}</FieldError>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+      <FieldError id="producto-duraciones-error">{issues.durations}</FieldError>
+    </fieldset>
+  );
+}
+
 function FormBody({ product, onDone }: { product: Product; onDone: () => void }) {
   const [draft, setDraft] = useState<ProductDraft>(() => toProductDraft(product));
   const [submitted, setSubmitted] = useState(false);
@@ -110,14 +213,24 @@ function FormBody({ product, onDone }: { product: Product; onDone: () => void })
     setServerIssues({});
   }
 
+  function editDuration(months: number, next: Partial<DurationDraft>) {
+    setDraft((current) => ({
+      ...current,
+      durations: current.durations.map((duration) =>
+        duration.months === months ? { ...duration, ...next } : duration,
+      ),
+    }));
+    setServerIssues({});
+  }
+
   function review(event: React.FormEvent) {
     event.preventDefault();
     setSubmitted(true);
     // Un tope que la API ya rechazó cuenta igual hasta que se edite el campo.
     const found = { ...validateProduct(draft), ...serverIssues };
-    const first = (Object.keys(FIELD_ID) as ProductField[]).find((field) => found[field]);
+    const first = fieldOrder(draft).find((field) => found[field]);
     if (first) {
-      document.getElementById(FIELD_ID[first])?.focus();
+      document.getElementById(fieldId(first, draft))?.focus();
       return;
     }
     save.reset();
@@ -135,19 +248,19 @@ function FormBody({ product, onDone }: { product: Product; onDone: () => void })
         },
         onError: (error) => {
           // Un tope de la API: el confirm se cierra y el error queda en su campo.
-          const fieldIssue = productFieldIssue(error);
+          const fieldIssue = productFieldIssue(error, product);
           if (!fieldIssue) return;
           setConfirming(false);
           setServerIssues(fieldIssue);
           const field = Object.keys(fieldIssue)[0] as ProductField;
-          setTimeout(() => document.getElementById(FIELD_ID[field])?.focus());
+          setTimeout(() => document.getElementById(fieldId(field, draft))?.focus());
         },
       },
     );
   }
 
   const confirmError =
-    save.isError && !productFieldIssue(save.error) ? errorMessage(save.error) : null;
+    save.isError && !productFieldIssue(save.error, product) ? errorMessage(save.error) : null;
 
   return (
     <>
@@ -158,35 +271,46 @@ function FormBody({ product, onDone }: { product: Product; onDone: () => void })
         </DialogDescription>
       </DialogHeader>
       <form noValidate onSubmit={review} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={FIELD_ID.price}>Precio (COP)</Label>
-          <Input
-            id={FIELD_ID.price}
-            inputMode="numeric"
-            autoComplete="off"
-            value={draft.price}
-            onChange={(event) => edit({ price: event.target.value })}
-            aria-invalid={issues.price ? true : undefined}
-            aria-describedby={`${FIELD_ID.price}-ayuda${issues.price ? ` ${FIELD_ID.price}-error` : ""}`}
+        {hasDurations(product) ? (
+          <DurationsEditor
+            product={product}
+            durations={draft.durations}
+            issues={issues}
+            onChange={editDuration}
           />
-          <p id={`${FIELD_ID.price}-ayuda`} className="text-muted-foreground text-sm tabular-nums">
-            {priceHint(price, issues.price)}
-          </p>
-          <FieldError id={`${FIELD_ID.price}-error`}>{issues.price}</FieldError>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={FIELD_ID.accessDays}>Duración del acceso (días)</Label>
-          <Input
-            id={FIELD_ID.accessDays}
-            inputMode="numeric"
-            autoComplete="off"
-            value={draft.accessDays}
-            onChange={(event) => edit({ accessDays: event.target.value })}
-            aria-invalid={issues.accessDays ? true : undefined}
-            aria-describedby={issues.accessDays ? `${FIELD_ID.accessDays}-error` : undefined}
-          />
-          <FieldError id={`${FIELD_ID.accessDays}-error`}>{issues.accessDays}</FieldError>
-        </div>
+        ) : (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={PRICE_ID}>Precio (COP)</Label>
+              <Input
+                id={PRICE_ID}
+                inputMode="numeric"
+                autoComplete="off"
+                value={draft.price}
+                onChange={(event) => edit({ price: event.target.value })}
+                aria-invalid={issues.price ? true : undefined}
+                aria-describedby={`${PRICE_ID}-ayuda${issues.price ? ` ${PRICE_ID}-error` : ""}`}
+              />
+              <p id={`${PRICE_ID}-ayuda`} className="text-muted-foreground text-sm tabular-nums">
+                {priceHint(price, issues.price)}
+              </p>
+              <FieldError id={`${PRICE_ID}-error`}>{issues.price}</FieldError>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={DAYS_ID}>Duración del acceso (días)</Label>
+              <Input
+                id={DAYS_ID}
+                inputMode="numeric"
+                autoComplete="off"
+                value={draft.accessDays}
+                onChange={(event) => edit({ accessDays: event.target.value })}
+                aria-invalid={issues.accessDays ? true : undefined}
+                aria-describedby={issues.accessDays ? `${DAYS_ID}-error` : undefined}
+              />
+              <FieldError id={`${DAYS_ID}-error`}>{issues.accessDays}</FieldError>
+            </div>
+          </>
+        )}
         <div className="flex min-h-11 items-start gap-3 py-1">
           <Checkbox
             id="producto-activo"

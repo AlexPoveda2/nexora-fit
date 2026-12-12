@@ -2,9 +2,10 @@
 
 import { PackageX } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { AppError } from "@/shared/domain/errors";
+import { formatMonths } from "@/shared/domain/durations";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { Button } from "@/shared/ui/button";
 import { Container } from "@/shared/ui/container";
@@ -12,7 +13,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import type { SessionStudent } from "../domain/quote";
+import type { Quote, SessionStudent } from "../domain/quote";
 
 import { CheckoutForm } from "./checkout-form";
 import { OrderSummary } from "./order-summary";
@@ -38,18 +39,59 @@ function CheckoutSkeleton() {
  * el formulario en una columna `max-w-md` (spec CheckoutForm y OrderSummary). La cotización se
  * pide en el cliente porque el crédito depende de la sesión del alumno.
  */
-export function CheckoutView({ productSlug }: { productSlug: string }) {
-  const quote = useQuote(productSlug);
+/** Deja la duración elegida en `?meses=`, sin navegar: al recargar se cotiza la misma. */
+function rememberMonths(months: number | null) {
+  const url = new URL(window.location.href);
+  if (months === null) url.searchParams.delete("meses");
+  else url.searchParams.set("meses", String(months));
+  window.history.replaceState(window.history.state, "", url);
+}
+
+function isDurationUnavailable(error: unknown): boolean {
+  return error instanceof AppError && error.code === "DURATION_UNAVAILABLE";
+}
+
+export function CheckoutView({
+  productSlug,
+  initialMonths = null,
+}: {
+  productSlug: string;
+  /** La de `?meses=N` (los correos de renovación y «Mis planes»); `null`, la de por defecto. */
+  initialMonths?: number | null;
+}) {
+  // La duración elegida (politicas.md `DUR-1`); `null` cotiza la de por defecto (12 meses).
+  const [months, setMonths] = useState<number | null>(initialMonths);
+  // Una de `?meses=` que ya no se vende (Sam la desactivó): se cotiza la de por defecto y se avisa.
+  const [unavailableMonths, setUnavailableMonths] = useState<number | null>(null);
+  const quote = useQuote(productSlug, months);
+  if (months !== null && isDurationUnavailable(quote.error)) {
+    setUnavailableMonths(months);
+    setMonths(null);
+    rememberMonths(null);
+  }
+  // La última cotización que llegó: si falla la de otra duración, el formulario sigue en pantalla.
+  const lastQuote = useRef<Quote | null>(null);
+  if (quote.data && !quote.isPlaceholderData) lastQuote.current = quote.data;
+  const shown = quote.data ?? lastQuote.current;
+  // Lo que se ve no es la duración elegida: no se paga hasta que llegue su cotización.
+  const updating = quote.isPlaceholderData || (shown !== null && quote.data === undefined);
+
+  function chooseMonths(next: number) {
+    setUnavailableMonths(null);
+    setMonths(next);
+    rememberMonths(next);
+  }
+
   // Con sesión, el formulario arranca con su nombre y su correo: se espera a saberlo para no
   // cambiar los campos bajo los dedos. `/me` solo se pide si la cotización dice que hay sesión
   // (`hasSession`); si falla, se compra como visitante.
-  const hasSession = quote.data?.hasSession === true;
+  const hasSession = shown?.hasSession === true;
   const session = useSessionStudent(hasSession);
   // Se fija el primer resultado: si la consulta cambia después (otra pestaña abrió sesión), no
   // se bloquea de golpe un correo que la persona ya escribió.
   // Con una cotización pedida en esta visita: una de la caché puede ser de antes de abrir sesión.
   const [student, setStudent] = useState<SessionStudent | null | undefined>(undefined);
-  if (student === undefined && quote.data && quote.isFetchedAfterMount) {
+  if (student === undefined && shown && quote.isFetchedAfterMount) {
     if (!hasSession) setStudent(null);
     else if (!session.isPending) setStudent(session.data ?? null);
   }
@@ -59,19 +101,37 @@ export function CheckoutView({ productSlug }: { productSlug: string }) {
       <h1 className="font-display text-display-2 mb-6 tracking-[0.01em] md:mb-8">
         Completa tu compra
       </h1>
-      {quote.data && student !== undefined ? (
+      {unavailableMonths !== null && (
+        <p role="status" className="border-warning mb-6 rounded-lg border p-3 text-sm">
+          La duración de {formatMonths(unavailableMonths)} ya no está a la venta. Elige otra.
+        </p>
+      )}
+      {shown && student !== undefined ? (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,24rem)] lg:justify-between">
           <div className="lg:order-last">
-            <OrderSummary quote={quote.data} />
+            <OrderSummary
+              quote={shown}
+              selectedMonths={months}
+              onMonthsChange={chooseMonths}
+              updating={updating}
+              updateError={
+                quote.isError && !isDurationUnavailable(quote.error)
+                  ? { message: errorMessage(quote.error), onRetry: () => quote.refetch() }
+                  : null
+              }
+            />
           </div>
           <CheckoutForm
             productSlug={productSlug}
-            totalCop={quote.data.totalCop}
+            months={shown.months}
+            accessDays={shown.accessDays}
+            totalCop={shown.totalCop}
             student={student}
-            hasCredit={quote.data.creditCop > 0}
+            hasCredit={shown.creditCop > 0}
+            updating={updating}
           />
         </div>
-      ) : quote.isPending || quote.data ? (
+      ) : quote.isPending || shown || isDurationUnavailable(quote.error) ? (
         <CheckoutSkeleton />
       ) : // Con datos ya cargados, un error al volver a pedir la cotización (p. ej. al volver de la
       // pestaña de los términos) no reemplaza el formulario: se perdería lo escrito.

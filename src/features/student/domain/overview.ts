@@ -1,6 +1,8 @@
 // Lo que pinta /mis-planes (`GET /me/overview`, endpoints §7). Vencimientos, días restantes,
 // progreso y precios los calcula la API: el front solo los muestra (guía front §7).
 
+import { checkoutHref } from "@/shared/domain/durations";
+
 /** Avance de un plan comprado: días marcados como completados sobre los de todos sus niveles. */
 export type PlanProgress = { completedDays: number; totalDays: number };
 
@@ -17,7 +19,14 @@ export type OwnedPlan = {
    * Producto para renovarlo: la API lo manda desde 7 días antes de vencer (HUB-20); si no, `null`.
    * Comprarlo extiende desde el vencimiento actual: no se pierden días.
    */
-  renewal: { productSlug: string } | null;
+  renewal: {
+    productSlug: string;
+    /**
+     * La duración del acceso que vence, si se sigue vendiendo (politicas.md `ACC-4`); `null`:
+     * el checkout usa la de por defecto.
+     */
+    months: number | null;
+  } | null;
   progress: PlanProgress;
 };
 
@@ -52,7 +61,11 @@ export type DirectAccessDetail = DirectAccessStatus & {
 };
 
 /** Lo que cuesta completar el pack hoy, ya con el descuento de lo pagado (lo calcula la API). */
-export type PackUpgrade = { productSlug: string; totalCop: number };
+/**
+ * «Completa el pack» (politicas.md `PAK-1` a `PAK-3`): `totalCop` es lo que cobra el checkout en
+ * la duración `months` (la de por defecto); allí puede elegir otra.
+ */
+export type PackUpgrade = { productSlug: string; totalCop: number; months: number | null };
 
 export type Overview = {
   student: { name: string; publicId: string };
@@ -114,8 +127,12 @@ export function renewalBadge(days: number): string {
   return days === 1 ? "Vence mañana" : `Vence en ${days} días`;
 }
 
-/** Ruta del checkout de un producto (renovar, desbloquear o completar el pack). */
-export const checkoutPath = (productSlug: string) => `/checkout/${encodeURIComponent(productSlug)}`;
+/**
+ * Ruta del checkout de un producto (renovar, desbloquear o completar el pack), con la duración
+ * preseleccionada (`?meses=N`) si se sabe cuál.
+ */
+export const checkoutPath = (productSlug: string, months?: number | null) =>
+  checkoutHref(productSlug, months);
 
 /** Vencido: inactivo o sin días (una sola regla para la insignia, el texto y el botón). */
 export function isExpired({ active, daysLeft }: DirectAccessStatus): boolean {

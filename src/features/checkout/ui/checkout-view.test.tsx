@@ -103,3 +103,106 @@ it("con sesión, pide /me una vez para llenar el formulario", async () => {
   expect(await screen.findByLabelText("Correo")).toHaveValue("laura@correo.com");
   expect(checkout.sessionStudentCalls).toBe(1);
 });
+
+describe("duraciones (politicas.md DUR-1, PAK-5)", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  const plan = {
+    ...sampleQuote,
+    options: [
+      { months: 1, accessDays: 30, priceCop: 25000 },
+      { months: 3, accessDays: 90, priceCop: 60000 },
+      { months: 12, accessDays: 365, priceCop: 160000 },
+    ],
+  };
+
+  it("elige otra duración, cotiza esa y paga su total", async () => {
+    const user = userEvent.setup();
+    const checkout = new FakeCheckoutRepository({ quotes: { "plan-boxeo": plan } });
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout });
+
+    expect(await screen.findByRole("radio", { name: /1 año/ })).toBeChecked();
+    expect(screen.queryByText("Acceso por 1 año")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: /3 meses/ }));
+
+    expect(await screen.findByRole("button", { name: /^Pagar \$\s60\.000$/ })).toBeEnabled();
+    expect(screen.getByRole("radio", { name: /3 meses/ })).toBeChecked();
+    expect(checkout.quotedMonths).toEqual([null, 3]);
+    expect(window.location.search).toBe("?meses=3");
+  });
+
+  it("con ?meses=N la cotiza de entrada", async () => {
+    const checkout = new FakeCheckoutRepository({ quotes: { "plan-boxeo": plan } });
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" initialMonths={1} />, { checkout });
+
+    expect(await screen.findByRole("button", { name: /^Pagar \$\s25\.000$/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /1 mes/ })).toBeChecked();
+    expect(checkout.quotedMonths[0]).toBe(1);
+  });
+
+  it("si la de ?meses=N ya no se vende, cotiza la de por defecto y lo dice", async () => {
+    const checkout = new FakeCheckoutRepository({ quotes: { "plan-boxeo": plan } });
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" initialMonths={6} />, { checkout });
+
+    expect(
+      await screen.findByText("La duración de 6 meses ya no está a la venta. Elige otra."),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Pagar \$\s160\.000$/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /1 año/ })).toBeChecked();
+  });
+
+  it("una sola duración a la venta no se elige: se muestra cuánto dura", async () => {
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" />);
+
+    expect(await screen.findByText("Acceso por 1 año")).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  });
+
+  it("avisa cuánto crédito se pierde y cambia a la duración sugerida (PAK-5)", async () => {
+    const user = userEvent.setup();
+    const pack = {
+      ...plan,
+      slug: "pack-completo",
+      name: "Pack completo",
+      months: 1,
+      accessDays: 30,
+      priceCop: 40000,
+      creditCop: 38500,
+      totalCop: 1500,
+      creditReason: "Lo que te queda de Boxeo",
+      creditLostCop: 121500,
+      suggestedMonths: 12,
+      options: [
+        { months: 1, accessDays: 30, priceCop: 40000 },
+        { months: 12, accessDays: 365, priceCop: 240000 },
+      ],
+    };
+    const checkout = new FakeCheckoutRepository({
+      quotes: {
+        "pack-completo": pack,
+        "pack-completo:12": {
+          ...pack,
+          months: 12,
+          accessDays: 365,
+          priceCop: 240000,
+          creditCop: 160000,
+          totalCop: 80000,
+          creditLostCop: 0,
+          suggestedMonths: null,
+        },
+      },
+    });
+    renderWithContainer(<CheckoutView productSlug="pack-completo" initialMonths={1} />, {
+      checkout,
+    });
+
+    expect(
+      await screen.findByText(/pierdes \$\s121\.500 de lo que ya pagaste/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cambiar a 1 año" }));
+
+    expect(await screen.findByRole("button", { name: /^Pagar \$\s80\.000$/ })).toBeEnabled();
+    expect(screen.queryByText(/pierdes/)).not.toBeInTheDocument();
+  });
+});

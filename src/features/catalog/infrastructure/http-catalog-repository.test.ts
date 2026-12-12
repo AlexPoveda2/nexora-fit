@@ -15,7 +15,14 @@ const catalogResponse = {
       tagline: "Guardia, golpes y defensas desde cero, más combinaciones para progresar.",
       image_url: "",
       levels: ["basic", "intermediate"],
-      product: { slug: "plan-boxeo", price_cop: 160000 },
+      product: {
+        slug: "plan-boxeo",
+        price_cop: 160000,
+        options: [
+          { months: 1, access_days: 30, price_cop: 25000 },
+          { months: 12, access_days: 365, price_cop: 160000 },
+        ],
+      },
     },
     {
       slug: "calistenia",
@@ -24,10 +31,19 @@ const catalogResponse = {
       tagline: "Domina tu peso corporal: de australianas a la parada de manos.",
       image_url: "https://img.nexorafit.com/plans/calistenia.jpg",
       levels: ["basic", "intermediate"],
-      product: { slug: "plan-calistenia", price_cop: 160000 },
+      product: {
+        slug: "plan-calistenia",
+        price_cop: 160000,
+        options: [{ months: 12, access_days: 365, price_cop: 160000 }],
+      },
     },
   ],
-  pack: { slug: "pack-completo", price_cop: 240000, full_price_cop: 640000 },
+  pack: {
+    slug: "pack-completo",
+    price_cop: 240000,
+    full_price_cop: 640000,
+    options: [{ months: 12, access_days: 365, price_cop: 240000, full_price_cop: 640000 }],
+  },
   direct_access: { slug: "acceso-directo", price_cop: 80000, access_days: 30 },
 };
 
@@ -76,8 +92,16 @@ const planResponse = {
     ],
     hidden_blocks: 1,
   },
-  product: { slug: "plan-boxeo", price_cop: 160000 },
-  pack: { slug: "pack-completo", price_cop: 240000 },
+  product: {
+    slug: "plan-boxeo",
+    price_cop: 160000,
+    options: [{ months: 12, access_days: 365, price_cop: 160000 }],
+  },
+  pack: {
+    slug: "pack-completo",
+    price_cop: 240000,
+    options: [{ months: 12, access_days: 365, price_cop: 240000 }],
+  },
 };
 
 function fakeAxios(get: jest.Mock): AxiosInstance {
@@ -104,7 +128,14 @@ describe("getCatalog", () => {
           tagline: "Guardia, golpes y defensas desde cero, más combinaciones para progresar.",
           imageUrl: null,
           levels: ["basic", "intermediate"],
-          product: { slug: "plan-boxeo", priceCop: 160000 },
+          product: {
+            slug: "plan-boxeo",
+            priceCop: 160000,
+            options: [
+              { months: 1, accessDays: 30, priceCop: 25000 },
+              { months: 12, accessDays: 365, priceCop: 160000 },
+            ],
+          },
         },
         {
           slug: "calistenia",
@@ -113,11 +144,20 @@ describe("getCatalog", () => {
           tagline: "Domina tu peso corporal: de australianas a la parada de manos.",
           imageUrl: "https://img.nexorafit.com/plans/calistenia.jpg",
           levels: ["basic", "intermediate"],
-          product: { slug: "plan-calistenia", priceCop: 160000 },
+          product: {
+            slug: "plan-calistenia",
+            priceCop: 160000,
+            options: [{ months: 12, accessDays: 365, priceCop: 160000 }],
+          },
         },
       ],
-      pack: { slug: "pack-completo", priceCop: 240000, fullPriceCop: 640000 },
-      directAccess: { slug: "acceso-directo", priceCop: 80000, accessDays: 30 },
+      pack: {
+        slug: "pack-completo",
+        priceCop: 240000,
+        fullPriceCop: 640000,
+        options: [{ months: 12, accessDays: 365, priceCop: 240000, fullPriceCop: 640000 }],
+      },
+      directAccess: { slug: "acceso-directo", priceCop: 80000, options: [], accessDays: 30 },
     });
   });
 
@@ -201,8 +241,16 @@ describe("getPlan", () => {
         ],
         hiddenBlocks: 1,
       },
-      product: { slug: "plan-boxeo", priceCop: 160000 },
-      pack: { slug: "pack-completo", priceCop: 240000 },
+      product: {
+        slug: "plan-boxeo",
+        priceCop: 160000,
+        options: [{ months: 12, accessDays: 365, priceCop: 160000 }],
+      },
+      pack: {
+        slug: "pack-completo",
+        priceCop: 240000,
+        options: [{ months: 12, accessDays: 365, priceCop: 240000 }],
+      },
     });
   });
 

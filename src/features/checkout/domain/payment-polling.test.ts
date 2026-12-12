@@ -9,6 +9,7 @@ const order = (status: CurrentOrder["status"]): CurrentOrder => ({
   reference: "NXF-8F3K2M",
   status,
   product: { slug: "plan-boxeo", name: "Plan Boxeo" },
+  accessDays: 365,
   result: null,
   payment: null,
 });

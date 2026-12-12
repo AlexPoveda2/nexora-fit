@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Container } from "@/shared/ui/container";
-import { PriceTag } from "@/shared/ui/price-tag";
 
 import type { PlanSummary } from "../domain/catalog";
 import { videoCount } from "../domain/landing";
@@ -12,6 +11,7 @@ import { formatLevels } from "../domain/levels";
 import type { PublicPlan } from "../domain/public-plan";
 import { Eyebrow } from "./eyebrow";
 import { LevelPanel } from "./level-panel";
+import { ProductPrice } from "./product-price";
 import { sportPhoto } from "./sport-photos";
 
 export type PlanOffer = {
@@ -108,7 +108,7 @@ function PlanOfferCard({ offer: { plan, details } }: { offer: PlanOffer }) {
         <div className="mt-auto flex flex-col gap-4 border-t pt-5">
           <div className="flex items-end justify-between gap-4">
             {plan.product ? (
-              <PriceTag priceCop={plan.product.priceCop} size="sm" />
+              <ProductPrice product={plan.product} size="sm" />
             ) : (
               <p className="text-muted-foreground">Pronto a la venta</p>
             )}

@@ -12,6 +12,8 @@ import { orderKey, startCheckout } from "./start-checkout";
 
 const input = {
   productSlug: "plan-boxeo",
+  months: 12,
+  accessDays: 365,
   name: "  Laura Gómez ",
   email: " laura@correo.com ",
   whatsapp: "300 123 4567",
@@ -30,6 +32,7 @@ it("crea la orden con los datos limpios y la versión de los términos, y abre e
   expect(checkout.orders).toEqual([
     {
       productSlug: "plan-boxeo",
+      months: 12,
       name: "Laura Gómez",
       email: "laura@correo.com",
       whatsapp: "+573001234567",
@@ -168,9 +171,12 @@ describe("reabrir la orden ya creada", () => {
   });
 });
 
-it("orderKey depende del producto y del correo, no del nombre ni del WhatsApp", () => {
-  expect(orderKey(input)).toBe(orderKey({ productSlug: "plan-boxeo", email: "LAURA@correo.com" }));
+it("orderKey depende del producto, la duración y el correo, no del nombre ni del WhatsApp", () => {
+  expect(orderKey(input)).toBe(
+    orderKey({ productSlug: "plan-boxeo", months: 12, email: "LAURA@correo.com" }),
+  );
   expect(orderKey(input)).not.toBe(orderKey({ ...input, productSlug: "pack-completo" }));
+  expect(orderKey(input)).not.toBe(orderKey({ ...input, months: 3 }));
   expect(orderKey(input)).not.toBe(orderKey({ ...input, email: "otra@correo.com" }));
 });
 

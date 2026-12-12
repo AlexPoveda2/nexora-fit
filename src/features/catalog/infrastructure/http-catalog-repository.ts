@@ -4,7 +4,7 @@ import { AppError } from "@/shared/domain/errors";
 import type { components } from "@/shared/infrastructure/api/schema";
 
 import type { CatalogRepository } from "../application/ports";
-import type { Catalog, LevelName, PlanSummary, ProductRef } from "../domain/catalog";
+import type { Catalog, DurationPrice, LevelName, PlanSummary, ProductRef } from "../domain/catalog";
 import type { BlockType, PublicPlan, SampleDay } from "../domain/public-plan";
 
 type Schemas = components["schemas"];
@@ -43,9 +43,22 @@ function toImageUrl(value: string | null | undefined): string | null {
   return value ? value : null;
 }
 
-// Pack y acceso directo comparten slug y price_cop con ProductRefSchema.
-function toProductRef(product: { slug: string; price_cop: number }): ProductRef {
-  return { slug: product.slug, priceCop: product.price_cop };
+function toDurationPrice(option: Schemas["DurationPriceSchema"]): DurationPrice {
+  return { months: option.months, accessDays: option.access_days, priceCop: option.price_cop };
+}
+
+// Pack y acceso directo comparten slug y price_cop con ProductRefSchema; el acceso directo no
+// tiene duraciones.
+function toProductRef(product: {
+  slug: string;
+  price_cop: number;
+  options?: Schemas["DurationPriceSchema"][];
+}): ProductRef {
+  return {
+    slug: product.slug,
+    priceCop: product.price_cop,
+    options: (product.options ?? []).map(toDurationPrice),
+  };
 }
 
 function toOptionalProductRef(product: Schemas["ProductRefSchema"] | null): ProductRef | null {
@@ -68,7 +81,16 @@ function toCatalog(response: CatalogResponse): Catalog {
   const { pack, direct_access: directAccess } = response;
   return {
     plans: response.plans.map(toPlanSummary),
-    pack: pack ? { ...toProductRef(pack), fullPriceCop: pack.full_price_cop } : null,
+    pack: pack
+      ? {
+          ...toProductRef(pack),
+          fullPriceCop: pack.full_price_cop,
+          options: pack.options.map((option) => ({
+            ...toDurationPrice(option),
+            fullPriceCop: option.full_price_cop,
+          })),
+        }
+      : null,
     directAccess: directAccess
       ? { ...toProductRef(directAccess), accessDays: directAccess.access_days }
       : null,

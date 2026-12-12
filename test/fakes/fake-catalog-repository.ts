@@ -11,11 +11,20 @@ export const sampleCatalog: Catalog = {
       tagline: "Guardia, golpes y defensas desde cero.",
       imageUrl: null,
       levels: ["basic", "intermediate"],
-      product: { slug: "plan-boxeo", priceCop: 160000 },
+      product: {
+        slug: "plan-boxeo",
+        priceCop: 160000,
+        options: [{ months: 12, accessDays: 365, priceCop: 160000 }],
+      },
     },
   ],
-  pack: { slug: "pack-completo", priceCop: 240000, fullPriceCop: 640000 },
-  directAccess: { slug: "acceso-directo", priceCop: 80000, accessDays: 30 },
+  pack: {
+    slug: "pack-completo",
+    priceCop: 240000,
+    fullPriceCop: 640000,
+    options: [{ months: 12, accessDays: 365, priceCop: 240000, fullPriceCop: 640000 }],
+  },
+  directAccess: { slug: "acceso-directo", priceCop: 80000, options: [], accessDays: 30 },
 };
 
 /** Página pública de Boxeo con la forma de `GET /plans/boxeo` del `make seed` del back. */
@@ -64,8 +73,16 @@ export const samplePublicPlan: PublicPlan = {
     ],
     hiddenBlocks: 1,
   },
-  product: { slug: "plan-boxeo", priceCop: 160000 },
-  pack: { slug: "pack-completo", priceCop: 240000 },
+  product: {
+    slug: "plan-boxeo",
+    priceCop: 160000,
+    options: [{ months: 12, accessDays: 365, priceCop: 160000 }],
+  },
+  pack: {
+    slug: "pack-completo",
+    priceCop: 240000,
+    options: [{ months: 12, accessDays: 365, priceCop: 240000 }],
+  },
 };
 
 /** Catálogo en memoria: `plans` son las páginas públicas que existen, por slug. */

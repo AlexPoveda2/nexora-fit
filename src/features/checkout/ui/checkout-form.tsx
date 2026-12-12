@@ -107,12 +107,21 @@ function LegalLink({ href, children }: { href: string; children: ReactNode }) {
  */
 export function CheckoutForm({
   productSlug,
+  months = null,
+  accessDays,
   totalCop,
   student = null,
   hasCredit = false,
+  updating = false,
 }: {
   productSlug: string;
+  /** La duración cotizada: con ella se crea la orden. `null` si el producto no tiene duraciones. */
+  months?: number | null;
+  /** Los días de esa duración: una orden pendiente de otra duración no se reabre. */
+  accessDays: number;
   totalCop: number;
+  /** Llega la cotización de otra duración: el total que se ve todavía no es el suyo. */
+  updating?: boolean;
   /** El alumno con sesión: su correo queda fijo para que la compra (y el crédito) sea suya. */
   student?: SessionStudent | null;
   hasCredit?: boolean;
@@ -153,9 +162,11 @@ export function CheckoutForm({
   const { errors } = form.formState;
 
   const onSubmit = form.handleSubmit((values) => {
-    if (inFlight.current) return;
+    if (inFlight.current || updating) return;
     const order = {
       productSlug,
+      months,
+      accessDays,
       name: values.name,
       email: values.email,
       whatsapp: values.whatsapp,
@@ -311,9 +322,14 @@ export function CheckoutForm({
           variant="cta"
           size="lg"
           className="w-full"
-          disabled={startCheckout.isPending || form.formState.isSubmitting || leaving}
+          disabled={startCheckout.isPending || form.formState.isSubmitting || leaving || updating}
         >
-          {startCheckout.isPending ? (
+          {updating ? (
+            <>
+              <LoaderCircle className="animate-spin" aria-hidden />
+              Actualizando el precio…
+            </>
+          ) : startCheckout.isPending ? (
             <>
               <LoaderCircle className="animate-spin" aria-hidden />
               Abriendo el pago…

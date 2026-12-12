@@ -2,9 +2,9 @@ import Link from "next/link";
 
 import { Button } from "@/shared/ui/button";
 import { Container } from "@/shared/ui/container";
-import { PriceTag } from "@/shared/ui/price-tag";
-
 import type { PackOffer } from "../domain/catalog";
+
+import { ProductPrice } from "./product-price";
 
 // Pack completo (planeación §3.6, COMPONENTES.md del design system): la única sección roja del
 // sitio. El precio tachado es `fullPriceCop`, la suma de los 4 planes que calcula la API (el front
@@ -29,7 +29,12 @@ export function PackBanner({ pack, headingLevel = 2 }: { pack: PackOffer; headin
           </p>
         </div>
         <div className="flex flex-col gap-6 lg:items-end">
-          <PriceTag priceCop={pack.priceCop} beforeCop={pack.fullPriceCop} tone="on-cta" />
+          <ProductPrice
+            product={pack}
+            tone="on-cta"
+            showDurations
+            className="flex flex-col gap-1 lg:items-end"
+          />
           {/* Anillo de foco blanco y opaco: el de por defecto (al 50 %) no se ve sobre el rojo. */}
           <Button
             asChild

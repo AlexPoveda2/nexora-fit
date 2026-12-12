@@ -9,7 +9,10 @@ function plan(slug: string, priceCop: number | null): PlanSummary {
     tagline: "",
     imageUrl: null,
     levels: ["basic"],
-    product: priceCop === null ? null : { slug: `plan-${slug}`, priceCop },
+    product:
+      priceCop === null
+        ? null
+        : { slug: `plan-${slug}`, priceCop, options: [{ months: 12, accessDays: 365, priceCop }] },
   };
 }
 
@@ -63,4 +66,23 @@ it("arma la lista de chequeo de un nivel, con singulares", () => {
   expect(
     levelFacts({ level: "basic", weeks: 1, daysPerWeek: 1, minutesPerSession: 30, outcome: "" }),
   ).toEqual(["Rutina escrita de 1 semana", "1 sesión por semana", "30 min por sesión"]);
+});
+
+it("con varias duraciones a la venta, el precio de un deporte es «Desde» la más barata", () => {
+  const boxeo = plan("boxeo", 160000);
+  const withMonths: PlanSummary = {
+    ...boxeo,
+    product: {
+      slug: "plan-boxeo",
+      priceCop: 160000,
+      options: [
+        { months: 1, accessDays: 30, priceCop: 25000 },
+        { months: 12, accessDays: 365, priceCop: 160000 },
+      ],
+    },
+  };
+  expect(singlePlanPrice([withMonths, plan("running", 160000)])).toEqual({
+    priceCop: 25000,
+    varies: true,
+  });
 });

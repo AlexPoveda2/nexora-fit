@@ -4,14 +4,16 @@ import { MAX_PRICE_COP, MIN_PRICE_COP, PRICE_RANGE_MESSAGE, type Product } from 
 
 import { describeChanges } from "./describe-changes";
 
+// Sin duraciones (acceso directo): se editan el precio y los días.
 const product: Product = {
   id: "p1",
-  slug: "plan-boxeo",
-  name: "Plan Boxeo",
-  type: "plan",
+  slug: "acceso-directo",
+  name: "Acceso directo",
+  type: "direct_access",
   priceCop: 160_000,
   accessDays: 365,
   active: true,
+  options: [],
 };
 // Intl separa "$" y la cifra con un espacio duro.
 const plain = (text: string) => text.replace(/ /g, " ");
@@ -33,4 +35,30 @@ it("el mensaje del tope de precio coincide con MIN/MAX formateados", () => {
   expect(PRICE_RANGE_MESSAGE).toBe(
     plain(`El precio va de ${formatCop(MIN_PRICE_COP)} a ${formatCop(MAX_PRICE_COP)}.`),
   );
+});
+
+it("describe los cambios de las duraciones", () => {
+  const plan: Product = {
+    ...product,
+    type: "plan",
+    options: [
+      { months: 1, accessDays: 30, priceCop: 13_000, active: false },
+      { months: 12, accessDays: 365, priceCop: 160_000, active: true },
+    ],
+  };
+  expect(
+    describeChanges(
+      {
+        options: [
+          { months: 1, priceCop: 25_000, active: true },
+          { months: 12, active: false },
+        ],
+      },
+      plan,
+    ).map(plain),
+  ).toEqual([
+    "1 mes: $ 13.000 → $ 25.000",
+    "1 mes: se pone a la venta.",
+    "1 año: deja de venderse.",
+  ]);
 });

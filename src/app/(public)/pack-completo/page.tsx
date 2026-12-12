@@ -40,12 +40,7 @@ export default async function PackPage() {
       )}
       <Includes />
       {pack && (
-        <OfferCta
-          title="Empieza hoy con todo"
-          product={pack}
-          beforeCop={pack.fullPriceCop}
-          action="Comprar pack completo"
-        />
+        <OfferCta title="Empieza hoy con todo" product={pack} action="Comprar pack completo" />
       )}
     </>
   );

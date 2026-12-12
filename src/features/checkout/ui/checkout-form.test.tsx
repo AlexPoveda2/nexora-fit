@@ -29,7 +29,10 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
 }
 
 function renderForm(fakes: Parameters<typeof renderWithContainer>[1] = {}) {
-  return renderWithContainer(<CheckoutForm productSlug="plan-boxeo" totalCop={160000} />, fakes);
+  return renderWithContainer(
+    <CheckoutForm productSlug="plan-boxeo" months={12} accessDays={365} totalCop={160000} />,
+    fakes,
+  );
 }
 
 it("con los datos completos crea la orden con el token del captcha y abre el Widget", async () => {
@@ -45,6 +48,7 @@ it("con los datos completos crea la orden con el token del captcha y abre el Wid
   expect(checkout.orders).toEqual([
     {
       productSlug: "plan-boxeo",
+      months: 12,
       name: "Laura Gómez",
       email: "laura@correo.com",
       whatsapp: "+573001234567",
@@ -229,6 +233,8 @@ it("con sesión, llena nombre y correo y deja el correo fijo", async () => {
   renderWithContainer(
     <CheckoutForm
       productSlug="pack-completo"
+      months={12}
+      accessDays={365}
       totalCop={80000}
       student={{ name: "Laura Gómez", email: "laura@correo.com" }}
       hasCredit
@@ -259,6 +265,8 @@ describe("con sesión, «¿Comprar con otro correo?» (#194)", () => {
     renderWithContainer(
       <CheckoutForm
         productSlug="pack-completo"
+        months={12}
+        accessDays={365}
         totalCop={80000}
         student={laura}
         hasCredit={hasCredit}
@@ -305,7 +313,14 @@ describe("con sesión, «¿Comprar con otro correo?» (#194)", () => {
     jest.spyOn(paymentWidget, "open").mockReturnValue(opening);
     const checkout = new FakeCheckoutRepository({ student: laura });
     renderWithContainer(
-      <CheckoutForm productSlug="pack-completo" totalCop={80000} student={laura} hasCredit />,
+      <CheckoutForm
+        productSlug="pack-completo"
+        months={12}
+        accessDays={365}
+        totalCop={80000}
+        student={laura}
+        hasCredit
+      />,
       { checkout, paymentWidget, captcha: new FakeCaptchaProvider() },
     );
     const user = userEvent.setup();
@@ -387,10 +402,13 @@ describe("tras recargar, con una orden pendiente de este navegador (#168)", () =
     const user = userEvent.setup();
     const checkout = new FakeCheckoutRepository({ currentOrders: [pending] });
     const paymentWidget = new FakePaymentWidget();
-    renderWithContainer(<CheckoutForm productSlug="plan-boxeo" totalCop={240000} />, {
-      checkout,
-      paymentWidget,
-    });
+    renderWithContainer(
+      <CheckoutForm productSlug="plan-boxeo" months={12} accessDays={365} totalCop={240000} />,
+      {
+        checkout,
+        paymentWidget,
+      },
+    );
 
     await fillValidForm(user);
     await user.click(screen.getByRole("button", { name: /Pagar/ }));

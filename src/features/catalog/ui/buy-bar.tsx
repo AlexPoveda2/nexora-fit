@@ -1,11 +1,13 @@
 import Link from "next/link";
 
+import { checkoutHref } from "@/shared/domain/durations";
 import { formatCop } from "@/shared/lib/format-cop";
 import { BottomBar } from "@/shared/ui/bottom-bar";
 import { Button } from "@/shared/ui/button";
-import { PriceTag } from "@/shared/ui/price-tag";
 
-import type { ProductRef } from "../domain/catalog";
+import { advertisedPrice, type ProductRef } from "../domain/catalog";
+
+import { ProductPrice } from "./product-price";
 
 type BuyBarProps = {
   planName: string;
@@ -22,6 +24,7 @@ type BuyBarProps = {
 // - Barra fija abajo, solo por debajo de lg: precio y "Comprar" siempre a mano. Lleva
 //   `data-buy-bar` para que el <body> reserve su alto (layout raíz) y no tape el footer.
 export function BuyBar({ planName, product, pack }: BuyBarProps) {
+  const packPrice = pack ? advertisedPrice(pack) : null;
   return (
     <>
       <section
@@ -33,15 +36,15 @@ export function BuyBar({ planName, product, pack }: BuyBarProps) {
         </h2>
         {product ? (
           <>
-            <PriceTag priceCop={product.priceCop} />
+            <ProductPrice product={product} showDurations />
             <Button asChild variant="cta" size="lg" className="w-full">
-              <Link href={`/checkout/${product.slug}`}>Comprar plan de {planName}</Link>
+              <Link href={checkoutHref(product.slug)}>Comprar plan de {planName}</Link>
             </Button>
           </>
         ) : (
           <p className="text-muted-foreground">Pronto a la venta</p>
         )}
-        {pack && (
+        {pack && packPrice && (
           <Link
             href="/pack-completo"
             className="inline-flex min-h-11 items-center self-start text-sm underline underline-offset-4 hover:no-underline"
@@ -49,8 +52,8 @@ export function BuyBar({ planName, product, pack }: BuyBarProps) {
             {/* Un solo hijo: en un flex, el espacio antes del precio se perdería. min-h-11 da
                 los 44 px de objetivo táctil («Accesibilidad» de UX.md del design system). */}
             <span>
-              o llévate el pack completo por{" "}
-              <span className="whitespace-nowrap">{formatCop(pack.priceCop)}</span>
+              o llévate el pack completo {packPrice.from ? "desde" : "por"}{" "}
+              <span className="whitespace-nowrap">{formatCop(packPrice.priceCop)}</span>
             </span>
           </Link>
         )}
@@ -64,9 +67,9 @@ export function BuyBar({ planName, product, pack }: BuyBarProps) {
           {/* 64 px con el borde incluido («Elementos fijos» de VISUAL.md), igual al padding que
               reserva el body. */}
           <div className="mx-auto flex h-[calc(4rem-1px)] w-full max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
-            <PriceTag priceCop={product.priceCop} size="sm" />
+            <ProductPrice product={product} size="sm" />
             <Button asChild variant="cta">
-              <Link href={`/checkout/${product.slug}`} aria-label={`Comprar plan de ${planName}`}>
+              <Link href={checkoutHref(product.slug)} aria-label={`Comprar plan de ${planName}`}>
                 Comprar
               </Link>
             </Button>

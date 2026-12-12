@@ -20,7 +20,11 @@ const day: SampleDay = {
   hiddenBlocks: 2,
 };
 
-const product = { slug: "plan-boxeo", priceCop: 160000 };
+const product = {
+  slug: "plan-boxeo",
+  priceCop: 160000,
+  options: [{ months: 12, accessDays: 365, priceCop: 160000 }],
+};
 
 function renderPreview(overrides: Partial<SampleDay> = {}, withProduct = true) {
   return render(

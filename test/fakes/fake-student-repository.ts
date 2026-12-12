@@ -37,7 +37,7 @@ export const sampleOverview: Overview = {
     },
     { slug: "running", name: "Running", unlock: null },
   ],
-  packUpgrade: { productSlug: "pack-completo", totalCop: 240_000 },
+  packUpgrade: { productSlug: "pack-completo", totalCop: 240_000, months: 12 },
   directAccess: { active: true, daysLeft: 21, questionnaireCompleted: false },
 };
 

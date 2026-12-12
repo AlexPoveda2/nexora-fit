@@ -27,6 +27,8 @@ export function isTerminal(status: OrderStatus): boolean {
 /** Datos del formulario de checkout para crear la orden (`POST /orders`). */
 export type OrderRequest = {
   productSlug: string;
+  /** La duración elegida (politicas.md `DUR-1`); `null` en lo que no tiene duraciones. */
+  months: number | null;
   name: string;
   email: string;
   /** Opcional en el formulario (planeación §5.3). */
@@ -103,6 +105,11 @@ export type CurrentOrder = {
   reference: string;
   status: OrderStatus;
   product: { slug: string; name: string };
+  /**
+   * Los días de acceso que cobra la orden (la duración elegida), o `null` si el producto ya no
+   * existe (#264 del back).
+   */
+  accessDays: number | null;
   /** `null` mientras la orden no esté aprobada. */
   result: CheckoutResult | null;
   /**
@@ -114,8 +121,9 @@ export type CurrentOrder = {
 
 /**
  * La orden pendiente de este navegador que se puede reabrir desde el checkout de `productSlug`
- * con `email` (p. ej. tras recargar la página), o `null`. Tiene que ser del mismo producto y del
- * mismo correo (el crédito de la mejora al pack depende del correo), no estar por vencer y no
+ * con `email` (p. ej. tras recargar la página), o `null`. Tiene que ser del mismo producto, de la
+ * misma duración (`accessDays`: una orden de 1 mes no paga los 12 que se eligieron) y del mismo
+ * correo (el crédito de la mejora al pack depende del correo), no estar por vencer y no
  * cobrar más que el total que muestra la página (`shownTotalCop`): puede ser menos, porque la
  * orden pendiente tiene reservado el crédito y la cotización ya no lo descuenta. Solo se usa al
  * pulsar «Pagar»: una orden puede seguir `pending` mientras PSE o Nequi terminan, y reabrirla
@@ -123,11 +131,12 @@ export type CurrentOrder = {
  */
 export function reopenableOrder(
   current: CurrentOrder | null,
-  wanted: { productSlug: string; email: string; shownTotalCop: number },
+  wanted: { productSlug: string; accessDays: number; email: string; shownTotalCop: number },
   now: number,
 ): PayableOrder | null {
   if (current?.status !== "pending" || current.payment === null) return null;
   if (current.product.slug !== wanted.productSlug) return null;
+  if (current.accessDays !== wanted.accessDays) return null;
   const { customerData, amountInCents } = current.payment;
   if (customerData.email.trim().toLowerCase() !== wanted.email.trim().toLowerCase()) return null;
   // En centavos, como los firma la API: no se convierte el monto del Widget.

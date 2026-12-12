@@ -1,4 +1,4 @@
-import type { PlanSummary } from "./catalog";
+import { advertisedPrice, type PlanSummary } from "./catalog";
 import type { LevelSummary, PublicPlan } from "./public-plan";
 
 // Cifras de la landing. Todas salen de la API (/catalog y /plans/{slug}): la landing no inventa
@@ -15,18 +15,22 @@ export function videosLabel(count: number): string {
 }
 
 /**
- * Precio de un deporte suelto para la sección de precios: el menor de los planes a la venta y si
- * hay otros más caros (entonces se muestra «Desde»). `null` si ningún plan tiene producto activo.
- * No es una cuenta con precios (guía front §7): solo se elige uno de los que entrega la API.
+ * Precio de un deporte suelto para la sección de precios: el menor de los planes a la venta (en
+ * su duración más barata) y si hay otros más caros u otras duraciones (entonces se muestra
+ * «Desde»). `null` si ningún plan tiene producto activo. No es una cuenta con precios (guía front
+ * §7): solo se elige uno de los que entrega la API.
  */
 export function singlePlanPrice(plans: readonly PlanSummary[]): {
   priceCop: number;
   varies: boolean;
 } | null {
-  const prices = plans.flatMap((plan) => (plan.product ? [plan.product.priceCop] : []));
-  if (prices.length === 0) return null;
-  const lowest = Math.min(...prices);
-  return { priceCop: lowest, varies: prices.some((price) => price !== lowest) };
+  const advertised = plans.flatMap((plan) => (plan.product ? [advertisedPrice(plan.product)] : []));
+  if (advertised.length === 0) return null;
+  const lowest = Math.min(...advertised.map((price) => price.priceCop));
+  return {
+    priceCop: lowest,
+    varies: advertised.some((price) => price.from || price.priceCop !== lowest),
+  };
 }
 
 /** Lista de chequeo de un nivel en la tarjeta del deporte (sin el conteo de videos). */

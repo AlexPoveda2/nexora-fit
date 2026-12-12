@@ -5,10 +5,20 @@
 /** El alumno con sesión en este navegador: con él se compra (y se aplica el crédito). */
 export type SessionStudent = { name: string; email: string };
 
+/** Una duración a la venta (politicas.md `DUR-1`), con el precio sin crédito. */
+export type DurationOption = { months: number; accessDays: number; priceCop: number };
+
 export type Quote = {
   slug: string;
   name: string;
-  /** Días de acceso que da la compra (365 en planes y pack, 30 en acceso directo). */
+  /**
+   * La duración cotizada (1, 3, 6 o 12 meses), o `null` en el acceso directo y el plan
+   * personalizado, que no tienen duraciones para elegir.
+   */
+  months: number | null;
+  /** Las duraciones a la venta, de la más corta a la más larga; vacío si no se elige. */
+  options: DurationOption[];
+  /** Días de acceso que da la compra en la duración cotizada. */
   accessDays: number;
   /** Slugs de los planes que desbloquea (`["boxeo"]`, los 4 en el pack, vacío en acceso directo). */
   includes: string[];
@@ -17,6 +27,13 @@ export type Quote = {
   totalCop: number;
   /** Por qué hay crédito ("Ya pagaste Boxeo"), o `null` si no hay. */
   creditReason: string | null;
+  /**
+   * Lo que le queda sin usar a sus planes sueltos y no cabe en esta duración del pack: se pierde
+   * si sigue con ella (politicas.md `PAK-5`). 0 si no se pierde nada.
+   */
+  creditLostCop: number;
+  /** La duración más corta, más larga que esta, en la que no pierde nada; `null` si ninguna. */
+  suggestedMonths: number | null;
   /**
    * Hay una sesión de alumno válida en este navegador (#239 del back). Solo entonces se pide
    * `/me` para llenar nombre y correo: un visitante no deja un 401 en la consola.
