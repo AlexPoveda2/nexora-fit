@@ -10,7 +10,7 @@ function questions() {
 it("lista las 8 preguntas de la planeación en orden, todas cerradas", () => {
   render(<Faq directAccessDays={30} />);
 
-  expect(screen.getByRole("heading", { level: 2, name: "Preguntas frecuentes" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 2, name: "Antes de empezar" })).toBeVisible();
   expect(questions()).toHaveLength(8);
   expect(questions()[5]).toHaveAccessibleName("¿Por cuánto tiempo tengo acceso?");
   questions().forEach((question) => expect(question).toHaveAttribute("aria-expanded", "false"));
