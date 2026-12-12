@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/shared/ui/button";
-import { Container } from "@/shared/ui/container";
 
+import { AccessPanel } from "./access-panel";
+import { CodeHelp } from "./code-help";
 import { RecoverForm } from "./recover-form";
 import { RedeemForm } from "./redeem-form";
 
@@ -24,9 +25,11 @@ const COPY: Record<Mode, { title: string; intro: string }> = {
 };
 
 /**
- * /acceder (planeación §5.2): tema claro, una columna `max-w-md` centrada (VISUAL.md del design
- * system). Entrar con el código es la forma principal; «¿Perdiste tu código?» cambia a recuperar
- * el acceso por correo en la misma página.
+ * /acceder (planeación §5.2, issue #188): en escritorio, pantalla dividida con el panel de marca a
+ * la izquierda y el formulario (tema claro, `max-w-md`) a la derecha; en celular, una franja con
+ * la foto arriba y el formulario debajo. Ocupa todo el alto entre la barra y el footer. Entrar con
+ * el código es la forma principal; «¿Perdiste tu código?» cambia a recuperar el acceso por correo
+ * en la misma página.
  */
 export function AccessView() {
   const [mode, setMode] = useState<Mode>("redeem");
@@ -49,46 +52,50 @@ export function AccessView() {
   const { title, intro } = COPY[mode];
 
   return (
-    <Container className="py-10 md:py-16">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="font-display text-display-2 tracking-[0.01em] outline-none"
-          >
-            {title}
-          </h1>
-          <p className="text-muted-foreground">{intro}</p>
-        </div>
-        {/* Los dos formularios siguen montados al cambiar: volver no borra el código escrito ni
+    <div className="grid flex-1 grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1">
+      <AccessPanel />
+      <div className="flex items-center justify-center px-4 py-10 md:px-6 md:py-16 lg:px-12">
+        <div className="flex w-full max-w-md flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="font-display text-display-2 tracking-[0.01em] outline-none"
+            >
+              {title}
+            </h1>
+            <p className="text-muted-foreground">{intro}</p>
+          </div>
+          {/* Los dos formularios siguen montados al cambiar: volver no borra el código escrito ni
             el captcha que la API ya pidió. El de recuperar se monta la primera vez que se abre,
             para no cargar Turnstile a quien solo entra con su código. */}
-        <div hidden={mode !== "redeem"} className="flex flex-col gap-6">
-          <RedeemForm />
-          <Button
-            type="button"
-            variant="link"
-            className="h-11 self-center underline"
-            onClick={() => switchTo("recover")}
-          >
-            ¿Perdiste tu código?
-          </Button>
-        </div>
-        {recoverOpened ? (
-          <div hidden={mode !== "recover"} className="flex flex-col gap-6">
-            <RecoverForm />
+          <div hidden={mode !== "redeem"} className="flex flex-col gap-6">
+            <RedeemForm />
+            <CodeHelp />
             <Button
               type="button"
               variant="link"
               className="h-11 self-center underline"
-              onClick={() => switchTo("redeem")}
+              onClick={() => switchTo("recover")}
             >
-              Ya tengo mi código
+              ¿Perdiste tu código?
             </Button>
           </div>
-        ) : null}
+          {recoverOpened ? (
+            <div hidden={mode !== "recover"} className="flex flex-col gap-6">
+              <RecoverForm />
+              <Button
+                type="button"
+                variant="link"
+                className="h-11 self-center underline"
+                onClick={() => switchTo("redeem")}
+              >
+                Ya tengo mi código
+              </Button>
+            </div>
+          ) : null}
+        </div>
       </div>
-    </Container>
+    </div>
   );
 }
