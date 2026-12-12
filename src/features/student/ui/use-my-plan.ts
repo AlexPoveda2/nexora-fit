@@ -26,14 +26,18 @@ export function useMyPlan(slug: string) {
  * se guarda no se vuelve a pedir (foco de la ventana, remontar): la respuesta pisaría el cambio
  * optimista. Al terminar, la mutación lo invalida.
  */
-export function usePlanLevel(slug: string, level: LevelName) {
+export function usePlanLevel(
+  slug: string,
+  level: LevelName,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   const { student } = useContainer();
   const saving = useLevelSaving(slug, level);
   return useQuery({
     queryKey: [...LEVEL_QUERY_KEY, slug, level],
     queryFn: () => student.level(slug, level),
     staleTime: 60_000,
-    enabled: !saving,
+    enabled: enabled && !saving,
   });
 }
 
