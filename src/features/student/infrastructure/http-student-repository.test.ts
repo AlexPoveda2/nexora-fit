@@ -40,7 +40,7 @@ const overviewResponse = {
       unlock: null,
     },
   ],
-  pack_upgrade: { product_slug: "pack-completo", total_cop: 240000 },
+  pack_upgrade: { product_slug: "pack-completo", total_cop: 240000, months: 12 },
   direct_access: { active: true, days_left: 3, questionnaire_completed: false },
 };
 
@@ -73,7 +73,7 @@ it("overview pide GET /me/overview y separa los planes comprados de los bloquead
       },
       { slug: "running", name: "Running", unlock: null },
     ],
-    packUpgrade: { productSlug: "pack-completo", totalCop: 240_000 },
+    packUpgrade: { productSlug: "pack-completo", totalCop: 240_000, months: 12 },
     directAccess: { active: true, daysLeft: 3, questionnaireCompleted: false },
   });
 });
@@ -93,13 +93,16 @@ it("sin pack ni acceso directo, los deja en null", async () => {
 it("mapea la renovación cuando llega", async () => {
   const [boxeo] = overviewResponse.plans;
   const get = jest.fn().mockResolvedValue({
-    data: { ...overviewResponse, plans: [{ ...boxeo, renewal: { product_slug: "plan-boxeo" } }] },
+    data: {
+      ...overviewResponse,
+      plans: [{ ...boxeo, renewal: { product_slug: "plan-boxeo", months: 3 } }],
+    },
   });
   const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
 
   const overview = await repo.overview();
 
-  expect(overview.ownedPlans[0]?.renewal).toEqual({ productSlug: "plan-boxeo" });
+  expect(overview.ownedPlans[0]?.renewal).toEqual({ productSlug: "plan-boxeo", months: 3 });
 });
 
 it("falla si un plan comprado llega sin vencimiento o progreso, en vez de inventarlos", async () => {

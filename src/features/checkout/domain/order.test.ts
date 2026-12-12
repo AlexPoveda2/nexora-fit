@@ -38,7 +38,12 @@ describe("canReopenOrder", () => {
 describe("reopenableOrder", () => {
   const now = Date.parse(sampleCreatedOrder.payment.expirationTime) - 10 * 60_000;
 
-  const wanted = { productSlug: "plan-boxeo", email: "laura@correo.com", shownTotalCop: 160000 };
+  const wanted = {
+    productSlug: "plan-boxeo",
+    accessDays: 365,
+    email: "laura@correo.com",
+    shownTotalCop: 160000,
+  };
 
   it("la pendiente del mismo producto y correo (sin importar mayúsculas ni espacios)", () => {
     expect(
@@ -76,6 +81,16 @@ describe("reopenableOrder", () => {
     ).toBeNull();
     expect(
       reopenableOrder(samplePendingOrderWithWidget, { ...wanted, email: "otra@correo.com" }, now),
+    ).toBeNull();
+  });
+
+  it("ninguna si es de otra duración, o no se sabe de cuál (#264 del back)", () => {
+    // Una orden pendiente de 1 mes no paga los 12 meses que se eligieron, aunque cobre menos.
+    expect(
+      reopenableOrder({ ...samplePendingOrderWithWidget, accessDays: 30 }, wanted, now),
+    ).toBeNull();
+    expect(
+      reopenableOrder({ ...samplePendingOrderWithWidget, accessDays: null }, wanted, now),
     ).toBeNull();
   });
 

@@ -2,8 +2,16 @@ import { render, screen, within } from "@testing-library/react";
 
 import { BuyBar } from "./buy-bar";
 
-const product = { slug: "plan-boxeo", priceCop: 160000 };
-const pack = { slug: "pack-completo", priceCop: 240000 };
+const product = {
+  slug: "plan-boxeo",
+  priceCop: 160000,
+  options: [{ months: 12, accessDays: 365, priceCop: 160000 }],
+};
+const pack = {
+  slug: "pack-completo",
+  priceCop: 240000,
+  options: [{ months: 12, accessDays: 365, priceCop: 240000 }],
+};
 
 it("lleva al checkout del plan desde la tarjeta y desde la barra fija", () => {
   render(<BuyBar planName="Boxeo" product={product} pack={pack} />);

@@ -5,11 +5,13 @@ import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Container } from "@/shared/ui/container";
+import { checkoutHref } from "@/shared/domain/durations";
 import { PriceTag } from "@/shared/ui/price-tag";
 
 import type { PackOffer, PlanSummary } from "../domain/catalog";
 import { singlePlanPrice } from "../domain/landing";
 import { Eyebrow } from "./eyebrow";
+import { ProductPrice } from "./product-price";
 
 const SINGLE_PERKS = [
   "Todos los niveles del deporte",
@@ -63,10 +65,7 @@ export function Pricing({ plans, pack }: { plans: PlanSummary[]; pack: PackOffer
                   El que tú elijas
                 </h3>
               </div>
-              <div>
-                {single.varies && <p className="text-muted-foreground text-sm">Desde</p>}
-                <PriceTag priceCop={single.priceCop} />
-              </div>
+              <PriceTag priceCop={single.priceCop} from={single.varies} />
               <Perks items={SINGLE_PERKS} />
               <Button asChild variant="outline" size="lg" className="mt-auto w-full">
                 <Link href="/#deportes">Elegir mi deporte</Link>
@@ -83,12 +82,12 @@ export function Pricing({ plans, pack }: { plans: PlanSummary[]; pack: PackOffer
                   Pack completo
                 </h3>
               </div>
-              <PriceTag priceCop={pack.priceCop} beforeCop={pack.fullPriceCop} tone="on-cta" />
+              <ProductPrice product={pack} tone="on-cta" showDurations />
               <Perks items={PACK_PERKS} />
               <div className="mt-auto flex flex-col items-center gap-2">
                 {/* Anillo de foco blanco y opaco: el de por defecto (al 50 %) no se ve sobre el rojo. */}
                 <Button asChild size="lg" className="dark focus-visible:ring-cta-foreground w-full">
-                  <Link href={`/checkout/${pack.slug}`}>Comprar pack completo</Link>
+                  <Link href={checkoutHref(pack.slug)}>Comprar pack completo</Link>
                 </Button>
                 <Link
                   href="/pack-completo"

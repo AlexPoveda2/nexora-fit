@@ -256,7 +256,11 @@ it("«Vence en N días» cuenta hasta el último día, no hasta ends_at (#179)",
   const overview: Overview = {
     ...sampleOverview,
     ownedPlans: [
-      { ...sampleOverview.ownedPlans[0]!, expiresAt, renewal: { productSlug: "plan-boxeo" } },
+      {
+        ...sampleOverview.ownedPlans[0]!,
+        expiresAt,
+        renewal: { productSlug: "plan-boxeo", months: null },
+      },
     ],
   };
   setup(new FakeStudentRepository({ overview }));
@@ -268,12 +272,16 @@ it("«Vence en N días» cuenta hasta el último día, no hasta ends_at (#179)",
   ).toBeInTheDocument();
 });
 
-it("un plan por vencer avisa cuántos días le quedan y lleva a renovarlo", async () => {
+it("un plan por vencer avisa cuántos días le quedan y lleva a renovarlo con su duración", async () => {
   const expiresAt = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
   const overview: Overview = {
     ...sampleOverview,
     ownedPlans: [
-      { ...sampleOverview.ownedPlans[0]!, expiresAt, renewal: { productSlug: "plan-boxeo" } },
+      {
+        ...sampleOverview.ownedPlans[0]!,
+        expiresAt,
+        renewal: { productSlug: "plan-boxeo", months: 3 },
+      },
       sampleOverview.ownedPlans[1]!,
     ],
   };
@@ -283,7 +291,7 @@ it("un plan por vencer avisa cuántos días le quedan y lleva a renovarlo", asyn
   expect(within(boxeo).getByText("Vence en 5 días")).toBeInTheDocument();
   expect(within(boxeo).getByRole("link", { name: "Renovar Boxeo" })).toHaveAttribute(
     "href",
-    "/checkout/plan-boxeo",
+    "/checkout/plan-boxeo?meses=3",
   );
   // Sin `renewal`, ni insignia ni botón.
   const calistenia = screen.getByRole("article", { name: "Calistenia" });
@@ -295,7 +303,7 @@ it("ofrece completar el pack por el total de la API", async () => {
     new FakeStudentRepository({
       overview: {
         ...sampleOverview,
-        packUpgrade: { productSlug: "pack-completo", totalCop: 80_000 },
+        packUpgrade: { productSlug: "pack-completo", totalCop: 80_000, months: 12 },
       },
     }),
   );
@@ -303,8 +311,11 @@ it("ofrece completar el pack por el total de la API", async () => {
   const card = await screen.findByRole("article", { name: "Pack completo" });
   expect(
     within(card).getByRole("link", { name: /Completa el pack por \$\s80\.000/ }),
-  ).toHaveAttribute("href", "/checkout/pack-completo");
+  ).toHaveAttribute("href", "/checkout/pack-completo?meses=12");
   expect(within(card).getByText(/ya descuenta lo que pagaste/)).toBeInTheDocument();
+  expect(
+    within(card).getByText(/Acceso por 1 año; al pagar puedes elegir otra duración/),
+  ).toBeInTheDocument();
 });
 
 it("sin `pack_upgrade` no hay tarjeta del pack", async () => {

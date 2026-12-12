@@ -53,3 +53,11 @@ it("sobre la sección roja la insignia va blanca con texto rojo", () => {
   expect(badge).toHaveClass("bg-cta-foreground", "text-cta");
   expect(badge).not.toHaveClass("bg-cta");
 });
+
+it("con «Desde» lo dice antes del tachado y del precio", () => {
+  render(<PriceTag priceCop={40_000} beforeCop={100_000} from />);
+
+  expect(screen.getByRole("paragraph")).toHaveTextContent(
+    /^Desde\s*Antes \$\s100\.000, ahora \$\s40\.000/,
+  );
+});

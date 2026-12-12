@@ -5,10 +5,11 @@ import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { buttonVariants } from "@/shared/ui/button";
 import { Container } from "@/shared/ui/container";
-import { PriceTag } from "@/shared/ui/price-tag";
 
 import type { PlanSummary } from "../domain/catalog";
 import { formatLevels } from "../domain/levels";
+
+import { ProductPrice } from "./product-price";
 
 // Deportes (planeación §3.5, COMPONENTES.md del design system): sección oscura con una tarjeta por
 // plan. `id="deportes"` es el destino de "Ver planes" (hero) y de "Planes" (barra superior).
@@ -82,7 +83,7 @@ function SportCard({ plan, showPrice }: { plan: PlanSummary; showPrice: boolean 
         <div className="mt-auto flex flex-col gap-4 pt-2">
           {showPrice &&
             (plan.product ? (
-              <PriceTag priceCop={plan.product.priceCop} size="sm" />
+              <ProductPrice product={plan.product} size="sm" />
             ) : (
               <p className="text-muted-foreground text-sm">Pronto a la venta</p>
             ))}

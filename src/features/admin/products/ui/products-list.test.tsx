@@ -45,15 +45,15 @@ it("lista los productos con tipo, precio, duración y estado", async () => {
   const row = within(table).getByRole("row", { name: /Plan Calistenia/ });
   expect(within(row).getByText("Plan")).toBeInTheDocument();
   expect(within(row).getByText(/160\.000/)).toBeInTheDocument();
-  expect(within(row).getByText("365 días")).toBeInTheDocument();
+  expect(within(row).getByText("1 año")).toBeInTheDocument();
   expect(within(row).getByText("Inactivo")).toBeInTheDocument();
   const direct = within(table).getByRole("row", { name: /Acceso directo/ });
   expect(within(direct).getByText("30 días")).toBeInTheDocument();
 });
 
-it("cambia el precio y la duración tras confirmar", async () => {
+it("sin duraciones (acceso directo), cambia el precio y los días tras confirmar", async () => {
   const { user, products } = setup();
-  const dialog = await openEditor(user, "Plan Boxeo");
+  const dialog = await openEditor(user, "Acceso directo");
 
   const price = within(dialog).getByLabelText("Precio (COP)");
   await user.clear(price);
@@ -61,23 +61,25 @@ it("cambia el precio y la duración tras confirmar", async () => {
   expect(within(dialog).getByText(/Se cobra \$\s180\.000\./)).toBeInTheDocument();
   const days = within(dialog).getByLabelText("Duración del acceso (días)");
   await user.clear(days);
-  await user.type(days, "30");
+  await user.type(days, "45");
   await user.click(within(dialog).getByRole("button", { name: "Revisar cambios" }));
 
-  const confirm = screen.getByRole("alertdialog", { name: "¿Cambiar Plan Boxeo?" });
-  expect(within(confirm).getByText(/Precio: \$\s160\.000 → \$\s180\.000/)).toBeInTheDocument();
-  expect(within(confirm).getByText("Duración: 365 días → 30 días")).toBeInTheDocument();
+  const confirm = screen.getByRole("alertdialog", { name: "¿Cambiar Acceso directo?" });
+  expect(within(confirm).getByText(/Precio: \$\s80\.000 → \$\s180\.000/)).toBeInTheDocument();
+  expect(within(confirm).getByText("Duración: 30 días → 45 días")).toBeInTheDocument();
   expect(products.callsTo("update")).toEqual([]);
   await user.click(within(confirm).getByRole("button", { name: "Guardar cambios" }));
 
-  expect(await screen.findByText("Plan Boxeo actualizado")).toBeInTheDocument();
-  expect(products.callsTo("update")).toEqual([["p-boxeo", { priceCop: 180_000, accessDays: 30 }]]);
+  expect(await screen.findByText("Acceso directo actualizado")).toBeInTheDocument();
+  expect(products.callsTo("update")).toEqual([
+    ["p-directo", { priceCop: 180_000, accessDays: 45 }],
+  ]);
   // Después de guardar vuelve a pedir la lista (por si otro admin cambió algo).
   await waitFor(() => expect(products.callsTo("list")).toHaveLength(2));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  const row = within(screen.getByRole("table")).getByRole("row", { name: /Plan Boxeo/ });
+  const row = within(screen.getByRole("table")).getByRole("row", { name: /Acceso directo/ });
   expect(within(row).getByText(/180\.000/)).toBeInTheDocument();
-  expect(within(row).getByText("30 días")).toBeInTheDocument();
+  expect(within(row).getByText("45 días")).toBeInTheDocument();
 });
 
 it("desactivar avisa que deja de venderse; «Volver» no guarda", async () => {
@@ -99,7 +101,7 @@ it("desactivar avisa que deja de venderse; «Volver» no guarda", async () => {
 
 it("sin cambios no se puede revisar; con errores los marca en el campo sin confirmar", async () => {
   const { user } = setup();
-  const dialog = await openEditor(user, "Plan Boxeo");
+  const dialog = await openEditor(user, "Acceso directo");
   const review = within(dialog).getByRole("button", { name: "Revisar cambios" });
   expect(review).toBeDisabled();
 
@@ -123,7 +125,7 @@ it("un tope de la API vuelve al campo que lo causó", async () => {
     },
   });
   const { user } = setup(products);
-  const dialog = await openEditor(user, "Plan Boxeo");
+  const dialog = await openEditor(user, "Acceso directo");
 
   const days = within(dialog).getByLabelText("Duración del acceso (días)");
   await user.clear(days);
@@ -157,6 +159,60 @@ it("otro error se muestra en la confirmación y se puede reintentar", async () =
   await user.click(within(confirm).getByRole("button", { name: "Guardar cambios" }));
   expect(await screen.findByText("Acceso directo actualizado")).toBeInTheDocument();
   expect(products.callsTo("update")).toHaveLength(2);
+});
+
+describe("duraciones de un plan o el pack (politicas.md DUR-1, DUR-6)", () => {
+  it("pone a la venta una duración con su precio tras confirmar", async () => {
+    const { user, products } = setup();
+    const dialog = await openEditor(user, "Plan Boxeo");
+    // Los días son fijos: no hay campo para cambiarlos.
+    expect(within(dialog).queryByLabelText("Duración del acceso (días)")).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("checkbox", { name: /1 mes/ }));
+    const price = within(dialog).getByLabelText("Precio de 1 mes (COP)");
+    await user.clear(price);
+    await user.type(price, "25.000");
+    await user.click(within(dialog).getByRole("button", { name: "Revisar cambios" }));
+
+    const confirm = screen.getByRole("alertdialog", { name: "¿Cambiar Plan Boxeo?" });
+    expect(within(confirm).getByText(/1 mes: \$\s13\.333 → \$\s25\.000/)).toBeInTheDocument();
+    expect(within(confirm).getByText("1 mes: se pone a la venta.")).toBeInTheDocument();
+    await user.click(within(confirm).getByRole("button", { name: "Guardar cambios" }));
+
+    expect(await screen.findByText("Plan Boxeo actualizado")).toBeInTheDocument();
+    expect(products.callsTo("update")).toEqual([
+      ["p-boxeo", { options: [{ months: 1, priceCop: 25_000, active: true }] }],
+    ]);
+    const row = within(screen.getByRole("table")).getByRole("row", { name: /Plan Boxeo/ });
+    expect(within(row).getByText("1 mes · 1 año")).toBeInTheDocument();
+  });
+
+  it("no deja quitar de la venta todas las duraciones", async () => {
+    const { user, products } = setup();
+    const dialog = await openEditor(user, "Plan Boxeo");
+
+    await user.click(within(dialog).getByRole("checkbox", { name: /1 año/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Revisar cambios" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Deja al menos una duración a la venta.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("checkbox", { name: /1 mes/ })).toHaveFocus();
+    expect(products.callsTo("update")).toEqual([]);
+  });
+
+  it("un precio fuera de rango se marca en su duración", async () => {
+    const { user } = setup();
+    const dialog = await openEditor(user, "Pack completo");
+
+    const price = within(dialog).getByLabelText("Precio de 3 meses (COP)");
+    await user.clear(price);
+    await user.type(price, "1.000");
+    await user.click(within(dialog).getByRole("button", { name: "Revisar cambios" }));
+
+    expect(price).toHaveAttribute("aria-invalid", "true");
+    expect(price).toHaveFocus();
+    expect(within(dialog).getByText(PRICE_RANGE_MESSAGE)).toBeInTheDocument();
+  });
 });
 
 it("si la lista falla, ofrece reintentar", async () => {

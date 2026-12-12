@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 
+import { checkoutHref, monthsForDays } from "@/shared/domain/durations";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { OVERVIEW_QUERY_KEY, STUDENT_HOME_PATH } from "@/shared/lib/student-session";
 import { cn } from "@/shared/lib/utils";
@@ -41,9 +42,14 @@ function EnterWithCodeLink() {
   );
 }
 
-/** A dónde volver a intentar: el checkout del mismo producto, o los planes si ya no existe. */
+/**
+ * A dónde volver a intentar: el checkout del mismo producto con la misma duración, o los planes si
+ * ya no existe.
+ */
 function RetryLink({ order }: { order: CurrentOrder }) {
-  const href = order.product.slug ? `/checkout/${order.product.slug}` : "/#deportes";
+  const href = order.product.slug
+    ? checkoutHref(order.product.slug, monthsForDays(order.accessDays))
+    : "/#deportes";
   return (
     <Button asChild variant="cta" size="lg" className="w-full">
       <Link href={href}>Intentar de nuevo</Link>

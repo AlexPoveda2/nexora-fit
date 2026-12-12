@@ -7,6 +7,7 @@ import type { Product, ProductChanges } from "../domain/product";
 
 type AdminProductResponse = components["schemas"]["AdminProductResponse"];
 type UpdateProductRequest = components["schemas"]["UpdateProductRequest"];
+type DurationChangeRequest = components["schemas"]["DurationChangeRequest"];
 
 function toProduct(data: AdminProductResponse): Product {
   return {
@@ -17,6 +18,12 @@ function toProduct(data: AdminProductResponse): Product {
     priceCop: data.price_cop,
     accessDays: data.access_days,
     active: data.active,
+    options: data.options.map((option) => ({
+      months: option.months,
+      accessDays: option.access_days,
+      priceCop: option.price_cop,
+      active: option.active,
+    })),
   };
 }
 
@@ -34,6 +41,14 @@ export class HttpProductsRepository implements ProductsRepository {
     if (changes.priceCop !== undefined) body.price_cop = changes.priceCop;
     if (changes.accessDays !== undefined) body.access_days = changes.accessDays;
     if (changes.active !== undefined) body.active = changes.active;
+    if (changes.options !== undefined) {
+      body.options = changes.options.map((option) => {
+        const change: DurationChangeRequest = { months: option.months };
+        if (option.priceCop !== undefined) change.price_cop = option.priceCop;
+        if (option.active !== undefined) change.active = option.active;
+        return change;
+      });
+    }
     const { data } = await this.http.patch<AdminProductResponse>(
       `/api/v1/admin/products/${encodeURIComponent(id)}`,
       body,

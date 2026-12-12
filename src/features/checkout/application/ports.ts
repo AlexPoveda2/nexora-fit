@@ -2,8 +2,12 @@ import type { CreatedOrder, CurrentOrder, OrderRequest, PaymentParams } from "..
 import type { Quote, SessionStudent } from "../domain/quote";
 
 export interface CheckoutRepository {
-  /** Precio, crédito y total de un producto. Falla con `PRODUCT_UNAVAILABLE` si no se vende. */
-  quote(productSlug: string): Promise<Quote>;
+  /**
+   * Precio, crédito y total de un producto en `months` (la duración por defecto si es `null`).
+   * Falla con `PRODUCT_UNAVAILABLE` si no se vende y con `DURATION_UNAVAILABLE` si esa duración
+   * no está a la venta.
+   */
+  quote(productSlug: string, months?: number | null): Promise<Quote>;
   /**
    * El alumno de la sesión (`GET /me`), o `null` sin sesión (o vencida): el checkout es público y
    * un 401 aquí no es un error. La cotización y la orden aplican el crédito solo con ese correo.

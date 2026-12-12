@@ -100,14 +100,14 @@ it.each([
   ["declined", "Tu pago fue rechazado"],
   ["expired", "Se acabó el tiempo para pagar"],
 ] as const)(
-  "pago %s: lo dice y deja intentar de nuevo con el mismo producto",
+  "pago %s: lo dice y deja intentar de nuevo con el mismo producto y la misma duración",
   async (status, title) => {
     renderResult(withStatus(status));
 
     expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Intentar de nuevo" })).toHaveAttribute(
       "href",
-      "/checkout/plan-boxeo",
+      "/checkout/plan-boxeo?meses=12",
     );
   },
 );

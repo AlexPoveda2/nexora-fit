@@ -7,14 +7,7 @@ import { OfferCta } from "./offer-cta";
 const pack = sampleCatalog.pack!;
 
 it("repite el precio y lleva al checkout del producto con un solo botón rojo", () => {
-  render(
-    <OfferCta
-      title="Empieza hoy con todo"
-      product={pack}
-      beforeCop={pack.fullPriceCop}
-      action="Comprar pack completo"
-    />,
-  );
+  render(<OfferCta title="Empieza hoy con todo" product={pack} action="Comprar pack completo" />);
 
   expect(screen.getByRole("region", { name: "Empieza hoy con todo" })).toBeInTheDocument();
   expect(screen.getByText("$ 640.000").tagName).toBe("S");

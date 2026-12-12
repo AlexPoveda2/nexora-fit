@@ -7,6 +7,8 @@ import { AppError } from "@/shared/domain/errors";
 export const sampleQuote: Quote = {
   slug: "plan-boxeo",
   name: "Plan Boxeo",
+  months: 12,
+  options: [{ months: 12, accessDays: 365, priceCop: 160000 }],
   accessDays: 365,
   includes: ["boxeo"],
   priceCop: 160000,
@@ -14,6 +16,8 @@ export const sampleQuote: Quote = {
   totalCop: 160000,
   creditReason: null,
   hasSession: false,
+  creditLostCop: 0,
+  suggestedMonths: null,
 };
 
 /** Orden recién creada con la forma de `POST /orders`. */
@@ -44,6 +48,7 @@ export const samplePendingOrder: CurrentOrder = {
   reference: "NXF-8F3K2M",
   status: "pending",
   product: { slug: "plan-boxeo", name: "Plan Boxeo" },
+  accessDays: 365,
   result: null,
   payment: null,
 };
@@ -62,7 +67,11 @@ export const sampleApprovedOrder: CurrentOrder = {
 };
 
 type FakeCheckoutOptions = {
-  /** Cotizaciones por slug; un slug ausente falla con PRODUCT_UNAVAILABLE, como la API. */
+  /**
+   * Cotizaciones por slug; un slug ausente falla con PRODUCT_UNAVAILABLE, como la API. Otra
+   * duración se busca como `"slug:meses"`; si no está, sale de `options` de la del slug (sin
+   * crédito), y una que no esté en `options` falla con DURATION_UNAVAILABLE.
+   */
   quotes?: Record<string, Quote>;
   createdOrder?: CreatedOrder;
   /**
@@ -88,6 +97,8 @@ export class FakeCheckoutRepository implements CheckoutRepository {
   sessionsStarted = 0;
   currentOrderCalls = 0;
   quoteCalls = 0;
+  /** Las duraciones pedidas, en orden (`null`: la de por defecto). */
+  readonly quotedMonths: (number | null)[] = [];
   sessionStudentCalls = 0;
   sessionsEnded = 0;
 
@@ -116,12 +127,30 @@ export class FakeCheckoutRepository implements CheckoutRepository {
     this.errors = errors;
   }
 
-  async quote(productSlug: string): Promise<Quote> {
+  async quote(productSlug: string, months: number | null = null): Promise<Quote> {
     this.quoteCalls += 1;
+    this.quotedMonths.push(months);
     if (this.errors.quote) throw this.errors.quote;
     const quote = this.quotes.get(productSlug);
     if (!quote) throw new AppError("PRODUCT_UNAVAILABLE", 409);
-    return { ...quote, hasSession: this.hasSession };
+    if (months === null || months === quote.months)
+      return { ...quote, hasSession: this.hasSession };
+    const exact = this.quotes.get(`${productSlug}:${months}`);
+    if (exact) return { ...exact, hasSession: this.hasSession };
+    const option = quote.options.find((candidate) => candidate.months === months);
+    if (!option) throw new AppError("DURATION_UNAVAILABLE", 422);
+    return {
+      ...quote,
+      months,
+      accessDays: option.accessDays,
+      priceCop: option.priceCop,
+      creditCop: 0,
+      totalCop: option.priceCop,
+      creditReason: null,
+      creditLostCop: 0,
+      suggestedMonths: null,
+      hasSession: this.hasSession,
+    };
   }
 
   async sessionStudent(): Promise<SessionStudent | null> {

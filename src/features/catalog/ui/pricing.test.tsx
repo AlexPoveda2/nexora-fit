@@ -42,7 +42,11 @@ it("dice «Desde» si los deportes no cuestan lo mismo", () => {
   const cheaper = {
     ...plans[0]!,
     slug: "running",
-    product: { slug: "plan-running", priceCop: 120000 },
+    product: {
+      slug: "plan-running",
+      priceCop: 120000,
+      options: [{ months: 12, accessDays: 365, priceCop: 120000 }],
+    },
   };
   render(<Pricing plans={[...plans, cheaper]} pack={null} />);
 

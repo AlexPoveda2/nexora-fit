@@ -11,6 +11,10 @@ import type { CheckoutRepository, PaymentWidget } from "../ports";
 
 export type StartCheckoutInput = {
   productSlug: string;
+  /** La duración que muestra la página (la cotizada); `null` si el producto no tiene duraciones. */
+  months: number | null;
+  /** Los días de esa duración: una orden pendiente de otra duración no se reabre. */
+  accessDays: number;
   name: string;
   email: string;
   /** Tal como se escribió; vacío si no lo dio. */
@@ -42,11 +46,14 @@ export type StartCheckoutOptions = {
 export type StartedCheckout = { order: PayableOrder; reopened: boolean };
 
 /**
- * Qué orden se puede reabrir: la del mismo producto y correo (el crédito depende del correo). Un
- * cambio en el nombre o el WhatsApp no crea otra orden: la nueva no tendría el crédito reservado.
+ * Qué orden se puede reabrir: la del mismo producto, duración y correo (el crédito depende del
+ * correo). Un cambio en el nombre o el WhatsApp no crea otra orden: la nueva no tendría el crédito
+ * reservado. Otra duración sí: se paga otro precio por otros días.
  */
-export function orderKey(input: Pick<StartCheckoutInput, "productSlug" | "email">): string {
-  return JSON.stringify([input.productSlug, input.email.trim().toLowerCase()]);
+export function orderKey(
+  input: Pick<StartCheckoutInput, "productSlug" | "months" | "email">,
+): string {
+  return JSON.stringify([input.productSlug, input.months, input.email.trim().toLowerCase()]);
 }
 
 /**
@@ -66,7 +73,7 @@ async function previousState(
 
 /**
  * Crea la orden y abre el Widget con los parámetros que firmó la API (planeación §5.3, pasos 2–4).
- * Antes de crear otra, reabre la que ya hay, con el mismo producto y correo, mientras siga
+ * Antes de crear otra, reabre la que ya hay, con el mismo producto, duración y correo, mientras siga
  * pendiente y no venza (con sesión, el crédito queda reservado en esa orden):
  * - la anterior de esta página (`previous`), cuyo Widget se cerró sin pagar;
  * - si no, la pendiente de este navegador (`GET /checkout/order`), p. ej. tras recargar, si no
@@ -101,6 +108,7 @@ export async function startCheckout(
     if (!input.captchaToken) throw new AppError("CAPTCHA_REQUIRED", 400);
     order = await deps.checkout.createOrder({
       productSlug: input.productSlug,
+      months: input.months,
       name: input.name.trim(),
       email: input.email.trim(),
       whatsapp: normalizeWhatsapp(input.whatsapp),

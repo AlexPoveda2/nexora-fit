@@ -1,6 +1,23 @@
 import type { ProductsRepository } from "@/features/admin/products/application/ports";
-import type { Product, ProductChanges } from "@/features/admin/products/domain/product";
+import type {
+  Product,
+  ProductChanges,
+  ProductDuration,
+} from "@/features/admin/products/domain/product";
 import { AppError } from "@/shared/domain/errors";
+
+/**
+ * Las 4 duraciones como quedaron al migrar (`DUR-7`): 12 meses a la venta con el precio que tenía,
+ * y 1, 3 y 6 meses fuera de la venta con un precio de ejemplo.
+ */
+function migratedOptions(yearPriceCop: number): ProductDuration[] {
+  return [
+    { months: 1, accessDays: 30, priceCop: Math.round(yearPriceCop / 12), active: false },
+    { months: 3, accessDays: 90, priceCop: Math.round(yearPriceCop / 4), active: false },
+    { months: 6, accessDays: 180, priceCop: Math.round(yearPriceCop / 2), active: false },
+    { months: 12, accessDays: 365, priceCop: yearPriceCop, active: true },
+  ];
+}
 
 /** Como los de develop, en el orden de la tienda; Calistenia inactivo para probar ese estado. */
 export const sampleProducts: Product[] = [
@@ -12,6 +29,7 @@ export const sampleProducts: Product[] = [
     priceCop: 160_000,
     accessDays: 365,
     active: true,
+    options: migratedOptions(160_000),
   },
   {
     id: "p-calistenia",
@@ -21,6 +39,7 @@ export const sampleProducts: Product[] = [
     priceCop: 160_000,
     accessDays: 365,
     active: false,
+    options: migratedOptions(160_000),
   },
   {
     id: "p-pack",
@@ -30,6 +49,7 @@ export const sampleProducts: Product[] = [
     priceCop: 240_000,
     accessDays: 365,
     active: true,
+    options: migratedOptions(240_000),
   },
   {
     id: "p-directo",
@@ -39,6 +59,7 @@ export const sampleProducts: Product[] = [
     priceCop: 80_000,
     accessDays: 30,
     active: true,
+    options: [],
   },
 ];
 
@@ -89,7 +110,26 @@ export class FakeProductsRepository implements ProductsRepository {
     if (accessDays !== undefined && (accessDays < 1 || accessDays > 3_650)) {
       throw new AppError("INVALID_PRODUCT", 422, undefined, { field: "access_days" });
     }
-    Object.assign(product, changes);
+    const { options, ...rest } = changes;
+    if (options) {
+      const next = product.options.map((option) => {
+        const change = options.find((candidate) => candidate.months === option.months);
+        return change ? { ...option, ...change } : option;
+      });
+      if (next.some((option) => option.priceCop < 1_500 || option.priceCop > 20_000_000)) {
+        throw new AppError("INVALID_PRODUCT", 422, undefined, { field: "price_cop" });
+      }
+      if (!next.some((option) => option.active)) {
+        throw new AppError("INVALID_PRODUCT", 422, undefined, { field: "active" });
+      }
+      product.options = next;
+      // La de por defecto: 12 meses, o la más larga a la venta.
+      const fallback = [...next].reverse().find((option) => option.active)!;
+      const byDefault = next.find((option) => option.months === 12 && option.active) ?? fallback;
+      product.priceCop = byDefault.priceCop;
+      product.accessDays = byDefault.accessDays;
+    }
+    Object.assign(product, rest);
     return clone(product);
   }
 }

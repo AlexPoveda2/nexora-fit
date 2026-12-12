@@ -38,6 +38,12 @@ function toQuote(response: ProductQuoteResponse): Quote {
   return {
     slug: response.slug,
     name: response.name,
+    months: response.months,
+    options: response.options.map((option) => ({
+      months: option.months,
+      accessDays: option.access_days,
+      priceCop: option.price_cop,
+    })),
     accessDays: response.access_days,
     includes: response.includes,
     priceCop: response.price_cop,
@@ -45,12 +51,15 @@ function toQuote(response: ProductQuoteResponse): Quote {
     totalCop: response.total_cop,
     creditReason: response.credit_reason || null,
     hasSession: response.has_session,
+    creditLostCop: response.credit_lost_cop,
+    suggestedMonths: response.suggested_months,
   };
 }
 
 function toCreateOrderRequest(order: OrderRequest): CreateOrderRequest {
   return {
     product_slug: order.productSlug,
+    months: order.months,
     name: order.name,
     email: order.email,
     // El campo es obligatorio en el contrato; sin WhatsApp va vacío y la API lo guarda así.
@@ -95,6 +104,7 @@ function toCurrentOrder(response: CheckoutStatusResponse): CurrentOrder {
     reference: response.reference,
     status: toOrderStatus(response.status),
     product: { slug: response.product.slug, name: response.product.name },
+    accessDays: response.access_days,
     result: access
       ? { newKey: access.new_key, code: access.code, canStartSession: access.can_start_session }
       : null,
@@ -107,11 +117,13 @@ function toCurrentOrder(response: CheckoutStatusResponse): CurrentOrder {
 export class HttpCheckoutRepository implements CheckoutRepository {
   constructor(private readonly http: AxiosInstance) {}
 
-  async quote(productSlug: string): Promise<Quote> {
+  async quote(productSlug: string, months?: number | null): Promise<Quote> {
     // Un slug fuera del formato no puede ser un producto. La API responde 409
     // PRODUCT_UNAVAILABLE a un slug que no existe, y aquí se responde igual sin llamarla.
     if (!SLUG.test(productSlug)) throw new AppError("PRODUCT_UNAVAILABLE", 409);
-    const { data } = await this.http.get<ProductQuoteResponse>(`/api/v1/products/${productSlug}`);
+    const { data } = await this.http.get<ProductQuoteResponse>(`/api/v1/products/${productSlug}`, {
+      params: months ? { months } : undefined,
+    });
     return toQuote(data);
   }
 

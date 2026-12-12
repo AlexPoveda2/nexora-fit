@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate } from "@/shared/lib/format-date";
+import { formatMonths } from "@/shared/domain/durations";
 import { formatCop } from "@/shared/lib/format-cop";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
@@ -85,7 +86,7 @@ export function PlanCard({ plan }: { plan: OwnedPlan }) {
       <div className="mt-auto flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {plan.renewal ? (
           <Link
-            href={checkoutPath(plan.renewal.productSlug)}
+            href={checkoutPath(plan.renewal.productSlug, plan.renewal.months)}
             className={cn(buttonVariants({ variant: "cta" }), "w-full sm:w-auto")}
           >
             Renovar<span className="sr-only"> {plan.name}</span>
@@ -117,11 +118,14 @@ export function UpgradeCard({ upgrade, hasPlans }: { upgrade: PackUpgrade; hasPl
             {hasPlans
               ? "Todos los planes en uno. El precio ya descuenta lo que pagaste por los tuyos."
               : "Todos los planes en uno."}
+            {upgrade.months
+              ? ` Acceso por ${formatMonths(upgrade.months)}; al pagar puedes elegir otra duración.`
+              : null}
           </p>
         </div>
       </div>
       <Link
-        href={checkoutPath(upgrade.productSlug)}
+        href={checkoutPath(upgrade.productSlug, upgrade.months)}
         className={cn(buttonVariants({ variant: "cta" }), "w-full shrink-0 sm:w-auto")}
       >
         Completa el pack por {formatCop(upgrade.totalCop)}

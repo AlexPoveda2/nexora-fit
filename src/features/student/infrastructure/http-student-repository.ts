@@ -77,7 +77,9 @@ function toOwnedPlan(plan: OverviewPlanSchema): OwnedPlan {
     slug: plan.slug,
     name: plan.name,
     expiresAt: plan.expires_at,
-    renewal: plan.renewal ? { productSlug: plan.renewal.product_slug } : null,
+    renewal: plan.renewal
+      ? { productSlug: plan.renewal.product_slug, months: plan.renewal.months ?? null }
+      : null,
     progress: {
       completedDays: plan.progress.completed_days,
       totalDays: plan.progress.total_days,
@@ -102,15 +104,21 @@ function toLockedPlan(plan: OverviewPlanSchema): LockedPlan {
 function toOverview(data: StudentOverviewResponse): Overview {
   return {
     student: { name: data.student.name, publicId: data.student.public_id },
-    customPlans: data.custom_plans.map((plan) => ({
-      slug: plan.slug,
-      name: plan.name,
-      expiresAt: plan.expires_at,
-    })),
+    // Los que esperan a que Sam los autorice (sin vencimiento, back #259) todavía no se muestran:
+    // su estado «Sam está armando tu plan» llega con el front #201.
+    customPlans: data.custom_plans.flatMap((plan) =>
+      plan.expires_at === null
+        ? []
+        : [{ slug: plan.slug, name: plan.name, expiresAt: plan.expires_at }],
+    ),
     ownedPlans: data.plans.filter((plan) => plan.owned).map(toOwnedPlan),
     lockedPlans: data.plans.filter((plan) => !plan.owned).map(toLockedPlan),
     packUpgrade: data.pack_upgrade
-      ? { productSlug: data.pack_upgrade.product_slug, totalCop: data.pack_upgrade.total_cop }
+      ? {
+          productSlug: data.pack_upgrade.product_slug,
+          totalCop: data.pack_upgrade.total_cop,
+          months: data.pack_upgrade.months ?? null,
+        }
       : null,
     directAccess: data.direct_access
       ? {

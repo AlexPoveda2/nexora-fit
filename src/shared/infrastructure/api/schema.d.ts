@@ -1112,7 +1112,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Custom Plans */
+        /**
+         * List Custom Plans
+         * @description Con `access_status=awaiting_authorization`, la bandeja "Por autorizar"
+         *     (politicas.md `ADM-5`): del que más lleva esperando al que menos.
+         */
         get: operations["list_custom_plans_api_v1_admin_custom_plans_get"];
         put?: never;
         /** Create Custom Plan */
@@ -1160,10 +1164,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/custom-plans/{plan_id}/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Authorize Custom Plan
+         * @description Sam habilita el plan que el alumno ya pagó (politicas.md `PER-3`): el
+         *     mes cuenta desde ahora y al alumno le llega un correo. 409
+         *     `NOTHING_TO_AUTHORIZE` si no hay un pago esperando.
+         */
+        post: operations["authorize_custom_plan_api_v1_admin_custom_plans__plan_id__authorize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccessStatus
+         * @description El acceso del alumno a su plan personalizado (politicas.md `PER-3`).
+         * @enum {string}
+         */
+        AccessStatus: "awaiting_authorization" | "active" | "expired";
+        /**
+         * AdminDurationSchema
+         * @description Una duración de un plan o del pack, a la venta o no (politicas.md
+         *     `DUR-1`, `DUR-6`).
+         */
+        AdminDurationSchema: {
+            /**
+             * Months
+             * @example 3
+             */
+            months: number;
+            /**
+             * Access Days
+             * @example 90
+             */
+            access_days: number;
+            /**
+             * Price Cop
+             * @example 65000
+             */
+            price_cop: number;
+            /** Active */
+            active: boolean;
+        };
         /** AdminLoginRequest */
         AdminLoginRequest: {
             /** Email */
@@ -1222,6 +1278,8 @@ export interface components {
             access_days: number;
             /** Active */
             active: boolean;
+            /** Options */
+            options: components["schemas"]["AdminDurationSchema"][];
         };
         /** BlockContentRequest */
         BlockContentRequest: {
@@ -1277,6 +1335,8 @@ export interface components {
             price_cop: number;
             /** Full Price Cop */
             full_price_cop: number;
+            /** Options */
+            options: components["schemas"]["PackDurationPriceSchema"][];
         };
         /** CatalogPlanSchema */
         CatalogPlanSchema: {
@@ -1340,6 +1400,8 @@ export interface components {
             product: components["schemas"]["CheckoutProductRefSchema"];
             access: components["schemas"]["CheckoutAccessSchema"] | null;
             widget: components["schemas"]["CheckoutWidgetSchema"] | null;
+            /** Access Days */
+            access_days: number | null;
         };
         /** CheckoutWidgetSchema */
         CheckoutWidgetSchema: {
@@ -1408,7 +1470,7 @@ export interface components {
             price_cop: number;
             /**
              * Access Days
-             * @default 365
+             * @default 30
              */
             access_days: number;
             /**
@@ -1442,6 +1504,8 @@ export interface components {
             accepted_terms_version: string;
             /** Turnstile Token */
             turnstile_token: string;
+            /** Months */
+            months?: number | null;
         };
         /** CreateOrderResponse */
         CreateOrderResponse: {
@@ -1491,6 +1555,12 @@ export interface components {
             payment_link_expires_at: string | null;
             /** Created At */
             created_at: string | null;
+            /** Access Status */
+            access_status: ("awaiting_authorization" | "active" | "expired") | null;
+            /** Awaiting Since */
+            awaiting_since: string | null;
+            /** Access Expires At */
+            access_expires_at: string | null;
         };
         /** CustomPlanStudentSchema */
         CustomPlanStudentSchema: {
@@ -1594,6 +1664,33 @@ export interface components {
             days_left: number;
             /** Questionnaire Completed */
             questionnaire_completed: boolean;
+        };
+        /** DurationChangeRequest */
+        DurationChangeRequest: {
+            /**
+             * Months
+             * @example 3
+             */
+            months: number;
+            /**
+             * Price Cop
+             * @example 65000
+             */
+            price_cop?: number | null;
+            /** Active */
+            active?: boolean | null;
+        };
+        /**
+         * DurationPriceSchema
+         * @description Una duración a la venta (politicas.md `DUR-1`).
+         */
+        DurationPriceSchema: {
+            /** Months */
+            months: number;
+            /** Access Days */
+            access_days: number;
+            /** Price Cop */
+            price_cop: number;
         };
         /** ExerciseContentRequest */
         ExerciseContentRequest: {
@@ -1756,6 +1853,8 @@ export interface components {
             revoked: boolean;
             /** Active */
             active: boolean;
+            /** Awaiting Authorization Since */
+            awaiting_authorization_since: string | null;
         };
         /** KeyOrderSchema */
         KeyOrderSchema: {
@@ -2123,11 +2222,14 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Awaiting Authorization */
+            awaiting_authorization: boolean;
+            /** Awaiting Since */
+            awaiting_since: string | null;
+            /** Whatsapp Url */
+            whatsapp_url: string | null;
         };
         /**
          * OverviewPlanSchema
@@ -2154,12 +2256,25 @@ export interface components {
             /** Public Id */
             public_id: string;
         };
+        /** PackDurationPriceSchema */
+        PackDurationPriceSchema: {
+            /** Months */
+            months: number;
+            /** Access Days */
+            access_days: number;
+            /** Price Cop */
+            price_cop: number;
+            /** Full Price Cop */
+            full_price_cop: number;
+        };
         /** PackUpgradeSchema */
         PackUpgradeSchema: {
             /** Product Slug */
             product_slug: string;
             /** Total Cop */
             total_cop: number;
+            /** Months */
+            months: number | null;
         };
         /** ParseRoutineRequest */
         ParseRoutineRequest: {
@@ -2210,6 +2325,8 @@ export interface components {
         PlanRenewalSchema: {
             /** Product Slug */
             product_slug: string;
+            /** Months */
+            months?: number | null;
         };
         /** PlanSummaryResponse */
         PlanSummaryResponse: {
@@ -2365,6 +2482,14 @@ export interface components {
             credit_reason: string | null;
             /** Has Session */
             has_session: boolean;
+            /** Months */
+            months: number | null;
+            /** Options */
+            options: components["schemas"]["DurationPriceSchema"][];
+            /** Credit Lost Cop */
+            credit_lost_cop: number;
+            /** Suggested Months */
+            suggested_months: number | null;
         };
         /** ProductRefSchema */
         ProductRefSchema: {
@@ -2372,6 +2497,8 @@ export interface components {
             slug: string;
             /** Price Cop */
             price_cop: number;
+            /** Options */
+            options: components["schemas"]["DurationPriceSchema"][];
         };
         /** PublicPlanResponse */
         PublicPlanResponse: {
@@ -2615,6 +2742,8 @@ export interface components {
             recent_payments: components["schemas"]["RecentPaymentSchema"][];
             /** Direct Access Active */
             direct_access_active: number;
+            /** Awaiting Authorization */
+            awaiting_authorization: number;
         };
         /** SalesTotalSchema */
         SalesTotalSchema: {
@@ -2913,6 +3042,8 @@ export interface components {
             access_days?: number | null;
             /** Active */
             active?: boolean | null;
+            /** Options */
+            options?: components["schemas"]["DurationChangeRequest"][] | null;
         };
         /**
          * UpdateVideoRequest
@@ -3296,7 +3427,9 @@ export interface operations {
     };
     product_quote_api_v1_products__slug__get: {
         parameters: {
-            query?: never;
+            query?: {
+                months?: number | null;
+            };
             header?: never;
             path: {
                 slug: string;
@@ -5342,6 +5475,7 @@ export interface operations {
         parameters: {
             query?: {
                 key_id?: string | null;
+                access_status?: components["schemas"]["AccessStatus"] | null;
             };
             header?: never;
             path?: never;
@@ -5450,6 +5584,37 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    authorize_custom_plan_api_v1_admin_custom_plans__plan_id__authorize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

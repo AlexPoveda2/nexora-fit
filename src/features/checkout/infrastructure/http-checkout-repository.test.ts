@@ -17,6 +17,10 @@ const quoteResponse = {
   total_cop: 160000,
   credit_reason: null,
   has_session: false,
+  months: 12,
+  options: [{ months: 12, access_days: 365, price_cop: 160000 }],
+  credit_lost_cop: 0,
+  suggested_months: null,
 };
 
 const createOrderResponse = {
@@ -48,6 +52,7 @@ const pendingOrderResponse = {
   product: { slug: "plan-boxeo", name: "Plan Boxeo" },
   access: null,
   widget: null,
+  access_days: 365,
 };
 
 function fakeHttp(overrides: { get?: jest.Mock; post?: jest.Mock }) {
@@ -65,10 +70,12 @@ describe("HttpCheckoutRepository", () => {
 
     const quote = await repo.quote("plan-boxeo");
 
-    expect(http.get).toHaveBeenCalledWith("/api/v1/products/plan-boxeo");
+    expect(http.get).toHaveBeenCalledWith("/api/v1/products/plan-boxeo", { params: undefined });
     expect(quote).toEqual({
       slug: "plan-boxeo",
       name: "Plan Boxeo",
+      months: 12,
+      options: [{ months: 12, accessDays: 365, priceCop: 160000 }],
       accessDays: 365,
       includes: ["boxeo"],
       priceCop: 160000,
@@ -76,7 +83,29 @@ describe("HttpCheckoutRepository", () => {
       totalCop: 160000,
       creditReason: null,
       hasSession: false,
+      creditLostCop: 0,
+      suggestedMonths: null,
     });
+  });
+
+  it("cotiza la duración elegida y trae el aviso de crédito que se pierde (PAK-5)", async () => {
+    const { http, repo } = fakeHttp({
+      get: resolving({
+        ...quoteResponse,
+        slug: "pack-completo",
+        months: 1,
+        access_days: 30,
+        credit_lost_cop: 121500,
+        suggested_months: 6,
+      }),
+    });
+
+    const quote = await repo.quote("pack-completo", 1);
+
+    expect(http.get).toHaveBeenCalledWith("/api/v1/products/pack-completo", {
+      params: { months: 1 },
+    });
+    expect(quote).toMatchObject({ months: 1, creditLostCop: 121500, suggestedMonths: 6 });
   });
 
   it("dice si hay sesión de alumno sin llamar a /me", async () => {
@@ -122,6 +151,7 @@ describe("HttpCheckoutRepository", () => {
 
     const order = await repo.createOrder({
       productSlug: "plan-boxeo",
+      months: 12,
       name: "Laura Gómez",
       email: "laura@correo.com",
       whatsapp: "+573001234567",
@@ -131,6 +161,7 @@ describe("HttpCheckoutRepository", () => {
 
     expect(http.post).toHaveBeenCalledWith("/api/v1/orders", {
       product_slug: "plan-boxeo",
+      months: 12,
       name: "Laura Gómez",
       email: "laura@correo.com",
       whatsapp: "+573001234567",
@@ -165,6 +196,7 @@ describe("HttpCheckoutRepository", () => {
 
     await repo.createOrder({
       productSlug: "plan-boxeo",
+      months: 12,
       name: "Laura Gómez",
       email: "laura@correo.com",
       whatsapp: null,
@@ -188,6 +220,7 @@ describe("HttpCheckoutRepository", () => {
       reference: "NXF-GT8J42",
       status: "pending",
       product: { slug: "plan-boxeo", name: "Plan Boxeo" },
+      accessDays: 365,
       result: null,
       payment: null,
     });

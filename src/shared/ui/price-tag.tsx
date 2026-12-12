@@ -12,6 +12,8 @@ type PriceTagProps = {
   size?: "sm" | "lg";
   /** `on-cta`: sobre la sección roja del pack, todo en blanco (nunca rojo sobre rojo). */
   tone?: "default" | "on-cta";
+  /** «Desde»: se vende en varias duraciones y este es el precio de la más barata (issue #200). */
+  from?: boolean;
   className?: string;
 };
 
@@ -26,12 +28,24 @@ export function PriceTag({
   beforeCop,
   size = "lg",
   tone = "default",
+  from = false,
   className,
 }: PriceTagProps) {
   const onCta = tone === "on-cta";
   const savings = savingsPercent(priceCop, beforeCop);
   return (
     <p className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1", className)}>
+      {/* «Desde» primero: vale para el tachado y el precio («Desde $ 100.000 $ 40.000»). */}
+      {from && (
+        <span
+          className={cn(
+            "-mr-1.5 text-base font-medium",
+            onCta ? "text-cta-foreground" : "text-muted-foreground",
+          )}
+        >
+          Desde
+        </span>
+      )}
       {beforeCop !== undefined && beforeCop > priceCop && (
         <span className={cn("text-lg", onCta ? "text-cta-foreground" : "text-muted-foreground")}>
           <span className="sr-only">Antes </span>

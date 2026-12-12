@@ -11,6 +11,12 @@ const boxeoResponse = {
   price_cop: 160000,
   access_days: 365,
   active: true,
+  options: [
+    { months: 1, access_days: 30, price_cop: 13333, active: false },
+    { months: 3, access_days: 90, price_cop: 40000, active: false },
+    { months: 6, access_days: 180, price_cop: 80000, active: false },
+    { months: 12, access_days: 365, price_cop: 160000, active: true },
+  ],
 };
 const directResponse = {
   id: "896c2377-782e-4c3d-9b52-0392b85a457c",
@@ -20,6 +26,7 @@ const directResponse = {
   price_cop: 80000,
   access_days: 30,
   active: true,
+  options: [],
 };
 
 it("list pide GET /admin/products y mapea a camelCase", async () => {
@@ -38,6 +45,12 @@ it("list pide GET /admin/products y mapea a camelCase", async () => {
       priceCop: 160_000,
       accessDays: 365,
       active: true,
+      options: [
+        { months: 1, accessDays: 30, priceCop: 13_333, active: false },
+        { months: 3, accessDays: 90, priceCop: 40_000, active: false },
+        { months: 6, accessDays: 180, priceCop: 80_000, active: false },
+        { months: 12, accessDays: 365, priceCop: 160_000, active: true },
+      ],
     },
     {
       id: directResponse.id,
@@ -47,6 +60,7 @@ it("list pide GET /admin/products y mapea a camelCase", async () => {
       priceCop: 80_000,
       accessDays: 30,
       active: true,
+      options: [],
     },
   ]);
 });
@@ -74,5 +88,24 @@ it("update con solo la duración no manda precio ni estado", async () => {
 
   expect(patch).toHaveBeenCalledWith(`/api/v1/admin/products/${directResponse.id}`, {
     access_days: 60,
+  });
+});
+
+it("update manda las duraciones con solo lo que cambia de cada una", async () => {
+  const patch = jest.fn().mockResolvedValue({ data: boxeoResponse });
+  const repo = new HttpProductsRepository({ patch } as unknown as AxiosInstance);
+
+  await repo.update(boxeoResponse.id, {
+    options: [
+      { months: 1, priceCop: 25_000, active: true },
+      { months: 12, active: false },
+    ],
+  });
+
+  expect(patch).toHaveBeenCalledWith(`/api/v1/admin/products/${boxeoResponse.id}`, {
+    options: [
+      { months: 1, price_cop: 25000, active: true },
+      { months: 12, active: false },
+    ],
   });
 });
