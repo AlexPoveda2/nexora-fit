@@ -22,6 +22,11 @@ export function AccessPanel() {
         src={panelImage}
         alt=""
         fill
+        // Es el elemento del LCP de /acceder (issue #196): sin `priority` salía `loading="lazy"` y
+        // el navegador la pedía después del JS. Como en el hero de la landing, Next 15 no le pone
+        // prioridad alta sin `fetchPriority`.
+        priority
+        fetchPriority="high"
         sizes="(min-width: 1024px) 50vw, 100vw"
         placeholder="blur"
         className="-z-10 object-cover object-[50%_60%]"
