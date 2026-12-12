@@ -25,3 +25,12 @@ it("acepta otro título y otros pasos", () => {
   expect(screen.getByRole("heading", { level: 2, name: "Así funciona" })).toBeInTheDocument();
   expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(1);
 });
+
+it("lleva antetítulo y fondo claro cuando la landing lo pide", () => {
+  render(<HowItWorks eyebrow="Cómo funciona" title="Tres pasos y a entrenar" tone="background" />);
+
+  expect(screen.getByText("Cómo funciona")).toBeInTheDocument();
+  const section = screen.getByRole("region", { name: "Tres pasos y a entrenar" });
+  expect(section).toHaveAttribute("id", "como-funciona");
+  expect(section.className).not.toContain("bg-muted");
+});
