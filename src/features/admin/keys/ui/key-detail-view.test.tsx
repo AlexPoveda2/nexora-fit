@@ -19,6 +19,7 @@ const full = sampleKey({
       endsAt: "2026-01-01T05:00:00Z",
       revoked: false,
       active: false,
+      awaitingAuthorizationSince: null,
     },
     {
       id: "e-cola",
@@ -29,6 +30,7 @@ const full = sampleKey({
       endsAt: "2100-01-01T05:00:00Z",
       revoked: false,
       active: false,
+      awaitingAuthorizationSince: null,
     },
     {
       id: "e-cortesia",
@@ -39,6 +41,7 @@ const full = sampleKey({
       endsAt: "2099-12-11T05:00:00Z",
       revoked: false,
       active: true,
+      awaitingAuthorizationSince: null,
     },
     {
       id: "e-propio",
@@ -49,6 +52,7 @@ const full = sampleKey({
       endsAt: "2027-06-27T05:00:00Z",
       revoked: true,
       active: false,
+      awaitingAuthorizationSince: null,
     },
   ],
   sessions: [
@@ -149,6 +153,43 @@ it("accesos: vigentes primero, programados, vencidos y revocados; con su orden o
     "href",
     "/admin/ordenes/o-renov",
   );
+});
+
+it("un plan personalizado que espera a Sam: sin fechas ni «Ajustar», enlace para autorizarlo", async () => {
+  const keys = new FakeKeysRepository({
+    keys: [
+      sampleKey({
+        entitlements: [
+          {
+            id: "e-espera",
+            type: "plan",
+            plan: { id: "p-laura", slug: "plan-de-laura", name: "Plan de Laura", isCustom: true },
+            order: { id: "o-laura", reference: "NXF-LAURA1" },
+            startsAt: "2026-12-08T15:00:00Z",
+            endsAt: "2027-01-07T15:00:00Z",
+            revoked: false,
+            active: false,
+            awaitingAuthorizationSince: "2026-12-08T15:00:00Z",
+          },
+        ],
+      }),
+    ],
+  });
+  setup(keys, sampleKey().id);
+
+  const accesos = await screen.findByRole("region", { name: /Accesos/ });
+  const row = within(accesos).getByRole("listitem");
+  expect(within(row).getByText("Por autorizar")).toBeInTheDocument();
+  expect(
+    within(row).getByText(`Pagado el ${formatDate("2026-12-08T15:00:00Z")}`),
+  ).toBeInTheDocument();
+  expect(within(row).queryByText(/–/)).not.toBeInTheDocument();
+  expect(within(row).queryByRole("button", { name: /Ajustar/ })).not.toBeInTheDocument();
+  expect(within(row).getByRole("link", { name: "Autorizar Plan de Laura" })).toHaveAttribute(
+    "href",
+    "/admin/personalizados/p-laura",
+  );
+  expect(within(row).getByRole("button", { name: /Revocar/ })).toBeInTheDocument();
 });
 
 it("dispositivos en palabras, con último uso e IP", async () => {

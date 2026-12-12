@@ -38,8 +38,15 @@ export type LockedPlan = {
   unlock: PlanUnlock | null;
 };
 
-/** Plan personalizado vigente: va arriba de todo («Tu plan personalizado»). */
-export type CustomPlan = { slug: string; name: string; expiresAt: string };
+/**
+ * Plan personalizado: va arriba de todo («Tu plan personalizado»). Pagado y sin autorizar
+ * (politicas.md `PER-3`, `PER-5`), Sam lo está armando: sin contenido ni vencimiento, solo el
+ * estado y WhatsApp. `whatsappUrl` es el botón para escribirle a Sam (`PER-7`), pendiente o
+ * vigente; `null` si la API no lo manda.
+ */
+export type CustomPlan = { slug: string; name: string; whatsappUrl: string | null } & (
+  { status: "active"; expiresAt: string } | { status: "awaiting"; awaitingSince: string | null }
+);
 
 /** Acceso directo con Sam. El número de WhatsApp no viene aquí (`GET /me/direct-access`). */
 export type DirectAccessStatus = {

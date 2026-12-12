@@ -14,13 +14,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import type { CustomPlan } from "../domain/custom-plan";
 
+import { AccessStatusBadge } from "./access-status-badge";
+import { AwaitingTray } from "./awaiting-tray";
 import { PaymentStatusBadge } from "./payment-status-badge";
 import { customPlanPath, NEW_CUSTOM_PLAN_PATH } from "./paths";
 import { useCustomPlans } from "./use-custom-plans";
 
 /**
- * /admin/personalizados (TF-54, spec `CustomPlansList`): los planes personalizados con el estado
- * del pago; tabla desde `md` y tarjetas en celular. Cada uno abre su detalle.
+ * /admin/personalizados (TF-54, spec `CustomPlansList`): arriba la bandeja «Por autorizar»
+ * (politicas.md `ADM-5`) y después todos los planes personalizados con el estado del pago y del
+ * acceso; tabla desde `md` y tarjetas en celular. Cada uno abre su detalle.
  */
 export function CustomPlansList() {
   const plans = useCustomPlans();
@@ -39,6 +42,8 @@ export function CustomPlansList() {
           </Link>
         </Button>
       </div>
+      <AwaitingTray />
+      <h2 className="text-xl font-medium">Todos los planes</h2>
       {plans.data === undefined ? (
         plans.isError ? (
           <ErrorState message={errorMessage(plans.error)} onRetry={() => void plans.refetch()} />
@@ -70,7 +75,10 @@ function PlansTable({ plans }: { plans: CustomPlan[] }) {
             >
               <div className="flex items-start justify-between gap-3">
                 <p className="font-medium break-words">{plan.name}</p>
-                <PaymentStatusBadge status={plan.paymentStatus} />
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <PaymentStatusBadge status={plan.paymentStatus} />
+                  <AccessStatusBadge status={plan.accessStatus} />
+                </div>
               </div>
               <p className="text-muted-foreground text-sm break-all">{studentText(plan)}</p>
               <p className="text-muted-foreground text-sm">
@@ -89,6 +97,7 @@ function PlansTable({ plans }: { plans: CustomPlan[] }) {
             <TableHead>Alumno</TableHead>
             <TableHead className="text-right">Total</TableHead>
             <TableHead>Pago</TableHead>
+            <TableHead>Acceso</TableHead>
             <TableHead>Creado</TableHead>
           </TableRow>
         </TableHeader>
@@ -108,6 +117,9 @@ function PlansTable({ plans }: { plans: CustomPlan[] }) {
               <TableCell className="text-right tabular-nums">{formatCop(plan.totalCop)}</TableCell>
               <TableCell>
                 <PaymentStatusBadge status={plan.paymentStatus} />
+              </TableCell>
+              <TableCell>
+                <AccessStatusBadge status={plan.accessStatus} />
               </TableCell>
               <TableCell className="text-muted-foreground whitespace-nowrap">
                 {plan.createdAt ? formatDate(plan.createdAt) : "—"}

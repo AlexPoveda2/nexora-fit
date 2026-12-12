@@ -40,6 +40,52 @@ export const PAYMENT_STATUS_TONE: Record<
   refunded: "neutral",
 };
 
+/**
+ * Estado del acceso (politicas.md `PER-3`): pagado y esperando a que Sam lo autorice, activo o
+ * vencido; `null` mientras no se pague.
+ */
+export type AccessStatus = "awaiting_authorization" | "active" | "expired";
+
+export const ACCESS_STATUS_LABEL: Record<AccessStatus, string> = {
+  awaiting_authorization: "Por autorizar",
+  active: "Acceso activo",
+  expired: "Acceso vencido",
+};
+
+export const ACCESS_STATUS_TONE: Record<AccessStatus, "neutral" | "success" | "warning"> = {
+  awaiting_authorization: "warning",
+  active: "success",
+  expired: "neutral",
+};
+
+const ACCESS_STATUSES: readonly string[] = ["awaiting_authorization", "active", "expired"];
+
+export const isAccessStatus = (value: string): value is AccessStatus =>
+  ACCESS_STATUSES.includes(value);
+
+/** A los 5 días esperando se les recuerda a los administradores (politicas.md `PER-8`). */
+export const LONG_WAIT_DAYS = 5;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Colombia está en UTC−5 todo el año (sin horario de verano). */
+const BOGOTA_OFFSET_MS = -5 * 60 * 60 * 1000;
+const bogotaDay = (ms: number) => Math.floor((ms + BOGOTA_OFFSET_MS) / DAY_MS);
+
+/**
+ * Días de calendario en Colombia desde que pagó (0 el mismo día): quien pagó anoche ya espera
+ * «hace 1 día» esta mañana, aunque no hayan pasado 24 horas.
+ */
+export function daysWaiting(awaitingSince: string, now: number): number {
+  const since = Date.parse(awaitingSince);
+  return Number.isFinite(since) ? Math.max(0, bogotaDay(now) - bogotaDay(since)) : 0;
+}
+
+/** «Pagó hoy», «Espera hace 1 día», «Espera hace 6 días». */
+export function waitingLabel(days: number): string {
+  if (days === 0) return "Pagó hoy";
+  return days === 1 ? "Espera hace 1 día" : `Espera hace ${days} días`;
+}
+
 /** Un alumno del buscador (`POST /admin/keys/search`). */
 export type StudentOption = {
   keyId: string;
@@ -76,6 +122,12 @@ export type CustomPlan = {
   paymentLinkUrl: string | null;
   paymentLinkExpiresAt: string | null;
   createdAt: string | null;
+  /** `null` mientras no se pague (o con un estado que el front no conoce). */
+  accessStatus: AccessStatus | null;
+  /** Desde cuándo espera a Sam, si está por autorizar. */
+  awaitingSince: string | null;
+  /** Hasta cuándo, si el acceso está activo (o cuándo venció). */
+  accessExpiresAt: string | null;
 };
 
 /** Lo que llena Sam: los 3 campos del formulario (spec `CustomPlanForm`). */

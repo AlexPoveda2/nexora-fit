@@ -7,8 +7,12 @@ import {
 } from "@tanstack/react-query";
 
 import { useContainer } from "@/core/use-container";
-import { AppError } from "@/shared/domain/errors";
+import { toast } from "sonner";
 
+import { AppError } from "@/shared/domain/errors";
+import { errorMessage } from "@/shared/lib/error-messages";
+
+import { authorizeCustomPlan } from "../application/use-cases/authorize-custom-plan";
 import { createCustomPlan } from "../application/use-cases/create-custom-plan";
 import { renewPaymentLink } from "../application/use-cases/renew-payment-link";
 import { rejectedField, type CustomPlan, type NewCustomPlan } from "../domain/custom-plan";
@@ -16,6 +20,11 @@ import { rejectedField, type CustomPlan, type NewCustomPlan } from "../domain/cu
 export const CUSTOM_PLANS_KEY = ["admin", "custom-plans"] as const;
 const LIST_KEY = [...CUSTOM_PLANS_KEY, "list"] as const;
 const STUDENTS_KEY = [...CUSTOM_PLANS_KEY, "students"] as const;
+const AWAITING_KEY = [...CUSTOM_PLANS_KEY, "awaiting"] as const;
+/** El inicio del panel (`admin/dashboard`) cuenta los que esperan: se vuelve a pedir al autorizar. */
+const DASHBOARD_KEY = ["admin", "dashboard"] as const;
+/** La ficha del alumno (`admin/keys`) muestra el acceso «Por autorizar»: se vuelve a pedir al autorizar. */
+const KEYS_KEY = ["admin", "keys"] as const;
 export const customPlanKey = (id: string) => [...CUSTOM_PLANS_KEY, "plan", id] as const;
 /** La lista de planes del editor (`plans-editor`) también trae los personalizados. */
 const ADMIN_PLANS_KEY = ["admin", "plans"] as const;
@@ -41,6 +50,19 @@ export function useStudentSearch(q: string) {
 export function useCustomPlans() {
   const { customPlans } = useContainer();
   return useQuery({ queryKey: LIST_KEY, queryFn: () => customPlans.list(), staleTime: 30_000 });
+}
+
+/**
+ * La bandeja «Por autorizar» (politicas.md `ADM-5`): los pagados que esperan a Sam. Se vuelve a
+ * pedir al volver a la pestaña: un pago puede llegar mientras Sam arma la rutina.
+ */
+export function useAwaitingCustomPlans() {
+  const { customPlans } = useContainer();
+  return useQuery({
+    queryKey: AWAITING_KEY,
+    queryFn: () => customPlans.listAwaiting(),
+    staleTime: 30_000,
+  });
 }
 
 /** Un plan; el estado del pago cambia solo (webhook), así que se vuelve a pedir al volver. */
@@ -94,6 +116,46 @@ export function useRenewPaymentLink(planId: string) {
         void queryClient.invalidateQueries({ queryKey: customPlanKey(planId) });
         void queryClient.invalidateQueries({ queryKey: LIST_KEY });
       }
+    },
+  });
+}
+
+export const isNothingToAuthorize = (error: unknown) =>
+  error instanceof AppError && error.code === "NOTHING_TO_AUTHORIZE";
+
+/**
+ * «Autorizar acceso» (politicas.md `PER-3`). Al terminar, el detalle queda con el plan activo y la
+ * bandeja, las listas, la ficha del alumno y el conteo del inicio se vuelven a pedir. Con 409
+ * `NOTHING_TO_AUTHORIZE` el plan cambió (otro administrador lo autorizó o se anuló la orden): se
+ * vuelve a pedir todo.
+ *
+ * Los avisos van aquí y no en el botón: al volver a pedir la bandeja, la tarjeta del plan (y su
+ * botón) desaparece, y TanStack Query no corre los callbacks de `mutate()` de un componente
+ * desmontado. Por lo mismo, lo que se vuelve a pedir no se espera.
+ */
+export function useAuthorizeCustomPlan() {
+  const { customPlans } = useContainer();
+  const queryClient = useQueryClient();
+  const refetchAround = (planId: string) => {
+    void queryClient.invalidateQueries({ queryKey: customPlanKey(planId) });
+    void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+    void queryClient.invalidateQueries({ queryKey: ADMIN_PLANS_KEY });
+    void queryClient.invalidateQueries({ queryKey: AWAITING_KEY });
+    void queryClient.invalidateQueries({ queryKey: KEYS_KEY });
+    void queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY });
+  };
+  return useMutation({
+    mutationFn: (planId: string) => authorizeCustomPlan(customPlans, planId),
+    onSuccess: (plan) => {
+      queryClient.setQueryData(customPlanKey(plan.id), plan);
+      refetchAround(plan.id);
+      const student = plan.student?.name ?? "el alumno";
+      toast.success(`Acceso autorizado: le avisamos a ${student} por correo.`);
+    },
+    onError: (error, planId) => {
+      if (!isNothingToAuthorize(error)) return;
+      refetchAround(planId);
+      toast.info(errorMessage(error));
     },
   });
 }

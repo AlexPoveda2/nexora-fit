@@ -29,6 +29,7 @@ export function sampleKey(overrides: Partial<KeyDetail> = {}): KeyDetail {
         endsAt: "2027-12-01T05:00:00Z",
         revoked: false,
         active: true,
+        awaitingAuthorizationSince: null,
       },
     ],
     sessions: [],
@@ -211,6 +212,7 @@ export class FakeKeysRepository implements KeysRepository {
           endsAt: ends.toISOString(),
           revoked: false,
           active: true,
+          awaitingAuthorizationSince: null,
         },
       ],
     }));

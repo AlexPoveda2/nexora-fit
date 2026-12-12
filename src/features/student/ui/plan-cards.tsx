@@ -1,4 +1,4 @@
-import { Lock, Package } from "lucide-react";
+import { ExternalLink, Hourglass, Lock, MessageCircle, Package } from "lucide-react";
 import Link from "next/link";
 
 import { lastMoment } from "@/shared/lib/access-end";
@@ -35,8 +35,30 @@ export const planPath = (slug: string) => `/mis-planes/${encodeURIComponent(slug
 // cuentan hasta el último día en que sirve, como el correo de renovación del back.
 const lastDayText = (expiresAt: string) => formatDate(lastMoment(expiresAt));
 
-/** «Tu plan personalizado»: primera tarjeta, a todo el ancho, con borde `cta` de 2 px. */
+/** «Escribirle a Sam por WhatsApp» (politicas.md `PER-7`): el enlace sale tal cual de la API. */
+function SamWhatsappLink({ url, variant }: { url: string; variant: "default" | "outline" }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(buttonVariants({ variant }), "w-full sm:w-auto")}
+    >
+      <MessageCircle aria-hidden />
+      Escribirle a Sam por WhatsApp
+      <ExternalLink className="size-4" aria-hidden />
+      <span className="sr-only">(se abre en otra pestaña)</span>
+    </a>
+  );
+}
+
+/**
+ * «Tu plan personalizado»: primera tarjeta, a todo el ancho, con borde `cta` de 2 px. Pagado y sin
+ * autorizar (politicas.md `PER-5`), «Sam está armando tu plan»: sin «Entrenar» (todavía no hay
+ * contenido), con WhatsApp para hablar con él; al autorizarlo le llega un correo.
+ */
 export function CustomPlanBanner({ plan }: { plan: CustomPlan }) {
+  const awaiting = plan.status === "awaiting";
   return (
     <article
       aria-labelledby={`personalizado-${plan.slug}`}
@@ -47,9 +69,27 @@ export function CustomPlanBanner({ plan }: { plan: CustomPlan }) {
         <h3 id={`personalizado-${plan.slug}`} className="font-display text-display-3 break-words">
           {plan.name}
         </h3>
-        <p className="text-muted-foreground text-sm">Vence el {lastDayText(plan.expiresAt)}</p>
+        {plan.status === "awaiting" ? (
+          <>
+            <p className="flex items-center gap-1.5 font-medium">
+              <Hourglass className="text-warning size-4 shrink-0" aria-hidden />
+              Sam está armando tu plan
+            </p>
+            <p className="text-muted-foreground text-sm">
+              {plan.awaitingSince ? `Lo pagaste el ${formatDate(plan.awaitingSince)}. ` : ""}
+              Te avisamos por correo cuando esté listo para entrenar; el mes empieza ese día.
+            </p>
+          </>
+        ) : (
+          <p className="text-muted-foreground text-sm">Vence el {lastDayText(plan.expiresAt)}</p>
+        )}
       </div>
-      <TrainLink slug={plan.slug} name={plan.name} />
+      <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+        {awaiting ? null : <TrainLink slug={plan.slug} name={plan.name} />}
+        {plan.whatsappUrl ? (
+          <SamWhatsappLink url={plan.whatsappUrl} variant={awaiting ? "default" : "outline"} />
+        ) : null}
+      </div>
     </article>
   );
 }

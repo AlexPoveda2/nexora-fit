@@ -22,6 +22,7 @@ const entitlement = (over: Partial<KeyEntitlement> = {}): KeyEntitlement => ({
   endsAt: "2027-12-01T05:00:00Z",
   revoked: false,
   active: true,
+  awaitingAuthorizationSince: null,
   ...over,
 });
 
@@ -29,6 +30,12 @@ describe("entitlementState", () => {
   it("revocado gana a todo, luego el active de la API", () => {
     expect(entitlementState(entitlement({ revoked: true }), NOW)).toBe("revoked");
     expect(entitlementState(entitlement(), NOW)).toBe("active");
+  });
+
+  it("un personalizado pagado que espera a Sam está «por autorizar», salvo revocado", () => {
+    const awaiting = { awaitingAuthorizationSince: "2026-12-08T15:00:00Z", active: false };
+    expect(entitlementState(entitlement(awaiting), NOW)).toBe("awaiting");
+    expect(entitlementState(entitlement({ ...awaiting, revoked: true }), NOW)).toBe("revoked");
   });
 
   it("uno que no rige es programado si empieza después de hoy y vencido si no", () => {

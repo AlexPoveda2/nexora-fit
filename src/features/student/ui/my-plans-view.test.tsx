@@ -43,6 +43,36 @@ it("muestra el plan personalizado arriba de todo", async () => {
   expect(articles[0]).toBe(custom);
 });
 
+it("un plan personalizado pendiente dice que Sam lo está armando, sin entrenar (PER-5, PER-7)", async () => {
+  setup(
+    new FakeStudentRepository({
+      overview: {
+        ...sampleOverview,
+        ownedPlans: [],
+        customPlans: [
+          {
+            slug: "p-3h8k2q",
+            name: "Plan de Laura",
+            status: "awaiting",
+            awaitingSince: "2026-12-10T15:00:00Z",
+            whatsappUrl: "https://wa.me/573001234567?text=Hola%20Sam",
+          },
+        ],
+      },
+    }),
+  );
+
+  const custom = await screen.findByRole("article", { name: "Plan de Laura" });
+  expect(within(custom).getByText("Sam está armando tu plan")).toBeInTheDocument();
+  expect(within(custom).getByText(/Te avisamos por correo cuando esté listo/)).toBeInTheDocument();
+  expect(within(custom).queryByRole("link", { name: /Entrenar/ })).not.toBeInTheDocument();
+  expect(
+    within(custom).getByRole("link", { name: /Escribirle a Sam por WhatsApp/ }),
+  ).toHaveAttribute("href", "https://wa.me/573001234567?text=Hola%20Sam");
+  // Tiene un plan, aunque todavía no pueda entrenarlo.
+  expect(screen.queryByText("Aún no tienes planes")).not.toBeInTheDocument();
+});
+
 it("muestra los planes comprados con progreso y vencimiento", async () => {
   setup();
 

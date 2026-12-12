@@ -31,6 +31,7 @@ const detail = {
       ends_at: "2027-12-09T04:09:39.666162Z",
       revoked: true,
       active: false,
+      awaiting_authorization_since: null,
     },
     {
       id: "0e6b4c1d-36a2-4b8f-9d0c-58f1f0a9a001",
@@ -41,6 +42,7 @@ const detail = {
       ends_at: "2026-12-11T05:00:00Z",
       revoked: false,
       active: true,
+      awaiting_authorization_since: "2026-12-10T15:00:00Z",
     },
   ],
   sessions: [
@@ -162,8 +164,15 @@ describe("HttpKeysRepository", () => {
         endsAt: "2027-12-09T04:09:39.666162Z",
         revoked: true,
         active: false,
+        awaitingAuthorizationSince: null,
       },
-      expect.objectContaining({ type: "direct_access", plan: null, order: null, active: true }),
+      expect.objectContaining({
+        type: "direct_access",
+        plan: null,
+        order: null,
+        active: true,
+        awaitingAuthorizationSince: "2026-12-10T15:00:00Z",
+      }),
     ]);
     expect(key.sessions[0]).toEqual({
       id: "eb2865ca-0bab-4a4c-9ff3-8660bf33cb84",

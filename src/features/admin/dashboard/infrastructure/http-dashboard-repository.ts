@@ -33,6 +33,7 @@ export class HttpDashboardRepository implements DashboardRepository {
         paidAt: payment.paid_at,
       })),
       directAccessActive: data.direct_access_active,
+      awaitingAuthorization: data.awaiting_authorization,
     };
   }
 }

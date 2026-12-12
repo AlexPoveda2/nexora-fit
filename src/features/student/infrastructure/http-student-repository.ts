@@ -5,7 +5,13 @@ import type { components } from "@/shared/infrastructure/api/schema";
 import { AppError } from "@/shared/domain/errors";
 
 import type { StudentRepository } from "../application/ports";
-import type { DirectAccessDetail, LockedPlan, Overview, OwnedPlan } from "../domain/overview";
+import type {
+  CustomPlan,
+  DirectAccessDetail,
+  LockedPlan,
+  Overview,
+  OwnedPlan,
+} from "../domain/overview";
 import { isLevelName, type LevelName, type MyPlan, type PlanLevel } from "../domain/plan";
 import {
   FITNESS_LEVELS,
@@ -98,19 +104,25 @@ function toLockedPlan(plan: OverviewPlanSchema): LockedPlan {
 }
 
 /**
+ * Pendiente de autorización (back #259) o vigente. Uno que no esté pendiente y no traiga
+ * vencimiento no debería llegar: se omite en vez de mostrar una fecha inválida.
+ */
+function toCustomPlan(plan: Schemas["OverviewCustomPlanSchema"]): CustomPlan[] {
+  const base = { slug: plan.slug, name: plan.name, whatsappUrl: whatsappLink(plan.whatsapp_url) };
+  if (plan.awaiting_authorization) {
+    return [{ ...base, status: "awaiting", awaitingSince: plan.awaiting_since }];
+  }
+  return plan.expires_at ? [{ ...base, status: "active", expiresAt: plan.expires_at }] : [];
+}
+
+/**
  * La API manda una sola lista `plans` con `owned`; el dominio la separa en comprados y bloqueados
  * (cada tarjeta tiene datos distintos), conservando el orden por nombre de la API.
  */
 function toOverview(data: StudentOverviewResponse): Overview {
   return {
     student: { name: data.student.name, publicId: data.student.public_id },
-    // Los que esperan a que Sam los autorice (sin vencimiento, back #259) todavía no se muestran:
-    // su estado «Sam está armando tu plan» llega con el front #201.
-    customPlans: data.custom_plans.flatMap((plan) =>
-      plan.expires_at === null
-        ? []
-        : [{ slug: plan.slug, name: plan.name, expiresAt: plan.expires_at }],
-    ),
+    customPlans: data.custom_plans.flatMap(toCustomPlan),
     ownedPlans: data.plans.filter((plan) => plan.owned).map(toOwnedPlan),
     lockedPlans: data.plans.filter((plan) => !plan.owned).map(toLockedPlan),
     packUpgrade: data.pack_upgrade

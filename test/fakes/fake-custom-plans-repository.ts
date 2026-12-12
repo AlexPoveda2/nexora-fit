@@ -24,6 +24,18 @@ export const STUDENTS: StudentOption[] = [
   },
 ];
 
+/** Pagado y esperando a que Sam lo autorice desde `awaitingSince` (politicas.md `PER-3`). */
+export function awaitingCustomPlan(overrides: Partial<CustomPlan> = {}): CustomPlan {
+  return sampleCustomPlan({
+    paymentStatus: "approved",
+    paymentLinkUrl: null,
+    paymentLinkExpiresAt: null,
+    accessStatus: "awaiting_authorization",
+    awaitingSince: "2026-12-05T15:00:00Z",
+    ...overrides,
+  });
+}
+
 /** Como el 201 de la API para Laura: 400.000 con 80.000 de crédito del acceso directo. */
 export function sampleCustomPlan(overrides: Partial<CustomPlan> = {}): CustomPlan {
   return {
@@ -46,6 +58,9 @@ export function sampleCustomPlan(overrides: Partial<CustomPlan> = {}): CustomPla
     paymentLinkUrl: "https://checkout.wompi.co/l/abc123",
     paymentLinkExpiresAt: "2026-12-12T02:29:30Z",
     createdAt: "2026-12-09T02:29:30Z",
+    accessStatus: null,
+    awaitingSince: null,
+    accessExpiresAt: null,
     ...overrides,
   };
 }
@@ -135,6 +150,31 @@ export class FakeCustomPlansRepository implements CustomPlansRepository {
   async list(): Promise<CustomPlan[]> {
     this.track("list", []);
     return this.plans.map((plan) => ({ ...plan }));
+  }
+
+  /** Como la API: solo los que esperan, del que más lleva esperando al que menos. */
+  async listAwaiting(): Promise<CustomPlan[]> {
+    this.track("listAwaiting", []);
+    return this.plans
+      .filter((plan) => plan.accessStatus === "awaiting_authorization")
+      .sort((a, b) => (a.awaitingSince ?? "").localeCompare(b.awaitingSince ?? ""))
+      .map((plan) => ({ ...plan }));
+  }
+
+  /** Habilita el acceso (el mes empieza ahora); 409 si no hay un pago esperando, como la API. */
+  async authorize(id: string): Promise<CustomPlan> {
+    this.track("authorize", [id]);
+    const plan = this.find(id);
+    if (plan.accessStatus !== "awaiting_authorization") {
+      throw new AppError("NOTHING_TO_AUTHORIZE", 409);
+    }
+    Object.assign(plan, {
+      accessStatus: "active",
+      awaitingSince: null,
+      accessExpiresAt: "2027-01-11T15:00:00Z",
+      published: true,
+    } satisfies Partial<CustomPlan>);
+    return { ...plan };
   }
 
   async get(id: string): Promise<CustomPlan> {

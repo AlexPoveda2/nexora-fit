@@ -9,7 +9,14 @@ import { HttpStudentRepository } from "./http-student-repository";
 const overviewResponse = {
   student: { name: "Laura Gómez", public_id: "FRLAU2" },
   custom_plans: [
-    { slug: "p-front-verif", name: "Plan de Laura", expires_at: "2027-06-27T00:05:50.428005Z" },
+    {
+      slug: "p-front-verif",
+      name: "Plan de Laura",
+      expires_at: "2027-06-27T00:05:50.428005Z",
+      awaiting_authorization: false,
+      awaiting_since: null,
+      whatsapp_url: "https://wa.me/573001234567?text=Hola%20Sam",
+    },
   ],
   plans: [
     {
@@ -54,7 +61,13 @@ it("overview pide GET /me/overview y separa los planes comprados de los bloquead
   expect(overview).toEqual({
     student: { name: "Laura Gómez", publicId: "FRLAU2" },
     customPlans: [
-      { slug: "p-front-verif", name: "Plan de Laura", expiresAt: "2027-06-27T00:05:50.428005Z" },
+      {
+        slug: "p-front-verif",
+        name: "Plan de Laura",
+        status: "active",
+        expiresAt: "2027-06-27T00:05:50.428005Z",
+        whatsappUrl: "https://wa.me/573001234567?text=Hola%20Sam",
+      },
     ],
     ownedPlans: [
       {
@@ -430,4 +443,36 @@ describe("acceso directo", () => {
 
     expect((await repo.directAccess()).whatsappUrl).toBeNull();
   });
+});
+
+it("overview: un plan personalizado pagado y sin autorizar queda «esperando» (PER-5)", async () => {
+  const get = jest.fn().mockResolvedValue({
+    data: {
+      ...overviewResponse,
+      custom_plans: [
+        {
+          slug: "p-front-verif",
+          name: "Plan de Laura",
+          expires_at: null,
+          awaiting_authorization: true,
+          awaiting_since: "2026-12-10T15:00:00Z",
+          whatsapp_url: "javascript:alert(1)",
+        },
+      ],
+    },
+  });
+  const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+  const overview = await repo.overview();
+
+  // Un enlace que no es de WhatsApp no llega al botón.
+  expect(overview.customPlans).toEqual([
+    {
+      slug: "p-front-verif",
+      name: "Plan de Laura",
+      status: "awaiting",
+      awaitingSince: "2026-12-10T15:00:00Z",
+      whatsappUrl: null,
+    },
+  ]);
 });

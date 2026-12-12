@@ -16,6 +16,8 @@ const MESSAGES: Record<string, string> = {
   NO_ACCESS: "No tienes acceso a este plan.",
   INVALID_PRODUCT: "Revisa el precio y la duración del producto.",
   PRODUCT_UNAVAILABLE: "Este producto no está disponible en este momento.",
+  NOTHING_TO_AUTHORIZE:
+    "Este plan ya no tiene un pago esperando: otro administrador lo autorizó o se anuló la orden.",
   DURATION_UNAVAILABLE: "Esa duración ya no está a la venta. Elige otra.",
   VIDEO_IN_USE: "Este video se usa en uno o más planes. Quítalo de ahí primero.",
   VIDEO_ID_TAKEN: "Ya existe un video con ese ID. Usa el siguiente libre.",
