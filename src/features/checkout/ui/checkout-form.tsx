@@ -112,7 +112,7 @@ export function CheckoutForm({
   totalCop,
   student = null,
   hasCredit = false,
-  updating = false,
+  priceState = "ready",
 }: {
   productSlug: string;
   /** La duración cotizada: con ella se crea la orden. `null` si el producto no tiene duraciones. */
@@ -120,13 +120,17 @@ export function CheckoutForm({
   /** Los días de esa duración: una orden pendiente de otra duración no se reabre. */
   accessDays: number;
   totalCop: number;
-  /** Llega la cotización de otra duración: el total que se ve todavía no es el suyo. */
-  updating?: boolean;
+  /**
+   * `updating`: llega la cotización de otra duración y el total que se ve todavía no es el suyo;
+   * `failed`: no se pudo cotizar. En los dos no se paga.
+   */
+  priceState?: "ready" | "updating" | "failed";
   /** El alumno con sesión: su correo queda fijo para que la compra (y el crédito) sea suya. */
   student?: SessionStudent | null;
   hasCredit?: boolean;
 }) {
   const { captcha } = useContainer();
+  const priceReady = priceState === "ready";
   const startCheckout = useStartCheckout();
   const endSession = useEndSession();
   // Cerrando la sesión no se paga: la página está por recargarse como visitante.
@@ -162,7 +166,7 @@ export function CheckoutForm({
   const { errors } = form.formState;
 
   const onSubmit = form.handleSubmit((values) => {
-    if (inFlight.current || updating) return;
+    if (inFlight.current || !priceReady) return;
     const order = {
       productSlug,
       months,
@@ -322,13 +326,17 @@ export function CheckoutForm({
           variant="cta"
           size="lg"
           className="w-full"
-          disabled={startCheckout.isPending || form.formState.isSubmitting || leaving || updating}
+          disabled={
+            startCheckout.isPending || form.formState.isSubmitting || leaving || !priceReady
+          }
         >
-          {updating ? (
+          {priceState === "updating" ? (
             <>
               <LoaderCircle className="animate-spin" aria-hidden />
               Actualizando el precio…
             </>
+          ) : priceState === "failed" ? (
+            "Precio no disponible"
           ) : startCheckout.isPending ? (
             <>
               <LoaderCircle className="animate-spin" aria-hidden />

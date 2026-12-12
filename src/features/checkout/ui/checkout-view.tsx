@@ -2,7 +2,8 @@
 
 import { PackageX } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useIsMutating } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 
 import { AppError } from "@/shared/domain/errors";
 import { formatMonths } from "@/shared/domain/durations";
@@ -18,6 +19,7 @@ import type { Quote, SessionStudent } from "../domain/quote";
 import { CheckoutForm } from "./checkout-form";
 import { OrderSummary } from "./order-summary";
 import { useQuote } from "./use-quote";
+import { START_CHECKOUT_KEY } from "./use-start-checkout";
 import { useSessionStudent } from "./use-session-student";
 
 function CheckoutSkeleton() {
@@ -34,11 +36,6 @@ function CheckoutSkeleton() {
   );
 }
 
-/**
- * /checkout/[producto] (planeación §5.3): resumen arriba en celular y a la derecha desde `lg`, y
- * el formulario en una columna `max-w-md` (spec CheckoutForm y OrderSummary). La cotización se
- * pide en el cliente porque el crédito depende de la sesión del alumno.
- */
 /** Deja la duración elegida en `?meses=`, sin navegar: al recargar se cotiza la misma. */
 function rememberMonths(months: number | null) {
   const url = new URL(window.location.href);
@@ -51,6 +48,11 @@ function isDurationUnavailable(error: unknown): boolean {
   return error instanceof AppError && error.code === "DURATION_UNAVAILABLE";
 }
 
+/**
+ * /checkout/[producto] (planeación §5.3): resumen arriba en celular y a la derecha desde `lg`, y
+ * el formulario en una columna `max-w-md` (spec CheckoutForm y OrderSummary). La cotización se
+ * pide en el cliente porque el crédito depende de la sesión del alumno.
+ */
 export function CheckoutView({
   productSlug,
   initialMonths = null,
@@ -67,19 +69,25 @@ export function CheckoutView({
   if (months !== null && isDurationUnavailable(quote.error)) {
     setUnavailableMonths(months);
     setMonths(null);
-    rememberMonths(null);
   }
+  useEffect(() => rememberMonths(months), [months]);
   // La última cotización que llegó: si falla la de otra duración, el formulario sigue en pantalla.
   const lastQuote = useRef<Quote | null>(null);
   if (quote.data && !quote.isPlaceholderData) lastQuote.current = quote.data;
   const shown = quote.data ?? lastQuote.current;
-  // Lo que se ve no es la duración elegida: no se paga hasta que llegue su cotización.
-  const updating = quote.isPlaceholderData || (shown !== null && quote.data === undefined);
+  // Lo que se ve no es la duración elegida: no se paga hasta que llegue su cotización
+  // (`updating`) o, si no se pudo cotizar, hasta reintentar o elegir otra (`failed`).
+  const priceState = quote.isPlaceholderData
+    ? "updating"
+    : shown !== null && quote.data === undefined
+      ? "failed"
+      : "ready";
+  // Mientras se crea la orden o abre el pago no se cambia la duración: el Widget cobraría la otra.
+  const paying = useIsMutating({ mutationKey: START_CHECKOUT_KEY }) > 0;
 
   function chooseMonths(next: number) {
     setUnavailableMonths(null);
     setMonths(next);
-    rememberMonths(next);
   }
 
   // Con sesión, el formulario arranca con su nombre y su correo: se espera a saberlo para no
@@ -101,7 +109,8 @@ export function CheckoutView({
       <h1 className="font-display text-display-2 mb-6 tracking-[0.01em] md:mb-8">
         Completa tu compra
       </h1>
-      {unavailableMonths !== null && (
+      {/* Sin selector (acceso directo) no hay otra que elegir: no se avisa. */}
+      {unavailableMonths !== null && shown && shown.options.length > 1 && (
         <p role="status" className="border-warning mb-6 rounded-lg border p-3 text-sm">
           La duración de {formatMonths(unavailableMonths)} ya no está a la venta. Elige otra.
         </p>
@@ -113,9 +122,10 @@ export function CheckoutView({
               quote={shown}
               selectedMonths={months}
               onMonthsChange={chooseMonths}
-              updating={updating}
+              updating={priceState !== "ready"}
+              choosingDisabled={paying}
               updateError={
-                quote.isError && !isDurationUnavailable(quote.error)
+                priceState === "failed" && !isDurationUnavailable(quote.error)
                   ? { message: errorMessage(quote.error), onRetry: () => quote.refetch() }
                   : null
               }
@@ -128,17 +138,19 @@ export function CheckoutView({
             totalCop={shown.totalCop}
             student={student}
             hasCredit={shown.creditCop > 0}
-            updating={updating}
+            priceState={priceState}
           />
         </div>
-      ) : quote.isPending || shown || isDurationUnavailable(quote.error) ? (
+      ) : quote.isPending || shown || (months !== null && isDurationUnavailable(quote.error)) ? (
         <CheckoutSkeleton />
       ) : // Con datos ya cargados, un error al volver a pedir la cotización (p. ej. al volver de la
       // pestaña de los términos) no reemplaza el formulario: se perdería lo escrito.
-      quote.error instanceof AppError && quote.error.code === "PRODUCT_UNAVAILABLE" ? (
+      // Sin ninguna duración a la venta, la de por defecto tampoco se cotiza: no se vende.
+      (quote.error instanceof AppError && quote.error.code === "PRODUCT_UNAVAILABLE") ||
+        isDurationUnavailable(quote.error) ? (
         <EmptyState
           icon={PackageX}
-          title={errorMessage(quote.error)}
+          title={errorMessage(new AppError("PRODUCT_UNAVAILABLE", 409))}
           description="Mira los planes que sí están a la venta."
           action={
             <Button asChild variant="outline">

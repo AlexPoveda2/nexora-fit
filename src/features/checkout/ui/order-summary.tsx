@@ -24,9 +24,11 @@ function planName(slug: string): string {
 function CreditLossNotice({
   quote,
   onMonthsChange,
+  disabled,
 }: {
   quote: Quote;
   onMonthsChange: (months: number) => void;
+  disabled: boolean;
 }) {
   const suggested = quote.options.some((option) => option.months === quote.suggestedMonths)
     ? quote.suggestedMonths
@@ -46,6 +48,7 @@ function CreditLossNotice({
           type="button"
           variant="outline"
           className="self-start"
+          disabled={disabled}
           onClick={() => onMonthsChange(suggested)}
         >
           Cambiar a {formatMonths(suggested)}
@@ -67,6 +70,7 @@ export function OrderSummary({
   selectedMonths = null,
   onMonthsChange = () => {},
   updating = false,
+  choosingDisabled = false,
   updateError = null,
 }: {
   quote: Quote;
@@ -74,6 +78,8 @@ export function OrderSummary({
   selectedMonths?: number | null;
   onMonthsChange?: (months: number) => void;
   updating?: boolean;
+  /** Se está abriendo el pago: no se cambia la duración. */
+  choosingDisabled?: boolean;
   /** No se pudo cotizar la duración elegida: mensaje y reintento. */
   updateError?: { message: string; onRetry: () => void } | null;
 }) {
@@ -110,6 +116,7 @@ export function OrderSummary({
           options={quote.options}
           value={selectedMonths ?? quote.months ?? 12}
           onChange={onMonthsChange}
+          disabled={choosingDisabled}
         />
       )}
 
@@ -148,7 +155,11 @@ export function OrderSummary({
       </div>
 
       {!updating && quote.creditLostCop > 0 && (
-        <CreditLossNotice quote={quote} onMonthsChange={onMonthsChange} />
+        <CreditLossNotice
+          quote={quote}
+          onMonthsChange={onMonthsChange}
+          disabled={choosingDisabled}
+        />
       )}
     </section>
   );

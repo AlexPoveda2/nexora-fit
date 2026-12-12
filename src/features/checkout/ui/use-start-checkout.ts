@@ -18,6 +18,9 @@ import type { PayableOrder } from "../domain/order";
  * ella). Solo se guarda la última: es la que apunta la cookie `nxf_checkout`. Tras recargar, la
  * orden pendiente la busca el caso de uso en la API al pulsar «Pagar».
  */
+/** Para saber desde fuera del formulario que se está abriendo un pago (`useIsMutating`). */
+export const START_CHECKOUT_KEY = ["start-checkout"] as const;
+
 export function useStartCheckout() {
   const { checkout, paymentWidget } = useContainer();
   const router = useRouter();
@@ -32,6 +35,7 @@ export function useStartCheckout() {
   }, []);
 
   const mutation = useMutation({
+    mutationKey: START_CHECKOUT_KEY,
     mutationFn: (input: StartCheckoutInput) => {
       const key = orderKey(input);
       return startCheckout({ checkout, paymentWidget }, input, {

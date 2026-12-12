@@ -159,6 +159,55 @@ describe("duraciones (politicas.md DUR-1, PAK-5)", () => {
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
+  it("si no se pudo cotizar la duración elegida, no deja pagar y ofrece reintentar", async () => {
+    const user = userEvent.setup();
+    class FailingOnThree extends FakeCheckoutRepository {
+      // Una consulta puede reintentar sola una vez (core/providers.tsx): fallan las dos.
+      failures = 2;
+      override async quote(slug: string, months: number | null = null) {
+        if (months === 3 && this.failures-- > 0) throw new AppError("SERVER_ERROR", 500);
+        return super.quote(slug, months);
+      }
+    }
+    const checkout = new FailingOnThree({ quotes: { "plan-boxeo": plan } });
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout });
+
+    await user.click(await screen.findByRole("radio", { name: /3 meses/ }));
+
+    expect(
+      await screen.findByRole("button", { name: "Precio no disponible" }, { timeout: 3000 }),
+    ).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByRole("button", { name: /^Pagar \$\s60\.000$/ })).toBeEnabled();
+  });
+
+  it("mientras se abre el pago no se cambia la duración", async () => {
+    const user = userEvent.setup();
+    const checkout = new FakeCheckoutRepository({ quotes: { "plan-boxeo": plan } });
+    // Un Widget que no termina de abrir: el pago queda «abriéndose».
+    const paymentWidget = { open: () => new Promise<void>(() => {}) };
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout, paymentWidget });
+
+    await user.type(await screen.findByLabelText("Nombre"), "Laura Gómez");
+    await user.type(screen.getByLabelText("Correo"), "laura@correo.com");
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: /^Pagar/ }));
+
+    expect(await screen.findByRole("button", { name: /Abriendo el pago/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /3 meses/ })).toBeDisabled();
+  });
+
+  it("si no hay ninguna duración a la venta, dice que el producto no está disponible", async () => {
+    const checkout = new FakeCheckoutRepository({
+      errors: { quote: new AppError("DURATION_UNAVAILABLE", 422) },
+    });
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout });
+
+    expect(
+      await screen.findByText("Este producto no está disponible en este momento."),
+    ).toBeInTheDocument();
+  });
+
   it("avisa cuánto crédito se pierde y cambia a la duración sugerida (PAK-5)", async () => {
     const user = userEvent.setup();
     const pack = {
