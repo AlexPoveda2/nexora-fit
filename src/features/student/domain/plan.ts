@@ -159,3 +159,52 @@ export function withDayCompletedAt(
     ),
   };
 }
+
+/** Un día del nivel con su semana, en el orden en que se entrena (semana, luego día). */
+export type DayInWeek = { week: number; day: Day };
+
+export function levelDays(level: Pick<PlanLevel, "weeks">): DayInWeek[] {
+  return level.weeks.flatMap((week) => week.days.map((day) => ({ week: week.number, day })));
+}
+
+/**
+ * El día que se muestra al entrar (issue #187): el primero sin completar; si todo está completo,
+ * el último. Sin días, `null`.
+ */
+export function firstPendingDay(level: Pick<PlanLevel, "weeks">): DayInWeek | null {
+  const days = levelDays(level);
+  return days.find(({ day }) => day.completedAt === null) ?? days.at(-1) ?? null;
+}
+
+/** El día con ese ID y sus vecinos en el orden de entrenamiento, o `null` si no está. */
+export function locateDay(
+  level: Pick<PlanLevel, "weeks">,
+  dayId: string,
+): { current: DayInWeek; previous: DayInWeek | null; next: DayInWeek | null } | null {
+  const days = levelDays(level);
+  const index = days.findIndex(({ day }) => day.id === dayId);
+  if (index === -1) return null;
+  return {
+    current: days[index]!,
+    previous: days[index - 1] ?? null,
+    next: days[index + 1] ?? null,
+  };
+}
+
+/** Días completados sobre los del nivel (el avance de un plan personalizado, de un solo nivel). */
+export function levelProgress(level: Pick<PlanLevel, "weeks">): WeekProgress {
+  const days = levelDays(level);
+  return {
+    completed: days.filter(({ day }) => day.completedAt !== null).length,
+    total: days.length,
+  };
+}
+
+/** «4 sem · 3 días/sem» bajo el nombre del nivel en el selector (issue #187). */
+export function levelSummaryText({
+  weeks,
+  daysPerWeek,
+}: Pick<LevelSummary, "weeks" | "daysPerWeek">) {
+  const parts = [weeks > 0 && `${weeks} sem`, daysPerWeek > 0 && `${daysPerWeek} días/sem`];
+  return parts.filter((part): part is string => Boolean(part)).join(" · ");
+}
