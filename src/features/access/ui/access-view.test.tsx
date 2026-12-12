@@ -64,3 +64,11 @@ it("el panel de marca acompaña sin competir con el título de la página", () =
     screen.getByRole("heading", { name: "Entra con tu código" }),
   ]);
 });
+
+it("la foto del panel, que es el LCP, no carga en diferido y pide prioridad alta (#196)", () => {
+  const { container } = renderWithContainer(<AccessView />);
+
+  const photo = container.querySelector("img");
+  expect(photo).not.toHaveAttribute("loading", "lazy");
+  expect(photo).toHaveAttribute("fetchpriority", "high");
+});
