@@ -4,6 +4,7 @@ import { Menu } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { LANDING_SECTIONS } from "@/shared/lib/site-links";
 import { Button } from "@/shared/ui/button";
 import { Container } from "@/shared/ui/container";
 import {
@@ -20,6 +21,8 @@ import {
 // igual en el checkout, /acceder o cualquier página sin hero. La variante transparente sobre el
 // hero es de la landing, no de este componente. Al hacer scroll solo se suma una sombra sutil.
 // 56 px en celular y 64 px desde md; z-40 para quedar debajo de diálogos, Sheet y menús (z-50).
+// Desde lg caben los enlaces a las secciones de la landing (navegación, nunca rojos: «Reglas del
+// rojo» de VISUAL.md); entre md y lg solo «Planes». En el celular van en el menú.
 // El logo se escribe en minúsculas normales (el lector de pantalla no lo deletrea); Bebas Neue
 // ya lo muestra en mayúsculas y `uppercase` lo mantiene así si la fuente no ha cargado.
 export function Header() {
@@ -48,11 +51,20 @@ export function Header() {
           Nexora Fit
         </Link>
 
-        <nav className="hidden items-center gap-2 md:flex">
-          <Button asChild variant="ghost">
+        <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
+          <Button asChild variant="ghost" className="lg:hidden">
             <Link href="/#deportes">Planes</Link>
           </Button>
-          <Button asChild variant="outline">
+          <ul className="hidden items-center lg:flex">
+            {LANDING_SECTIONS.map((section) => (
+              <li key={section.href}>
+                <Button asChild variant="ghost" className="px-3">
+                  <Link href={section.href}>{section.label}</Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <Button asChild variant="outline" className="ml-2">
             <Link href="/acceder">Ya tengo código</Link>
           </Button>
         </nav>
@@ -72,12 +84,18 @@ export function Header() {
               <SheetHeader>
                 <SheetTitle className="font-display text-xl uppercase">Nexora Fit</SheetTitle>
               </SheetHeader>
-              <nav className="flex flex-col gap-1 px-4">
-                <SheetClose asChild>
-                  <Button asChild variant="ghost" className="justify-start">
-                    <Link href="/#deportes">Planes</Link>
-                  </Button>
-                </SheetClose>
+              <nav aria-label="Menú" className="px-4">
+                <ul className="flex flex-col gap-1">
+                  {LANDING_SECTIONS.map((section) => (
+                    <li key={section.href}>
+                      <SheetClose asChild>
+                        <Button asChild variant="ghost" className="w-full justify-start">
+                          <Link href={section.href}>{section.label}</Link>
+                        </Button>
+                      </SheetClose>
+                    </li>
+                  ))}
+                </ul>
               </nav>
             </SheetContent>
           </Sheet>

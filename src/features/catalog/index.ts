@@ -17,10 +17,10 @@ export type {
   SampleDay,
   SyllabusGroup,
 } from "./domain/public-plan";
-export { About } from "./ui/about";
 export { BuyBar } from "./ui/buy-bar";
+export { Contact } from "./ui/contact";
+export { CustomPlan } from "./ui/custom-plan";
 export { CustomPlanDiscount } from "./ui/custom-plan-discount";
-export { DirectAccessCta } from "./ui/direct-access-cta";
 export { DirectAccessHeader } from "./ui/direct-access-header";
 export { DirectAccessSteps } from "./ui/direct-access-steps";
 export { EquipmentList } from "./ui/equipment-list";
@@ -32,7 +32,10 @@ export { Includes } from "./ui/includes";
 export { LevelCards } from "./ui/level-cards";
 export { OfferCta } from "./ui/offer-cta";
 export { PackBanner } from "./ui/pack-banner";
+export { PlanCatalog, type PlanOffer } from "./ui/plan-catalog";
 export { PlanHeader } from "./ui/plan-header";
+export { Pricing } from "./ui/pricing";
 export { SampleDayPreview } from "./ui/sample-day-preview";
 export { SportCards } from "./ui/sport-cards";
 export { Syllabus } from "./ui/syllabus";
+export { TrainingContent } from "./ui/training-content";

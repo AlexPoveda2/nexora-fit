@@ -54,3 +54,26 @@ it("mide 56 px en celular y 64 px desde md, debajo de los overlays, sin botones 
     expect(link).toHaveAttribute("data-size", "default");
   }
 });
+
+it("enlaza las secciones de la landing en la barra y en el menú, sin botones rojos", async () => {
+  const user = userEvent.setup();
+  render(<Header />);
+
+  const nav = screen.getByRole("navigation", { name: "Principal" });
+  for (const [name, href] of [
+    ["Cómo funciona", "/#como-funciona"],
+    ["Contenido", "/#contenido"],
+    ["Precios", "/#precios"],
+    ["Preguntas", "/#preguntas-frecuentes"],
+  ]) {
+    expect(within(nav).getByRole("link", { name })).toHaveAttribute("href", href);
+  }
+  expect(
+    within(nav)
+      .getAllByRole("link")
+      .filter((link) => link.dataset.variant === "cta"),
+  ).toEqual([]);
+
+  await user.click(screen.getByRole("button", { name: "Abrir menú" }));
+  expect(within(screen.getByRole("dialog")).getAllByRole("link")).toHaveLength(5);
+});

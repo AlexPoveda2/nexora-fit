@@ -7,15 +7,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/shared/ui/accordion";
+import { INSTAGRAM_URL } from "@/shared/lib/site-links";
 import { Container } from "@/shared/ui/container";
+
+import { Eyebrow } from "./eyebrow";
 
 // Preguntas de la planeación §3.9, en ese orden. Las respuestas salen de la planeación (§5.2–§5.6
 // acceso y dispositivos, §8.2 medios de pago). PROVISIONAL hasta que Sam las confirme
 // (planeación front §8): la duración del acceso (la planeación §9.1 la deja "a definir" y
 // propone 12 meses), si Wompi acepta tarjetas de fuera de Colombia (§15, pregunta 9), el
 // equipo y los reembolsos (pendientes de los textos legales, HUF-5).
-// La misma cuenta del footer, también provisional hasta que Sam la confirme.
-const INSTAGRAM_URL = "https://instagram.com/nexorafit";
 
 type Question = { question: string; answer: ReactNode };
 
@@ -105,7 +106,7 @@ const QUESTIONS: Question[] = [
 ];
 
 // Preguntas frecuentes (planeación §3.9, spec Accordion y COMPONENTES.md del design system):
-// Accordion de Radix de una sola columna, `max-w-3xl`. Radix da el teclado (Enter/Espacio, flechas,
+// título a la izquierda y el Accordion de Radix a la derecha desde lg (una columna en celular). Radix da el teclado (Enter/Espacio, flechas,
 // Inicio/Fin), `aria-expanded` y `aria-controls`; se abre una a la vez y todas pueden quedar
 // cerradas.
 export function Faq({ directAccessDays }: { directAccessDays: number | null }) {
@@ -117,28 +118,29 @@ export function Faq({ directAccessDays }: { directAccessDays: number | null }) {
   ];
   return (
     <section aria-labelledby="faq-titulo" id="preguntas-frecuentes" className="py-16 md:py-24">
-      <Container>
-        <div className="max-w-3xl">
-          <h2 id="faq-titulo" className="font-display text-display-2 tracking-[0.01em]">
-            Preguntas frecuentes
+      <Container className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
+        <div>
+          <Eyebrow className="mb-3">Preguntas frecuentes</Eyebrow>
+          <h2 id="faq-titulo" className="font-display text-display-1 tracking-[0.01em]">
+            Antes de empezar
           </h2>
-          <Accordion type="single" collapsible className="mt-8">
-            {questions.map(({ question, answer }) => (
-              <AccordionItem key={question} value={question}>
-                <AccordionTrigger className="text-base">{question}</AccordionTrigger>
-                {/* forceMount: las respuestas cerradas quedan en el HTML para los buscadores
-                    (Radix las desmonta si no). Con forceMount Radix ya no las oculta, así que
-                    se ocultan con CSS mientras su ítem está cerrado. */}
-                <AccordionContent
-                  forceMount
-                  className="text-muted-foreground text-base in-data-[state=closed]:hidden"
-                >
-                  {answer}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
         </div>
+        <Accordion type="single" collapsible className="border-t">
+          {questions.map(({ question, answer }) => (
+            <AccordionItem key={question} value={question}>
+              <AccordionTrigger className="text-base">{question}</AccordionTrigger>
+              {/* forceMount: las respuestas cerradas quedan en el HTML para los buscadores
+                  (Radix las desmonta si no). Con forceMount Radix ya no las oculta, así que
+                  se ocultan con CSS mientras su ítem está cerrado. */}
+              <AccordionContent
+                forceMount
+                className="text-muted-foreground text-base in-data-[state=closed]:hidden"
+              >
+                {answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </Container>
     </section>
   );

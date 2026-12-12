@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 import { Footer } from "./footer";
 
@@ -26,4 +26,16 @@ it("cada enlace es un objetivo táctil de 44 px", () => {
   for (const link of screen.getAllByRole("link")) {
     expect(link.className).toContain("min-h-11");
   }
+});
+
+it("enlaza las secciones de la landing desde cualquier página", () => {
+  render(<Footer />);
+
+  const sections = screen.getByRole("navigation", { name: "Secciones" });
+  expect(screen.getByText("Nexora Fit", { selector: "p" })).toBeInTheDocument();
+  expect(within(sections).getByRole("link", { name: "Precios" })).toHaveAttribute(
+    "href",
+    "/#precios",
+  );
+  expect(within(sections).getAllByRole("link")).toHaveLength(6);
 });
