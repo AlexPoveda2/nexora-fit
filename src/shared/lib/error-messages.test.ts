@@ -56,3 +56,9 @@ it("explica la forma del código cuando lo escrito no puede ser uno", () => {
     "El código tiene la forma NXF-XXXX-XXXX. Revisa que esté completo y bien escrito.",
   );
 });
+
+it("dice dónde está el código cuando se escribe la referencia de la orden", () => {
+  expect(errorMessage(new AppError("ORDER_REFERENCE_NOT_CODE", 422))).toBe(
+    "Esa es la referencia de tu orden, no tu código. El código tiene la forma NXF-XXXX-XXXX y está en el correo «Tu acceso a Nexora Fit».",
+  );
+});

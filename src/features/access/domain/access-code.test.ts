@@ -5,6 +5,7 @@ import {
   looksLikeAccessCode,
   mightBeAccessCode,
   normalizeAccessCode,
+  OrderReferenceNotCodeError,
 } from "./access-code";
 
 it("acepta el código como lo escriba la persona: minúsculas, espacios, guiones o sin prefijo", () => {
@@ -47,6 +48,28 @@ it("rechaza lo que no puede ser un código, sin llamar a la API", () => {
     "ABC-7KQ4-P9DM",
   ]) {
     expect(() => normalizeAccessCode(raw)).toThrow(InvalidAccessCodeFormatError);
+  }
+});
+
+it("reconoce la referencia de una orden como se escriba y no la toma por un código", () => {
+  for (const raw of ["NXF-8F3K2M", "nxf-8f3k2m", "NXF8F3K2M", " NXF 8F3K2M ", "NXF–8F3K2M"]) {
+    expect(() => normalizeAccessCode(raw)).toThrow(OrderReferenceNotCodeError);
+  }
+  expect(() => normalizeAccessCode("NXF-8F3K2M")).toThrow(
+    expect.objectContaining({ code: "ORDER_REFERENCE_NOT_CODE" }),
+  );
+});
+
+it("sin el prefijo, con otro largo o con un carácter fuera del alfabeto no es una referencia, sino un error de formato", () => {
+  for (const raw of ["8F3K2M", "NXF-8F3K", "NXF-8F3K2MX", "NXF-8F3K0M"]) {
+    expect(() => normalizeAccessCode(raw)).toThrow(InvalidAccessCodeFormatError);
+  }
+});
+
+it("un código al que le faltan 2 caracteres no se toma por una referencia", () => {
+  for (const raw of ["NXF-7KQ4-P9", "nxf 7kq4 p9", "NXF 7KQ4-P9"]) {
+    expect(() => normalizeAccessCode(raw)).toThrow(InvalidAccessCodeFormatError);
+    expect(() => normalizeAccessCode(raw)).not.toThrow(OrderReferenceNotCodeError);
   }
 });
 

@@ -10,6 +10,12 @@ const BODY = /^[2-9A-HJKMNP-TV-Z]{8}$/;
 // caracteres invisibles de ancho cero (U+200B–U+200D, U+2060, U+FEFF).
 const SEPARATORS = /[\s\-\u2010-\u2015\u200B-\u200D\u2060\uFEFF]/g;
 const PREFIX = "NXF";
+// Referencia de una orden `NXF-8F3K2M` (planeación §8.3, `_REFERENCE_ALPHABET` en
+// app/domain/orders.py): mismo prefijo y mismo alfabeto que el código, pero 6 caracteres. Sale en
+// el resultado del pago y en el comprobante de Wompi, así que se confunde con el código. Los 6
+// caracteres van en un solo grupo: «NXF-7KQ4-P9» es un código al que le faltan 2, no una referencia.
+const SEP = `${SEPARATORS.source}*`;
+const ORDER_REFERENCE = new RegExp(`^${SEP}${PREFIX}${SEP}[2-9A-HJKMNP-TV-Z]{6}${SEP}$`);
 
 /**
  * El texto escrito no puede ser un código. Se detecta antes de llamar a la API para no gastar uno
@@ -24,9 +30,22 @@ export class InvalidAccessCodeFormatError extends AppError {
 }
 
 /**
+ * Lo escrito es la referencia de una orden (`NXF-8F3K2M`), no el código de acceso. Como el error de
+ * formato, se detecta sin llamar a la API; tiene su propio código para decirle a la persona dónde
+ * está el código de verdad (issue #184).
+ */
+export class OrderReferenceNotCodeError extends AppError {
+  constructor() {
+    super("ORDER_REFERENCE_NOT_CODE", 422);
+    this.name = "OrderReferenceNotCodeError";
+  }
+}
+
+/**
  * Lleva lo que escribió la persona a la forma canónica `NXF-7KQ4-P9DM`: minúsculas, espacios,
- * guiones y el prefijo `NXF` son opcionales. Falla con `InvalidAccessCodeFormatError` si no
- * quedan 8 caracteres del alfabeto del código.
+ * guiones y el prefijo `NXF` son opcionales. Falla con `OrderReferenceNotCodeError` si es la
+ * referencia de una orden, y con `InvalidAccessCodeFormatError` si no quedan 8 caracteres del
+ * alfabeto del código.
  */
 export function normalizeAccessCode(raw: string): string {
   const compact = raw.toUpperCase().replace(SEPARATORS, "");
@@ -36,7 +55,13 @@ export function normalizeAccessCode(raw: string): string {
     compact.length === PREFIX.length + 8 && compact.startsWith(PREFIX)
       ? compact.slice(PREFIX.length)
       : compact;
-  if (!BODY.test(body)) throw new InvalidAccessCodeFormatError();
+  if (!BODY.test(body)) {
+    // Solo con el prefijo: 6 caracteres sueltos también pueden ser un código a medias.
+    if (ORDER_REFERENCE.test(raw.toUpperCase())) {
+      throw new OrderReferenceNotCodeError();
+    }
+    throw new InvalidAccessCodeFormatError();
+  }
   return `${PREFIX}-${body.slice(0, 4)}-${body.slice(4)}`;
 }
 
