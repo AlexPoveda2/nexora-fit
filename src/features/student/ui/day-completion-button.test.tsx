@@ -29,7 +29,12 @@ function setup(student = new FakeStudentRepository()) {
 }
 
 const dayCard = (name: string) => screen.findByRole("article", { name });
-const week2 = () => screen.getByRole("button", { name: /^Semana 2/ });
+const nav = () => screen.getByRole("navigation", { name: "Semanas" });
+// El encabezado de la semana 2 en la navegación: «Semana 2 1/2 días completados».
+const week2 = () => within(nav()).getByRole("heading", { level: 3, name: /^Semana 2/ });
+/** El botón de un día de la semana 2 en la navegación. */
+const week2Day = (day: number) =>
+  within(week2().closest("li")!).getByRole("button", { name: new RegExp(`^Día ${day}`) });
 
 it("marcar un día cambia al instante, llama a PUT y refresca el avance", async () => {
   const student = new FakeStudentRepository();
@@ -39,7 +44,7 @@ it("marcar un día cambia al instante, llama a PUT y refresca el avance", async 
   const day = await dayCard("Día 2 · Combinaciones");
   const button = within(day).getByRole("button", { name: "Marcar día completado" });
   expect(button).toHaveAttribute("aria-pressed", "false");
-  expect(week2()).toHaveAccessibleName("Semana 2 1 de 2 días");
+  expect(week2()).toHaveTextContent("1/2");
   const overviewCalls = student.callsTo("overview").length;
 
   await userEvent.click(button);
@@ -47,14 +52,13 @@ it("marcar un día cambia al instante, llama a PUT y refresca el avance", async 
   // Antes de que responda la API.
   expect(button).toHaveAttribute("aria-pressed", "true");
   expect(button).toHaveAccessibleName("Día completado");
-  expect(week2()).toHaveAccessibleName("Semana 2 2 de 2 días");
+  expect(week2()).toHaveTextContent("2/2");
+  expect(week2Day(2)).toHaveAccessibleName(/, completado$/);
   expect(student.callsTo("markDay")).toEqual([["d-2-2"]]);
 
   await act(async () => release());
 
-  expect(await screen.findByRole("button", { name: /^Semana 2/ })).toHaveAccessibleName(
-    "Semana 2 2 de 2 días",
-  );
+  await waitFor(() => expect(week2()).toHaveTextContent("2/2"));
   await waitFor(() => expect(student.callsTo("overview").length).toBeGreaterThan(overviewCalls));
   expect(student.completedAt("d-2-2")).not.toBeNull();
   expect(button).toHaveFocus();
@@ -63,6 +67,8 @@ it("marcar un día cambia al instante, llama a PUT y refresca el avance", async 
 it("desmarcar un día completado llama a DELETE", async () => {
   const { student } = setup();
 
+  await dayCard("Día 2 · Combinaciones");
+  await userEvent.click(week2Day(1));
   const day = await dayCard("Día 1 · Gancho");
   const button = within(day).getByRole("button", { name: "Día completado" });
   expect(button).toHaveAttribute("aria-pressed", "true");
@@ -91,7 +97,7 @@ it("si la API falla, vuelve al estado anterior y avisa con el error", async () =
   expect(screen.getByText(/Revisa tu conexión/)).toBeInTheDocument();
   expect(button).toHaveAccessibleName("Marcar día completado");
   expect(button).toHaveAttribute("aria-pressed", "false");
-  expect(week2()).toHaveAccessibleName("Semana 2 1 de 2 días");
+  expect(week2()).toHaveTextContent("1/2");
   // Las mutaciones no se reintentan solas.
   expect(student.callsTo("markDay")).toHaveLength(1);
 });
@@ -103,22 +109,25 @@ it("un error en un día no deshace otro día marcado mientras tanto", async () =
   const release = student.holdProgress();
   setup(student);
 
-  const pending = within(await dayCard("Día 2 · Combinaciones")).getByRole("button", {
-    name: "Marcar día completado",
-  });
+  // Se marca un día y, mientras guarda, se desmarca otro (un día a la vista a la vez).
+  await userEvent.click(
+    within(await dayCard("Día 2 · Combinaciones")).getByRole("button", {
+      name: "Marcar día completado",
+    }),
+  );
+  await userEvent.click(week2Day(1));
   const done = within(await dayCard("Día 1 · Gancho")).getByRole("button", {
     name: "Día completado",
   });
-  await userEvent.click(pending);
   await userEvent.click(done);
-  expect(pending).toHaveAccessibleName("Día completado");
   expect(done).toHaveAccessibleName("Marcar día completado");
+  expect(week2Day(2)).toHaveAccessibleName(/, completado$/);
 
   await act(async () => release());
 
   expect(await screen.findByText("No se guardó el día")).toBeInTheDocument();
   expect(done).toHaveAccessibleName("Día completado");
-  expect(pending).toHaveAccessibleName("Día completado");
+  expect(week2Day(2)).toHaveAccessibleName(/, completado$/);
 });
 
 it("un segundo clic mientras guarda no manda otra petición", async () => {
@@ -137,7 +146,7 @@ it("un segundo clic mientras guarda no manda otra petición", async () => {
   await act(async () => release());
 });
 
-it("cerrar y reabrir la semana mientras guarda no permite mandar la petición contraria", async () => {
+it("ir a otro día y volver mientras guarda no permite mandar la petición contraria", async () => {
   const student = new FakeStudentRepository();
   const release = student.holdProgress();
   setup(student);
@@ -146,8 +155,8 @@ it("cerrar y reabrir la semana mientras guarda no permite mandar la petición co
     name: "Marcar día completado",
   });
   await userEvent.click(first);
-  await userEvent.click(week2());
-  await userEvent.click(week2());
+  await userEvent.click(week2Day(1));
+  await userEvent.click(week2Day(2));
   const again = within(await dayCard("Día 2 · Combinaciones")).getByRole("button", {
     name: "Día completado",
   });

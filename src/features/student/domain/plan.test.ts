@@ -6,7 +6,10 @@ import {
   defaultLevel,
   exerciseDetails,
   firstOpenWeek,
+  firstPendingDay,
   isLevelName,
+  levelProgress,
+  locateDay,
   weekProgress,
   weekProgressLabel,
   withDayCompletedAt,
@@ -123,5 +126,45 @@ describe("marcar un día en el nivel", () => {
     expect(dayCompletedAt(level, "a")).toBeNull();
     expect(next.weeks[1]).toBe(level.weeks[1]);
     expect(dayCompletedAt(withDayCompletedAt(next, "b", null), "b")).toBeNull();
+  });
+});
+
+describe("navegación por días (issue #187)", () => {
+  const done = "2026-12-01T10:00:00Z";
+  const dayIn = (id: string, number: number, completedAt: string | null = null): Day => ({
+    ...day(number, completedAt),
+    id,
+  });
+  const level = {
+    weeks: [
+      { number: 1, days: [dayIn("a", 1, done), dayIn("b", 2, done)] },
+      { number: 2, days: [dayIn("c", 1, done), dayIn("d", 2)] },
+      { number: 3, days: [dayIn("e", 1)] },
+    ],
+  };
+
+  it("abre el primer día sin completar, con su semana", () => {
+    expect(firstPendingDay(level)).toMatchObject({ week: 2, day: { id: "d" } });
+  });
+
+  it("con todo completo abre el último día; sin días, nada", () => {
+    const all = { weeks: [{ number: 1, days: [dayIn("a", 1, done), dayIn("b", 2, done)] }] };
+    expect(firstPendingDay(all)).toMatchObject({ week: 1, day: { id: "b" } });
+    expect(firstPendingDay({ weeks: [] })).toBeNull();
+    expect(firstPendingDay({ weeks: [{ number: 1, days: [] }] })).toBeNull();
+  });
+
+  it("ubica un día con el anterior y el siguiente, cruzando semanas", () => {
+    const found = locateDay(level, "c");
+    expect(found?.current).toMatchObject({ week: 2, day: { id: "c" } });
+    expect(found?.previous).toMatchObject({ week: 1, day: { id: "b" } });
+    expect(found?.next).toMatchObject({ week: 2, day: { id: "d" } });
+    expect(locateDay(level, "a")?.previous).toBeNull();
+    expect(locateDay(level, "e")?.next).toBeNull();
+    expect(locateDay(level, "x")).toBeNull();
+  });
+
+  it("el avance del nivel cuenta los días de todas sus semanas", () => {
+    expect(levelProgress(level)).toEqual({ completed: 3, total: 5 });
   });
 });

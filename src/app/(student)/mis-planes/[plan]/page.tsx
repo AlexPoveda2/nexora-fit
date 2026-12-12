@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Mi plan · Nexora Fit" };
 export default async function MiPlanPage({ params }: { params: Promise<{ plan: string }> }) {
   const { plan } = await params;
   return (
-    <Container className="max-w-3xl py-8 md:py-12">
+    <Container className="py-8 md:py-12">
       <PlanView slug={plan} />
     </Container>
   );
