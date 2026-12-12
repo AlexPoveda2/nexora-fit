@@ -54,6 +54,27 @@ it("con un formato imposible avisa en el campo sin gastar un intento", async () 
   expect(access.redeemed).toEqual([]);
 });
 
+it("con la referencia de la orden dice dónde está el código, sin gastar un intento", async () => {
+  const { user, input, submit, access } = setup();
+
+  await user.type(input, "NXF-8F3K2M");
+  await submit();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Esa es la referencia de tu orden, no tu código. El código tiene la forma NXF-XXXX-XXXX y está en el correo «Tu acceso a Nexora Fit».",
+  );
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(input).toHaveFocus();
+  expect(access.redeemed).toEqual([]);
+
+  // Al escribir el código de verdad el aviso se va y entra.
+  await user.clear(input);
+  await user.type(input, "NXF-7KQ4-P9DM");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  await submit();
+  expect(access.redeemed).toEqual([{ code: "NXF-7KQ4-P9DM", captchaToken: undefined }]);
+});
+
 it("si el código no existe lo dice en el campo, y el aviso se va al corregirlo", async () => {
   const access = new FakeAccessRepository({ redeemErrors: [new AppError("INVALID_CODE", 401)] });
   const { user, input, submit } = setup(access);

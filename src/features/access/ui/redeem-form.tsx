@@ -15,15 +15,16 @@ import { FieldError } from "@/shared/ui/field-error";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
-import { InvalidAccessCodeFormatError, normalizeAccessCode } from "../domain/access-code";
+import { normalizeAccessCode } from "../domain/access-code";
 import { useRedeemCode } from "./use-redeem-code";
 
-function hasCodeFormat(raw: string): boolean {
+/** El mensaje de por qué lo escrito no es un código (formato o referencia de orden), o nada. */
+function codeFormatError(raw: string): string | undefined {
   try {
     normalizeAccessCode(raw);
-    return true;
-  } catch {
-    return false;
+    return undefined;
+  } catch (error) {
+    return errorMessage(error);
   }
 }
 
@@ -35,13 +36,16 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, "Escribe tu código de acceso.")
-    .refine(hasCodeFormat, errorMessage(new InvalidAccessCodeFormatError())),
+    .superRefine((raw, ctx) => {
+      const message = codeFormatError(raw);
+      if (message) ctx.addIssue({ code: "custom", message });
+    }),
 });
 
 type RedeemValues = z.infer<typeof schema>;
 
 /** Errores que son del código escrito: van debajo del campo, no al pie del formulario. */
-const CODE_ERRORS = new Set(["INVALID_CODE", "INVALID_CODE_FORMAT"]);
+const CODE_ERRORS = new Set(["INVALID_CODE", "INVALID_CODE_FORMAT", "ORDER_REFERENCE_NOT_CODE"]);
 
 function isCodeError(error: unknown): boolean {
   return error instanceof AppError && CODE_ERRORS.has(error.code);
