@@ -9,6 +9,11 @@ export interface CheckoutRepository {
    * un 401 aquí no es un error. La cotización y la orden aplican el crédito solo con ese correo.
    */
   sessionStudent(): Promise<SessionStudent | null>;
+  /**
+   * Cierra la sesión del alumno en este navegador (`POST /me/logout`) para comprar con otro
+   * correo. Termina bien aunque la sesión ya no sirva: la API la revoca igual y borra la cookie.
+   */
+  endSession(): Promise<void>;
   /** Crea la orden `pending` y deja la cookie `nxf_checkout` en este navegador. */
   createOrder(order: OrderRequest): Promise<CreatedOrder>;
   /** La orden de la cookie `nxf_checkout`, o `null` si este navegador no tiene una vigente. */

@@ -89,6 +89,7 @@ export class FakeCheckoutRepository implements CheckoutRepository {
   currentOrderCalls = 0;
   quoteCalls = 0;
   sessionStudentCalls = 0;
+  sessionsEnded = 0;
 
   // Map y no un objeto: "constructor" o "toString" no deben parecer productos existentes.
   private readonly quotes: Map<string, Quote>;
@@ -127,6 +128,11 @@ export class FakeCheckoutRepository implements CheckoutRepository {
     this.sessionStudentCalls += 1;
     if (this.errors.sessionStudent) throw this.errors.sessionStudent;
     return this.student;
+  }
+
+  async endSession(): Promise<void> {
+    if (this.errors.endSession) throw this.errors.endSession;
+    this.sessionsEnded += 1;
   }
 
   async createOrder(order: OrderRequest): Promise<CreatedOrder> {

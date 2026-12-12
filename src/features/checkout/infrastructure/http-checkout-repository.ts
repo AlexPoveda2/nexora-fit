@@ -126,6 +126,10 @@ export class HttpCheckoutRepository implements CheckoutRepository {
     }
   }
 
+  async endSession(): Promise<void> {
+    await this.http.post("/api/v1/me/logout");
+  }
+
   async createOrder(order: OrderRequest): Promise<CreatedOrder> {
     const { data } = await this.http.post<CreateOrderResponse>(
       "/api/v1/orders",

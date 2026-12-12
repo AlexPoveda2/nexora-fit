@@ -328,4 +328,11 @@ describe("HttpCheckoutRepository", () => {
 
     await expect(repo.sessionStudent()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
   });
+
+  it("cierra la sesión del alumno con POST /me/logout", async () => {
+    const { http, repo } = fakeHttp({ post: resolving(null) });
+
+    await expect(repo.endSession()).resolves.toBeUndefined();
+    expect(http.post).toHaveBeenCalledWith("/api/v1/me/logout");
+  });
 });
