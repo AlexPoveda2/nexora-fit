@@ -3,9 +3,9 @@ import Image, { type StaticImageData } from "next/image";
 import { cn } from "@/shared/lib/utils";
 import { Container } from "@/shared/ui/container";
 
-import boxeoImage from "./images/sobre-sam-boxeo-provisional.jpg";
-import calisteniaImage from "./images/sobre-sam-calistenia-provisional.jpg";
-import runningImage from "./images/sobre-sam-running-provisional.jpg";
+import boxeoImage from "@/shared/ui/images/sobre-sam-boxeo-provisional.jpg";
+import calisteniaImage from "@/shared/ui/images/sobre-sam-calistenia-provisional.jpg";
+import runningImage from "@/shared/ui/images/sobre-sam-running-provisional.jpg";
 
 // PROVISIONAL (planeación front §8): las fotos son de Unsplash (licencia libre) y las cifras
 // son de relleno hasta que Sam entregue sus fotos, su texto "Sobre mí" y sus 3 datos. El

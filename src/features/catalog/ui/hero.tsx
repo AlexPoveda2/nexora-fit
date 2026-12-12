@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/shared/ui/button";
 import { Container } from "@/shared/ui/container";
 
-import heroImage from "./images/hero-provisional.jpg";
+import heroImage from "@/shared/ui/images/hero-provisional.jpg";
 
 // Hero de la landing (planeación §3.2, COMPONENTES.md del design system): pantalla completa
 // menos la barra fija (h-14 en celular, md:h-16), foto con capa oscura y el texto abajo, sobre
