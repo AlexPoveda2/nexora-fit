@@ -1,7 +1,9 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 
 import { AppError } from "@/shared/domain/errors";
+import { hardNavigate } from "@/shared/lib/hard-navigation";
 import { FakeCaptchaProvider, FAKE_CAPTCHA_TOKEN } from "@/test/fakes/fake-captcha-provider";
 import {
   FakeCheckoutRepository,
@@ -14,6 +16,10 @@ import { mockRouter } from "@/test/next-navigation";
 import { renderWithContainer } from "@/test/render";
 
 import { CheckoutForm } from "./checkout-form";
+
+jest.mock("@/shared/lib/hard-navigation", () => ({ hardNavigate: jest.fn() }));
+const navigate = jest.mocked(hardNavigate);
+beforeEach(() => navigate.mockReset());
 
 async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Nombre"), "Laura Gómez");
@@ -236,6 +242,109 @@ it("con sesión, llena nombre y correo y deja el correo fijo", async () => {
   expect(email).toHaveAccessibleDescription(
     "Es el correo de tu cuenta: la compra se suma a tus planes y se descuenta lo que ya pagaste.",
   );
+});
+
+describe("con sesión, «¿Comprar con otro correo?» (#194)", () => {
+  const laura = { name: "Laura Gómez", email: "laura@correo.com" };
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    jest.restoreAllMocks();
+  });
+
+  function renderWithSession({
+    hasCredit = false,
+    checkout = new FakeCheckoutRepository({ student: laura }),
+  } = {}) {
+    renderWithContainer(
+      <CheckoutForm
+        productSlug="pack-completo"
+        totalCop={80000}
+        student={laura}
+        hasCredit={hasCredit}
+      />,
+      { checkout },
+    );
+    return { checkout, user: userEvent.setup() };
+  }
+
+  it("sin sesión no aparece", () => {
+    renderForm();
+
+    expect(screen.queryByText(/Comprar con otro correo/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cerrar sesión" })).not.toBeInTheDocument();
+  });
+
+  it("cierra la sesión y recarga este checkout sin dejarlo en el historial", async () => {
+    window.history.replaceState(null, "", "/checkout/pack-completo?origen=mis-planes");
+    const { checkout, user } = renderWithSession();
+
+    await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith("/checkout/pack-completo?origen=mis-planes", {
+        replace: true,
+      }),
+    );
+    expect(checkout.sessionsEnded).toBe(1);
+    expect(screen.getByRole("button", { name: "Cerrando sesión…" })).toBeDisabled();
+  });
+
+  it("mientras cierra la sesión no deja pagar", async () => {
+    const { user } = renderWithSession();
+
+    await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    expect(await screen.findByRole("button", { name: "Cerrando sesión…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Pagar/ })).toBeDisabled();
+  });
+
+  it("mientras se abre el pago no deja cerrar la sesión", async () => {
+    const paymentWidget = new FakePaymentWidget();
+    const opening = new Promise<void>(() => {});
+    jest.spyOn(paymentWidget, "open").mockReturnValue(opening);
+    const checkout = new FakeCheckoutRepository({ student: laura });
+    renderWithContainer(
+      <CheckoutForm productSlug="pack-completo" totalCop={80000} student={laura} hasCredit />,
+      { checkout, paymentWidget, captcha: new FakeCaptchaProvider() },
+    );
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: /^Pagar/ }));
+
+    expect(await screen.findByRole("button", { name: "Abriendo el pago…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeDisabled();
+    expect(checkout.sessionsEnded).toBe(0);
+  });
+
+  it("solo con crédito avisa que sin la sesión no se descuenta lo ya pagado", () => {
+    renderWithSession({ hasCredit: true });
+
+    expect(screen.getByText(/Sin tu sesión no se descuenta lo ya pagado/)).toBeInTheDocument();
+  });
+
+  it("sin crédito no habla de descuentos", () => {
+    renderWithSession();
+
+    expect(screen.queryByText(/no se descuenta/)).not.toBeInTheDocument();
+  });
+
+  it("si no se pudo cerrar la sesión, lo avisa y deja el formulario como estaba", async () => {
+    const error = jest.spyOn(toast, "error");
+    const checkout = new FakeCheckoutRepository({
+      student: laura,
+      errors: { endSession: new AppError("NETWORK_ERROR", 0) },
+    });
+    const { user } = renderWithSession({ checkout });
+
+    await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    await waitFor(() => expect(error).toHaveBeenCalled());
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeEnabled();
+    expect(screen.getByLabelText("Correo")).toHaveAttribute("readonly");
+  });
 });
 
 describe("tras recargar, con una orden pendiente de este navegador (#168)", () => {

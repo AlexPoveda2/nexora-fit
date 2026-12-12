@@ -17,10 +17,12 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { FieldError } from "@/shared/ui/field-error";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import { toast } from "sonner";
 
 import { isValidWhatsapp } from "../domain/checkout-form";
 import type { SessionStudent } from "../domain/quote";
 import { rememberSessionPurchase } from "./session-purchase";
+import { useEndSession } from "./use-end-session";
 import { useStartCheckout } from "./use-start-checkout";
 
 const schema = z.object({
@@ -45,6 +47,45 @@ const schema = z.object({
 });
 
 type CheckoutValues = z.infer<typeof schema>;
+
+/**
+ * Con sesión, el correo queda fijo: esta es la salida para comprar con otro (un regalo, un celular
+ * compartido). Cierra la sesión y recarga el checkout como visitante; con crédito avisa que sin la
+ * sesión no se descuenta lo ya pagado. Directo y sin confirmar, como «Cerrar sesión» en «Mis
+ * planes»: se vuelve a entrar con el código.
+ */
+function OtherEmailLink({
+  hasCredit,
+  endSession,
+  paying,
+}: {
+  hasCredit: boolean;
+  endSession: ReturnType<typeof useEndSession>;
+  /** Mientras se abre el pago no se cierra la sesión: la orden ya reservó el crédito con ella. */
+  paying: boolean;
+}) {
+  const busy = endSession.isPending || endSession.isSuccess;
+
+  return (
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-1 text-sm">
+      <span>
+        ¿Comprar con otro correo?
+        {hasCredit ? " Sin tu sesión no se descuenta lo ya pagado." : null}
+      </span>
+      <Button
+        type="button"
+        variant="link"
+        className="h-11 px-0 underline"
+        disabled={busy || paying}
+        onClick={() =>
+          endSession.mutate(undefined, { onError: (error) => toast.error(errorMessage(error)) })
+        }
+      >
+        {busy ? "Cerrando sesión…" : "Cerrar sesión"}
+      </Button>
+    </div>
+  );
+}
 
 function LegalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -78,6 +119,9 @@ export function CheckoutForm({
 }) {
   const { captcha } = useContainer();
   const startCheckout = useStartCheckout();
+  const endSession = useEndSession();
+  // Cerrando la sesión no se paga: la página está por recargarse como visitante.
+  const leaving = endSession.isPending || endSession.isSuccess;
   // Ref y no estado: se lee y se vacía en el mismo instante del envío, así un doble toque no
   // manda dos órdenes con el mismo token (sirve para una sola petición).
   const captchaToken = useRef<string | null>(null);
@@ -189,6 +233,13 @@ export function CheckoutForm({
               }.`
             : "Ahí te enviamos tu código de acceso."}
         </p>
+        {student ? (
+          <OtherEmailLink
+            hasCredit={hasCredit}
+            endSession={endSession}
+            paying={startCheckout.isPending || form.formState.isSubmitting}
+          />
+        ) : null}
         <FieldError id="checkout-email-error">{errors.email?.message}</FieldError>
       </div>
 
@@ -260,7 +311,7 @@ export function CheckoutForm({
           variant="cta"
           size="lg"
           className="w-full"
-          disabled={startCheckout.isPending || form.formState.isSubmitting}
+          disabled={startCheckout.isPending || form.formState.isSubmitting || leaving}
         >
           {startCheckout.isPending ? (
             <>
