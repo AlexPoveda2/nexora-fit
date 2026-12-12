@@ -31,6 +31,10 @@ const envSchema = z
     // (la *.onrender.com que Render define) y, en local, http://localhost:3000.
     NEXT_PUBLIC_SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
     RENDER_EXTERNAL_URL: z.url({ protocol: /^https?$/ }).optional(),
+    // Sentry (issue #186): sin DSN no se inicializa. Con DSN, el ambiente (dev o prod) es
+    // obligatorio para no mezclar los errores de los dos en el mismo proyecto.
+    NEXT_PUBLIC_SENTRY_DSN: z.url({ protocol: /^https$/ }).optional(),
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: z.enum(["dev", "prod"]).optional(),
     // Render define RENDER=true en el build y al correr el servicio.
     RENDER: z.string().optional(),
   })
@@ -38,6 +42,13 @@ const envSchema = z
     message: "En Render falta FRONT_PROXY_SECRET (el mismo valor que en el back del ambiente).",
     path: ["FRONT_PROXY_SECRET"],
   })
+  .refine(
+    (vars) => !vars.NEXT_PUBLIC_SENTRY_DSN || vars.NEXT_PUBLIC_SENTRY_ENVIRONMENT !== undefined,
+    {
+      message: "Con NEXT_PUBLIC_SENTRY_DSN falta NEXT_PUBLIC_SENTRY_ENVIRONMENT (dev o prod).",
+      path: ["NEXT_PUBLIC_SENTRY_ENVIRONMENT"],
+    },
+  )
   // Indexar con la URL de Render o de localhost en canonical y sitemap sería peor que no indexar.
   .refine((vars) => !vars.NEXT_PUBLIC_INDEXABLE || vars.NEXT_PUBLIC_SITE_URL !== undefined, {
     message: "Con NEXT_PUBLIC_INDEXABLE=true falta NEXT_PUBLIC_SITE_URL (el dominio público).",
@@ -53,5 +64,7 @@ export const env = envSchema.parse({
   TRUSTED_PROXY_HOPS: process.env.TRUSTED_PROXY_HOPS || undefined,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || undefined,
   RENDER_EXTERNAL_URL: process.env.RENDER_EXTERNAL_URL || undefined,
+  NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN || undefined,
+  NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || undefined,
   RENDER: process.env.RENDER,
 });

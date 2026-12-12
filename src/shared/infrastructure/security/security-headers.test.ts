@@ -26,6 +26,14 @@ it("la CSP Report-Only lista Wompi, Turnstile y Bunny; eval solo en desarrollo",
   expect(reportOnlyCsp({ dev: true })).toContain("'unsafe-eval'");
 });
 
+it("connect-src incluye el origen de Sentry solo si hay DSN", () => {
+  const origin = "https://o1.ingest.us.sentry.io";
+  const connectSrc = (csp: string) => csp.split("; ").find((d) => d.startsWith("connect-src"));
+
+  expect(connectSrc(reportOnlyCsp({ dev: false, sentryOrigin: origin }))).toContain(origin);
+  expect(connectSrc(reportOnlyCsp({ dev: false }))).not.toContain("sentry");
+});
+
 it("las de todas las páginas; HSTS solo fuera de local", () => {
   const local = securityHeaders({ dev: false, hsts: false });
   expect(header(local, "X-Content-Type-Options")).toBe("nosniff");

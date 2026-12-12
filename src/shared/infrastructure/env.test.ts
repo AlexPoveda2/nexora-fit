@@ -9,6 +9,8 @@ function loadEnv(vars: Record<string, string | undefined>) {
     FRONT_PROXY_SECRET: undefined,
     RENDER: undefined,
     TRUSTED_PROXY_HOPS: undefined,
+    NEXT_PUBLIC_SENTRY_DSN: undefined,
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: undefined,
     ...vars,
   };
   // process.env convierte undefined en "undefined": las variables sin valor se borran.
@@ -22,7 +24,11 @@ function loadEnv(vars: Record<string, string | undefined>) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports -- necesario para reimportar
       env = require("./env").env;
     });
-    return env as { FRONT_PROXY_SECRET?: string; TRUSTED_PROXY_HOPS: number };
+    return env as {
+      FRONT_PROXY_SECRET?: string;
+      TRUSTED_PROXY_HOPS: number;
+      NEXT_PUBLIC_SENTRY_DSN?: string;
+    };
   } finally {
     process.env = original;
   }
@@ -55,5 +61,35 @@ describe("TRUSTED_PROXY_HOPS", () => {
   it("rechaza 0 o un valor que no es número", () => {
     expect(() => loadEnv({ TRUSTED_PROXY_HOPS: "0" })).toThrow();
     expect(() => loadEnv({ TRUSTED_PROXY_HOPS: "uno" })).toThrow();
+  });
+});
+
+describe("Sentry", () => {
+  const DSN = "https://llave@o1.ingest.us.sentry.io/2";
+
+  it("es opcional: sin DSN no hay Sentry", () => {
+    expect(loadEnv({}).NEXT_PUBLIC_SENTRY_DSN).toBeUndefined();
+    expect(loadEnv({ NEXT_PUBLIC_SENTRY_DSN: "" }).NEXT_PUBLIC_SENTRY_DSN).toBeUndefined();
+  });
+
+  it("con DSN exige el ambiente, dev o prod", () => {
+    expect(() => loadEnv({ NEXT_PUBLIC_SENTRY_DSN: DSN })).toThrow(
+      /NEXT_PUBLIC_SENTRY_ENVIRONMENT/,
+    );
+    expect(() =>
+      loadEnv({ NEXT_PUBLIC_SENTRY_DSN: DSN, NEXT_PUBLIC_SENTRY_ENVIRONMENT: "staging" }),
+    ).toThrow();
+    expect(
+      loadEnv({ NEXT_PUBLIC_SENTRY_DSN: DSN, NEXT_PUBLIC_SENTRY_ENVIRONMENT: "prod" })
+        .NEXT_PUBLIC_SENTRY_DSN,
+    ).toBe(DSN);
+  });
+
+  it("rechaza un DSN que no es una URL https", () => {
+    for (const dsn of ["llave@sentry", "http://llave@o1.ingest.us.sentry.io/2"]) {
+      expect(() =>
+        loadEnv({ NEXT_PUBLIC_SENTRY_DSN: dsn, NEXT_PUBLIC_SENTRY_ENVIRONMENT: "dev" }),
+      ).toThrow();
+    }
   });
 });

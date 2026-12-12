@@ -4,4 +4,8 @@
 // build (next.config.ts lo importa).
 export const publicEnv = {
   turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "",
+  // Sentry (issue #186): el DSN es público por diseño (va en el JS del navegador). Vacío = sin
+  // Sentry. El ambiente separa dev de prod en el mismo proyecto.
+  sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN ?? "",
+  sentryEnvironment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? "",
 };
