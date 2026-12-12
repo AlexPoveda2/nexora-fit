@@ -54,8 +54,16 @@ type CheckoutValues = z.infer<typeof schema>;
  * sesión no se descuenta lo ya pagado. Directo y sin confirmar, como «Cerrar sesión» en «Mis
  * planes»: se vuelve a entrar con el código.
  */
-function OtherEmailLink({ hasCredit }: { hasCredit: boolean }) {
-  const endSession = useEndSession();
+function OtherEmailLink({
+  hasCredit,
+  endSession,
+  paying,
+}: {
+  hasCredit: boolean;
+  endSession: ReturnType<typeof useEndSession>;
+  /** Mientras se abre el pago no se cierra la sesión: la orden ya reservó el crédito con ella. */
+  paying: boolean;
+}) {
   const busy = endSession.isPending || endSession.isSuccess;
 
   return (
@@ -68,7 +76,7 @@ function OtherEmailLink({ hasCredit }: { hasCredit: boolean }) {
         type="button"
         variant="link"
         className="h-11 px-0 underline"
-        disabled={busy}
+        disabled={busy || paying}
         onClick={() =>
           endSession.mutate(undefined, { onError: (error) => toast.error(errorMessage(error)) })
         }
@@ -111,6 +119,9 @@ export function CheckoutForm({
 }) {
   const { captcha } = useContainer();
   const startCheckout = useStartCheckout();
+  const endSession = useEndSession();
+  // Cerrando la sesión no se paga: la página está por recargarse como visitante.
+  const leaving = endSession.isPending || endSession.isSuccess;
   // Ref y no estado: se lee y se vacía en el mismo instante del envío, así un doble toque no
   // manda dos órdenes con el mismo token (sirve para una sola petición).
   const captchaToken = useRef<string | null>(null);
@@ -222,7 +233,13 @@ export function CheckoutForm({
               }.`
             : "Ahí te enviamos tu código de acceso."}
         </p>
-        {student ? <OtherEmailLink hasCredit={hasCredit} /> : null}
+        {student ? (
+          <OtherEmailLink
+            hasCredit={hasCredit}
+            endSession={endSession}
+            paying={startCheckout.isPending || form.formState.isSubmitting}
+          />
+        ) : null}
         <FieldError id="checkout-email-error">{errors.email?.message}</FieldError>
       </div>
 
@@ -294,7 +311,7 @@ export function CheckoutForm({
           variant="cta"
           size="lg"
           className="w-full"
-          disabled={startCheckout.isPending || form.formState.isSubmitting}
+          disabled={startCheckout.isPending || form.formState.isSubmitting || leaving}
         >
           {startCheckout.isPending ? (
             <>

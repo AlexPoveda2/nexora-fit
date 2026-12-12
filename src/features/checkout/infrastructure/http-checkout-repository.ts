@@ -127,7 +127,13 @@ export class HttpCheckoutRepository implements CheckoutRepository {
   }
 
   async endSession(): Promise<void> {
-    await this.http.post("/api/v1/me/logout");
+    try {
+      await this.http.post("/api/v1/me/logout");
+    } catch (error) {
+      // Una sesión que ya terminó (401) es justo lo que se pedía: se sigue como visitante.
+      if (error instanceof AppError && error.status === 401) return;
+      throw error;
+    }
   }
 
   async createOrder(order: OrderRequest): Promise<CreatedOrder> {

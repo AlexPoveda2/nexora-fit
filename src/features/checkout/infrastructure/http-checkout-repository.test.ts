@@ -335,4 +335,20 @@ describe("HttpCheckoutRepository", () => {
     await expect(repo.endSession()).resolves.toBeUndefined();
     expect(http.post).toHaveBeenCalledWith("/api/v1/me/logout");
   });
+
+  it("si la sesión ya había terminado (401), cerrarla no es un error", async () => {
+    const { repo } = fakeHttp({
+      post: jest.fn().mockRejectedValue(new AppError("UNAUTHENTICATED", 401)),
+    });
+
+    await expect(repo.endSession()).resolves.toBeUndefined();
+  });
+
+  it("otros errores al cerrar la sesión sí fallan", async () => {
+    const { repo } = fakeHttp({
+      post: jest.fn().mockRejectedValue(new AppError("NETWORK_ERROR", 0)),
+    });
+
+    await expect(repo.endSession()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
+  });
 });

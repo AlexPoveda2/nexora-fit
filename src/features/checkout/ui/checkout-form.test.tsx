@@ -247,6 +247,11 @@ it("con sesión, llena nombre y correo y deja el correo fijo", async () => {
 describe("con sesión, «¿Comprar con otro correo?» (#194)", () => {
   const laura = { name: "Laura Gómez", email: "laura@correo.com" };
 
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    jest.restoreAllMocks();
+  });
+
   function renderWithSession({
     hasCredit = false,
     checkout = new FakeCheckoutRepository({ student: laura }),
@@ -283,6 +288,34 @@ describe("con sesión, «¿Comprar con otro correo?» (#194)", () => {
     );
     expect(checkout.sessionsEnded).toBe(1);
     expect(screen.getByRole("button", { name: "Cerrando sesión…" })).toBeDisabled();
+  });
+
+  it("mientras cierra la sesión no deja pagar", async () => {
+    const { user } = renderWithSession();
+
+    await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    expect(await screen.findByRole("button", { name: "Cerrando sesión…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Pagar/ })).toBeDisabled();
+  });
+
+  it("mientras se abre el pago no deja cerrar la sesión", async () => {
+    const paymentWidget = new FakePaymentWidget();
+    const opening = new Promise<void>(() => {});
+    jest.spyOn(paymentWidget, "open").mockReturnValue(opening);
+    const checkout = new FakeCheckoutRepository({ student: laura });
+    renderWithContainer(
+      <CheckoutForm productSlug="pack-completo" totalCop={80000} student={laura} hasCredit />,
+      { checkout, paymentWidget, captcha: new FakeCaptchaProvider() },
+    );
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: /^Pagar/ }));
+
+    expect(await screen.findByRole("button", { name: "Abriendo el pago…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeDisabled();
+    expect(checkout.sessionsEnded).toBe(0);
   });
 
   it("solo con crédito avisa que sin la sesión no se descuenta lo ya pagado", () => {
