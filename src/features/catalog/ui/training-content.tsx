@@ -54,7 +54,7 @@ export function TrainingContent({ plans }: { plans: PublicPlan[] }) {
                     className="relative"
                   />
                 </div>
-                <figcaption className="mt-3">
+                <figcaption>
                   <span className="font-semibold">Así se ve una clase técnica:</span>{" "}
                   <span className="text-muted-foreground">
                     {sample.title}. Gratis, sin registrarte.

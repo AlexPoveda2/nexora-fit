@@ -27,14 +27,22 @@ export const metadata: Metadata = publicPageMetadata({
 
 // Lee /catalog y la página pública de cada plan (/plans/{slug}, memoizada por petición en el
 // contenedor del servidor y cacheada con la misma ISR): de ahí salen los niveles, los conteos de
-// videos, la muestra gratis y el día de ejemplo. Son 4 planes, en paralelo.
+// videos, la muestra gratis y el día de ejemplo. Son 4 planes, en paralelo. Si la página de un
+// plan falla, solo esa tarjeta pierde el detalle (se sigue vendiendo con /catalog): la landing ya
+// dependía solo de /catalog y un plan roto no debe tumbarla ni romper el build.
 async function readLanding() {
   const { catalog } = getServerContainer();
   const data = await catalog.getCatalog();
-  const details = await Promise.all(data.plans.map((plan) => catalog.getPlan(plan.slug)));
+  const details = await Promise.allSettled(data.plans.map((plan) => catalog.getPlan(plan.slug)));
   return {
     ...data,
-    offers: data.plans.map((plan, index) => ({ plan, details: details[index] ?? null })),
+    offers: data.plans.map((plan, index) => {
+      const result = details[index];
+      if (result?.status === "rejected") {
+        console.error(`No se pudo leer /plans/${plan.slug} para la landing.`, result.reason);
+      }
+      return { plan, details: result?.status === "fulfilled" ? result.value : null };
+    }),
   };
 }
 

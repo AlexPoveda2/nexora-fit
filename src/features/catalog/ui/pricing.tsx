@@ -12,14 +12,14 @@ import { singlePlanPrice } from "../domain/landing";
 import { Eyebrow } from "./eyebrow";
 
 const SINGLE_PERKS = [
-  "Niveles Básico e Intermedio",
+  "Todos los niveles del deporte",
   "Videos de técnica y rutinas escritas",
   "Entras con tu código desde el celular o el PC",
 ];
 
 const PACK_PERKS = [
   "Boxeo, calistenia, running y gimnasio",
-  "Los dos niveles de cada deporte",
+  "Todos los niveles de cada deporte",
   "Un solo pago y un solo código",
 ];
 
