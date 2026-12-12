@@ -39,3 +39,17 @@ it("enlaza las secciones de la landing desde cualquier página", () => {
   );
   expect(within(sections).getAllByRole("link")).toHaveLength(6);
 });
+
+it("en su variante legal (/acceder) deja solo la franja legal, sin la marca ni las secciones", () => {
+  render(<Footer variant="legal" />);
+
+  expect(screen.queryByRole("navigation", { name: "Secciones" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Nexora Fit", { selector: "p" })).not.toBeInTheDocument();
+  const legal = screen.getByRole("navigation", { name: "Legal" });
+  expect(
+    within(legal)
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  ).toEqual(["Términos", "Privacidad", "Reembolsos", "Aviso de salud", "Instagram"]);
+  expect(screen.getByText(`© ${new Date().getFullYear()} Nexora Fit`)).toBeInTheDocument();
+});
