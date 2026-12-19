@@ -1,6 +1,9 @@
 import type { Breadcrumb, ErrorEvent } from "@sentry/browser";
 
+import { AppError } from "@/shared/domain/errors";
+
 import {
+  beforeSend,
   DATA_COLLECTION,
   scrubBreadcrumb,
   scrubEvent,
@@ -138,4 +141,17 @@ it("quita la query de los mensajes de error y de los archivos de los marcos", ()
     filename: "https://nexorafit.com/acceder",
     abs_path: "https://nexorafit.com/acceder",
   });
+});
+
+it("no manda los AppError, ni siquiera los que llegan sin atrapar (#204); el resto sale limpio", () => {
+  const event = (): ErrorEvent => ({
+    type: undefined,
+    request: { url: "https://nexorafit.com/acceder?token=abc", cookies: { nxf: "x" } },
+  });
+  const apiError = new AppError("NOTHING_TO_AUTHORIZE", 409, "Texto de la API");
+
+  expect(beforeSend(event(), { originalException: apiError })).toBeNull();
+  const sent = beforeSend(event(), { originalException: new TypeError("x") });
+  expect(sent?.request).toEqual({ url: "https://nexorafit.com/acceder" });
+  expect(beforeSend(event())).not.toBeNull();
 });
