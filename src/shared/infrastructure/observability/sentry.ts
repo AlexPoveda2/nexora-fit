@@ -7,9 +7,10 @@
 //   el User-Agent, para saber en qué celular o navegador falló.
 // - Las migas de consola y de lo que se escribe en los campos.
 // Sin Session Replay ni trazas de rendimiento: no se agregan esas integraciones.
-import type { Breadcrumb, BrowserOptions, ErrorEvent } from "@sentry/browser";
+import type { Breadcrumb, BrowserOptions, ErrorEvent, EventHint } from "@sentry/browser";
 
-// Relativo: next.config.ts importa este archivo y ahí no se resuelve el alias @/.
+// Relativos: next.config.ts importa este archivo y ahí no se resuelve el alias @/.
+import { AppError } from "../../domain/errors";
 import { publicEnv } from "../public-env";
 
 /** `https://x.com/acceder?token=abc#y` → `https://x.com/acceder`. Rutas relativas también. */
@@ -96,6 +97,17 @@ export const DATA_COLLECTION = {
   stackFrameVariables: false, // las variables locales podrían traer códigos o tokens
 } satisfies NonNullable<BrowserOptions["dataCollection"]>;
 
+/**
+ * Último filtro antes de enviar (issue #204). Un `AppError` (error de la API o de red) no se manda:
+ * su mensaje es el texto de la API (guía §15.1) y el back ya reporta los suyos. `reportError()` ya
+ * los descarta en los límites de errores, pero una promesa rechazada sin atrapar llega directo por
+ * `globalHandlersIntegration`; aquí se cubren las dos vías. El resto sale limpio (`scrubEvent`).
+ */
+export function beforeSend(event: ErrorEvent, hint?: EventHint): ErrorEvent | null {
+  if (hint?.originalException instanceof AppError) return null;
+  return scrubEvent(event);
+}
+
 /** Opciones comunes al navegador y al servidor; `undefined` si no hay DSN. */
 export function sentryOptions() {
   const dsn = publicEnv.sentryDsn;
@@ -104,7 +116,7 @@ export function sentryOptions() {
     dsn,
     environment: publicEnv.sentryEnvironment || "local",
     dataCollection: DATA_COLLECTION,
-    beforeSend: scrubEvent,
+    beforeSend,
     beforeBreadcrumb: scrubBreadcrumb,
   };
 }
