@@ -4,6 +4,8 @@ import {
   daysWaiting,
   waitingLabel,
   canRenewLink,
+  canRenewPlan,
+  paymentStatusLabel,
   editorPath,
   parsePriceCop,
   priceIssue,
@@ -81,6 +83,28 @@ describe("renovar el link", () => {
     expect(canRenewLink({ paymentStatus: "approved", paymentLinkUrl: null })).toBe(false);
   });
 
+  it("«Renovar el plan» solo pagado, sin link por pagar y con el acceso ya autorizado", () => {
+    const paid = { paymentStatus: "approved", paymentLinkUrl: null } as const;
+    expect(canRenewPlan({ ...paid, accessStatus: "active" })).toBe(true);
+    expect(canRenewPlan({ ...paid, accessStatus: "expired" })).toBe(true);
+    expect(canRenewPlan({ ...paid, accessStatus: "awaiting_authorization" })).toBe(false);
+    expect(canRenewPlan({ ...paid, accessStatus: null })).toBe(false);
+    expect(
+      canRenewPlan({
+        paymentStatus: "pending",
+        paymentLinkUrl: "https://x",
+        accessStatus: "active",
+      }),
+    ).toBe(false);
+  });
+
+  it("nombra el link de renovación sin hacer ver el plan como no pagado", () => {
+    expect(paymentStatusLabel("pending", true)).toBe("Renovación por pagar");
+    expect(paymentStatusLabel("expired", true)).toBe("Renovación vencida");
+    expect(paymentStatusLabel("approved", true)).toBe("Pagado");
+    expect(paymentStatusLabel("pending", false)).toBe("Pendiente de pago");
+  });
+
   it("lee el motivo del 409 y la hora desde la que se puede", () => {
     const error = new AppError("PAYMENT_LINK_NOT_RENEWABLE", 409, undefined, {
       reason: "recently_expired",
@@ -93,7 +117,9 @@ describe("renovar el link", () => {
     expect(
       renewBlock(new AppError("PAYMENT_LINK_NOT_RENEWABLE", 409, undefined, { reason: "x" })),
     ).toBeNull();
-    expect(renewBlock(new AppError("CONFLICT", 409, undefined, { reason: "paid" }))).toBeNull();
+    expect(
+      renewBlock(new AppError("CONFLICT", 409, undefined, { reason: "awaiting_authorization" })),
+    ).toBeNull();
   });
 
   it("explica cada motivo sin repetir el texto del servidor", () => {
@@ -104,7 +130,9 @@ describe("renovar el link", () => {
     expect(renewBlockMessage({ reason: "recently_expired", renewableAt: null }, null)).toMatch(
       /menos de una hora/,
     );
-    expect(renewBlockMessage({ reason: "paid", renewableAt: null }, null)).toMatch(/pagado/);
+    expect(
+      renewBlockMessage({ reason: "awaiting_authorization", renewableAt: null }, null),
+    ).toMatch(/autorízalo antes de renovarlo/);
     expect(renewBlockMessage({ reason: "review", renewableAt: null }, null)).toMatch(/soporte/);
   });
 });

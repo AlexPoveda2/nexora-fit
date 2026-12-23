@@ -76,7 +76,7 @@ function PlansTable({ plans }: { plans: CustomPlan[] }) {
               <div className="flex items-start justify-between gap-3">
                 <p className="font-medium break-words">{plan.name}</p>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <PaymentStatusBadge status={plan.paymentStatus} />
+                  <PaymentStatusBadge status={plan.paymentStatus} renewal={plan.renewal} />
                   <AccessStatusBadge status={plan.accessStatus} />
                 </div>
               </div>
@@ -116,7 +116,7 @@ function PlansTable({ plans }: { plans: CustomPlan[] }) {
               <TableCell className="text-muted-foreground">{studentText(plan)}</TableCell>
               <TableCell className="text-right tabular-nums">{formatCop(plan.totalCop)}</TableCell>
               <TableCell>
-                <PaymentStatusBadge status={plan.paymentStatus} />
+                <PaymentStatusBadge status={plan.paymentStatus} renewal={plan.renewal} />
               </TableCell>
               <TableCell>
                 <AccessStatusBadge status={plan.accessStatus} />

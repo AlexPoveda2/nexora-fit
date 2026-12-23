@@ -1,6 +1,6 @@
 "use client";
 
-import { FileQuestion, LoaderCircle, PenLine, RefreshCw } from "lucide-react";
+import { CalendarPlus, FileQuestion, LoaderCircle, PenLine, RefreshCw } from "lucide-react";
 import Link from "next/link";
 
 import { AppError } from "@/shared/domain/errors";
@@ -15,6 +15,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 import {
   canRenewLink,
+  canRenewPlan,
   daysWaiting,
   waitingLabel,
   editorPath,
@@ -38,7 +39,8 @@ const isMissingPlan = (error: unknown) =>
 
 /**
  * /admin/personalizados/[id] (TF-54): estado del pago, desglose, el link con «Copiar link de pago»
- * (o «Generar nuevo link» si venció) y el enlace al editor de rutinas.
+ * (o «Generar nuevo link» si venció, o «Renovar el plan» si ya está pagado) y el enlace al editor
+ * de rutinas.
  */
 export function CustomPlanDetailView({ id }: { id: string }) {
   const plan = useCustomPlan(id);
@@ -73,7 +75,7 @@ function DetailContent({ plan }: { plan: CustomPlan }) {
     <div className="flex w-full max-w-md flex-col gap-6">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap gap-2">
-          <PaymentStatusBadge status={plan.paymentStatus} />
+          <PaymentStatusBadge status={plan.paymentStatus} renewal={plan.renewal} />
           <AccessStatusBadge status={plan.accessStatus} />
         </div>
         <h1 className="font-display text-display-2 tracking-[0.01em] break-words">{plan.name}</h1>
@@ -167,8 +169,17 @@ function AccessSection({ plan }: { plan: CustomPlan }) {
 /** Lo que se puede hacer con el link según el estado del pago. */
 function PaymentState({ plan }: { plan: CustomPlan }) {
   if (plan.paymentLinkUrl) {
-    return <PaymentLinkPanel url={plan.paymentLinkUrl} expiresAt={plan.paymentLinkExpiresAt} />;
+    return (
+      <PaymentLinkPanel
+        url={plan.paymentLinkUrl}
+        expiresAt={plan.paymentLinkExpiresAt}
+        renewalDays={plan.renewal ? plan.accessDays : undefined}
+      />
+    );
   }
+  if (canRenewPlan(plan)) return <RenewPlan planId={plan.id} />;
+  // El link de renovación venció sin pago: se genera otro, igual de renovación.
+  if (plan.renewal && canRenewLink(plan)) return <RenewPlan planId={plan.id} expired />;
   if (plan.paymentStatus === "approved") return <p className="text-sm">Pagado.</p>;
   if (canRenewLink(plan)) {
     return <RenewLink planId={plan.id} expired={plan.paymentStatus === "expired"} />;
@@ -176,14 +187,59 @@ function PaymentState({ plan }: { plan: CustomPlan }) {
   return null;
 }
 
-function RenewLink({ planId, expired }: { planId: string; expired: boolean }) {
-  const renew = useRenewPaymentLink(planId);
+/** El mensaje del error al generar el link: el motivo del 409 o el error genérico. */
+function useRenewError(renew: ReturnType<typeof useRenewPaymentLink>): string | null {
   const block = renew.isError ? renewBlock(renew.error) : null;
-  const error = block
+  return block
     ? renewBlockMessage(block, block.renewableAt ? formatDateTime(block.renewableAt) : null)
     : renew.isError
       ? errorMessage(renew.error)
       : null;
+}
+
+/**
+ * «Renovar el plan» (politicas.md `PER-9`): un link nuevo por el precio del plan. Los días que suma
+ * los dice el link ya generado: son los del plan en ese momento.
+ */
+function RenewPlan({ planId, expired = false }: { planId: string; expired?: boolean }) {
+  const renew = useRenewPaymentLink(planId);
+  const error = useRenewError(renew);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm">
+        {expired ? "El link de renovación venció sin pago." : "Pagado."} Para renovarlo, genera un
+        link nuevo y envíaselo al alumno: al pagarlo, los días se suman a su vencimiento, sin volver
+        a autorizar.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full sm:w-fit"
+        disabled={renew.isPending}
+        onClick={() => renew.mutate()}
+        aria-describedby={error ? "personalizado-renovar-error" : undefined}
+      >
+        {renew.isPending ? (
+          <>
+            <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+            Generando el link…
+          </>
+        ) : (
+          <>
+            <CalendarPlus aria-hidden />
+            Renovar el plan
+          </>
+        )}
+      </Button>
+      {error ? <FieldError id="personalizado-renovar-error">{error}</FieldError> : null}
+    </div>
+  );
+}
+
+function RenewLink({ planId, expired }: { planId: string; expired: boolean }) {
+  const renew = useRenewPaymentLink(planId);
+  const error = useRenewError(renew);
 
   return (
     <div className="flex flex-col gap-3">

@@ -46,6 +46,7 @@ const planResponse = {
   access_status: null,
   awaiting_since: null,
   access_expires_at: null,
+  renewal: false,
 };
 
 function fakeHttp(post: jest.Mock, get: jest.Mock = jest.fn()) {
@@ -118,6 +119,7 @@ describe("HttpCustomPlansRepository", () => {
       accessStatus: null,
       awaitingSince: null,
       accessExpiresAt: null,
+      renewal: false,
     });
   });
 
@@ -179,6 +181,7 @@ describe("HttpCustomPlansRepository", () => {
       accessStatus: "awaiting_authorization",
       awaitingSince: "2026-12-05T15:00:00Z",
       accessExpiresAt: null,
+      renewal: false,
     });
   });
 
