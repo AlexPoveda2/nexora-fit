@@ -1155,7 +1155,9 @@ export interface paths {
         put?: never;
         /**
          * Renew Payment Link
-         * @description Un link nuevo cuando el anterior venció sin pago. Sin cuerpo, dura 72 h.
+         * @description Un link nuevo cuando el anterior venció sin pago, o el de la
+         *     renovación de un plan ya pagado (politicas.md `PER-9`). Sin cuerpo, dura
+         *     72 h y cobra el precio del plan.
          */
         post: operations["renew_payment_link_api_v1_admin_custom_plans__plan_id__payment_link_post"];
         delete?: never;
@@ -1561,6 +1563,8 @@ export interface components {
             awaiting_since: string | null;
             /** Access Expires At */
             access_expires_at: string | null;
+            /** Renewal */
+            renewal: boolean;
         };
         /** CustomPlanStudentSchema */
         CustomPlanStudentSchema: {
@@ -2706,6 +2710,8 @@ export interface components {
              * @default 72
              */
             link_expires_in_hours: number;
+            /** Price Cop */
+            price_cop?: number | null;
         };
         /** ResendCodeResponse */
         ResendCodeResponse: {

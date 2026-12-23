@@ -61,6 +61,7 @@ export function sampleCustomPlan(overrides: Partial<CustomPlan> = {}): CustomPla
     accessStatus: null,
     awaitingSince: null,
     accessExpiresAt: null,
+    renewal: false,
     ...overrides,
   };
 }
@@ -69,8 +70,8 @@ type Method = keyof CustomPlansRepository;
 
 /**
  * Planes personalizados en memoria. Busca en nombre, correo o `public_id` como la API; `credit`
- * es el crédito que descontaría para cualquier alumno. `renewLink` responde como la API: solo un
- * link vencido se renueva (si no, 409 con el motivo). `errors[método][n]` hace fallar la llamada n.
+ * es el crédito que descontaría para cualquier alumno. `renewLink` responde como la API: renueva un
+ * link vencido o un plan pagado y autorizado (`PER-9`); si no, 409 con el motivo. `errors[método][n]` hace fallar la llamada n.
  */
 export class FakeCustomPlansRepository implements CustomPlansRepository {
   readonly calls: { method: Method; args: unknown[] }[] = [];
@@ -185,8 +186,22 @@ export class FakeCustomPlansRepository implements CustomPlansRepository {
   async renewLink(id: string): Promise<CustomPlan> {
     this.track("renewLink", [id]);
     const plan = this.find(id);
+    if (plan.paymentStatus === "approved" && plan.accessStatus !== "awaiting_authorization") {
+      // Renovación (PER-9): precio completo; el crédito ya se usó en la primera compra.
+      this.links += 1;
+      Object.assign(plan, {
+        paymentStatus: "pending",
+        renewal: true,
+        creditCop: 0,
+        totalCop: plan.priceCop,
+        orderReference: `NXF-RENEW${this.links}`,
+        paymentLinkUrl: `https://checkout.wompi.co/l/renew${this.links}`,
+        paymentLinkExpiresAt: "2026-12-15T02:29:30Z",
+      } satisfies Partial<CustomPlan>);
+      return { ...plan };
+    }
     if (plan.paymentStatus !== "expired") {
-      const reason = plan.paymentStatus === "approved" ? "paid" : "active";
+      const reason = plan.paymentStatus === "approved" ? "awaiting_authorization" : "active";
       throw new AppError("PAYMENT_LINK_NOT_RENEWABLE", 409, undefined, { reason });
     }
     this.links += 1;

@@ -49,6 +49,7 @@ export function toCustomPlan(data: CustomPlanResponse): CustomPlan {
       data.access_status && isAccessStatus(data.access_status) ? data.access_status : null,
     awaitingSince: data.awaiting_since,
     accessExpiresAt: data.access_expires_at,
+    renewal: data.renewal,
   };
 }
 

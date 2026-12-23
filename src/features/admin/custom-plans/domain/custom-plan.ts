@@ -28,6 +28,16 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   refunded: "Reembolsado",
 };
 
+/**
+ * El nombre del estado, contando la renovación (politicas.md `PER-9`): mientras el link de
+ * renovación está por pagar, el alumno ya pagó y tiene acceso; no es un plan sin pagar.
+ */
+export function paymentStatusLabel(status: PaymentStatus, renewal: boolean): string {
+  if (renewal && status === "pending") return "Renovación por pagar";
+  if (renewal && status === "expired") return "Renovación vencida";
+  return PAYMENT_STATUS_LABEL[status];
+}
+
 export const PAYMENT_STATUS_TONE: Record<
   PaymentStatus,
   "neutral" | "success" | "warning" | "danger"
@@ -111,7 +121,10 @@ export type CustomPlan = {
   /** `null` si la llave ya no existe. */
   student: CustomPlanStudent | null;
   orderReference: string | null;
-  /** El de la orden que cuenta: la aprobada o, si no, la más reciente. */
+  /**
+   * El de la orden que cuenta: la aprobada o, si no, la más reciente. Un link de renovación por
+   * pagar va delante del pago anterior (politicas.md `PER-9`).
+   */
   paymentStatus: PaymentStatus | null;
   priceCop: number;
   /** Descuento del acceso directo, ya restado. */
@@ -128,6 +141,8 @@ export type CustomPlan = {
   awaitingSince: string | null;
   /** Hasta cuándo, si el acceso está activo (o cuándo venció). */
   accessExpiresAt: string | null;
+  /** La orden que cuenta renueva el plan ya pagado (`PER-9`): sus días se suman al vencimiento. */
+  renewal: boolean;
 };
 
 /** Lo que llena Sam: los 3 campos del formulario (spec `CustomPlanForm`). */
@@ -185,12 +200,29 @@ export function rejectedField(error: unknown): CustomPlanField | null {
 export const canRenewLink = (plan: Pick<CustomPlan, "paymentStatus" | "paymentLinkUrl">) =>
   plan.paymentLinkUrl === null && plan.paymentStatus !== "approved";
 
-export type RenewBlockReason = "active" | "recently_expired" | "paid" | "review";
+/**
+ * «Renovar el plan» (politicas.md `PER-9`): pagado, sin un link de renovación por pagar y con el
+ * acceso ya autorizado (activo o vencido). Al pagarse, los días se suman al vencimiento sin volver
+ * a autorizar.
+ */
+export const canRenewPlan = (
+  plan: Pick<CustomPlan, "paymentStatus" | "paymentLinkUrl" | "accessStatus">,
+) =>
+  plan.paymentLinkUrl === null &&
+  plan.paymentStatus === "approved" &&
+  (plan.accessStatus === "active" || plan.accessStatus === "expired");
+
+export type RenewBlockReason = "active" | "recently_expired" | "awaiting_authorization" | "review";
 
 /** Por qué la API no generó otro link (409 `PAYMENT_LINK_NOT_RENEWABLE`). */
 export type RenewBlock = { reason: RenewBlockReason; renewableAt: string | null };
 
-const RENEW_REASONS: readonly string[] = ["active", "recently_expired", "paid", "review"];
+const RENEW_REASONS: readonly string[] = [
+  "active",
+  "recently_expired",
+  "awaiting_authorization",
+  "review",
+];
 
 export function renewBlock(error: unknown): RenewBlock | null {
   if (!(error instanceof AppError) || error.code !== "PAYMENT_LINK_NOT_RENEWABLE") return null;
@@ -213,8 +245,8 @@ export function renewBlockMessage(block: RenewBlock, renewableAtText: string | n
       return renewableAtText
         ? `El link acaba de vencer: podrás generar otro desde el ${renewableAtText}`
         : "El link acaba de vencer. Podrás generar otro en menos de una hora.";
-    case "paid":
-      return "Este plan ya está pagado: no hace falta otro link.";
+    case "awaiting_authorization":
+      return "Este plan está pagado y espera tu autorización: autorízalo antes de renovarlo.";
     case "review":
       return "El pago llegó con otro monto y lo está revisando soporte.";
   }

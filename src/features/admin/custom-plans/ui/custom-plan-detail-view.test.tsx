@@ -121,7 +121,64 @@ it("si Wompi falla al renovar, lo dice y deja reintentar", async () => {
   expect(await screen.findByLabelText("Link de pago")).toBeInTheDocument();
 });
 
-it("pagado no ofrece link ni renovación", async () => {
+it("pagado y autorizado: «Renovar el plan» genera el link de renovación (PER-9)", async () => {
+  const { user, customPlans } = setup({
+    paymentStatus: "approved",
+    published: true,
+    paymentLinkUrl: null,
+    accessStatus: "active",
+    accessExpiresAt: "2027-01-11T15:00:00Z",
+  });
+
+  await user.click(await screen.findByRole("button", { name: "Renovar el plan" }));
+
+  expect(await screen.findByLabelText("Link de renovación")).toHaveValue(
+    "https://checkout.wompi.co/l/renew1",
+  );
+  expect(screen.getByText("Renovación por pagar")).toBeInTheDocument();
+  expect(screen.queryByText("Pendiente de pago")).not.toBeInTheDocument();
+  expect(screen.getByText(/se suman 365 días al vencimiento/)).toBeInTheDocument();
+  expect(screen.getByText("Total a pagar").parentElement).toHaveTextContent("$ 400.000");
+  expect(customPlans.callsTo("renewLink")).toEqual([[PLAN_ID]]);
+});
+
+it("si el link de renovación vence sin pago, se genera otro de renovación", async () => {
+  const { user, customPlans } = setup({
+    ...expired,
+    renewal: true,
+    accessStatus: "active",
+    creditCop: 0,
+    totalCop: 400_000,
+  });
+
+  expect(await screen.findByText("Renovación vencida")).toBeInTheDocument();
+  expect(screen.getByText(/El link de renovación venció sin pago/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Renovar el plan" }));
+
+  expect(await screen.findByLabelText("Link de renovación")).toBeInTheDocument();
+  expect(customPlans.callsTo("renewLink")).toEqual([[PLAN_ID]]);
+});
+
+it("si la API no deja renovar, explica el motivo", async () => {
+  const { user } = setup(
+    { paymentStatus: "approved", paymentLinkUrl: null, accessStatus: "expired" },
+    {
+      errors: {
+        renewLink: [
+          new AppError("PAYMENT_LINK_NOT_RENEWABLE", 409, undefined, {
+            reason: "awaiting_authorization",
+          }),
+        ],
+      },
+    },
+  );
+
+  await user.click(await screen.findByRole("button", { name: "Renovar el plan" }));
+
+  expect(await screen.findByText(/autorízalo antes de renovarlo/)).toBeInTheDocument();
+});
+
+it("pagado sin acceso que renovar no ofrece link ni renovación", async () => {
   setup({ paymentStatus: "approved", published: true, paymentLinkUrl: null });
 
   expect(await screen.findByText("Pagado.")).toBeInTheDocument();
@@ -173,6 +230,7 @@ describe("acceso (politicas.md PER-3, PER-4)", () => {
     const { user, customPlans } = setupAwaiting();
 
     expect(await screen.findByText(/Espera hace 6 días/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Renovar el plan" })).not.toBeInTheDocument();
     expect(screen.getAllByText("Por autorizar").length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: /Autorizar acceso/ }));
     const confirm = screen.getByRole("alertdialog", {
