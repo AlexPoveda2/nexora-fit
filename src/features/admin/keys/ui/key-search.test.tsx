@@ -19,7 +19,6 @@ const pedro = sampleKey({
 });
 
 beforeEach(() => {
-  window.scrollTo = jest.fn();
   window.history.replaceState(null, "", "/admin/alumnos");
 });
 
@@ -118,7 +117,6 @@ it("pagina de a 20 y vuelve arriba", async () => {
 
   expect(await screen.findByText("21–25 de 25")).toBeInTheDocument();
   expect(keys.searchCalls.at(-1)?.query).toEqual({ q: "", page: 2 });
-  expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
 });
 
 it("si la búsqueda falla deja reintentar", async () => {

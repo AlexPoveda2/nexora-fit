@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
+import { useListScroll } from "@/features/admin/auth";
 import { formatCop } from "@/shared/lib/format-cop";
 import { formatDateTime } from "@/shared/lib/format-date";
 import { cn } from "@/shared/lib/utils";
@@ -17,6 +18,8 @@ import { orderPath } from "./paths";
 
 type OrdersTableProps = {
   page: OrdersPage;
+  /** Búsqueda, filtros y página: al cambiar, el cuadro vuelve arriba (o adonde quedó esa vista). */
+  view: string;
   /** Se ve la página anterior mientras llega la nueva. */
   stale: boolean;
   onPageChange: (page: number) => void;
@@ -25,17 +28,26 @@ type OrdersTableProps = {
 /**
  * Spec `OrdersTable` (listas del panel): tabla desde `md` y tarjetas en celular; cada orden lleva a
  * su detalle. La fecha es la de pago o, si no se pagó, la de creación (la misma del inicio).
+ *
+ * La lista va en un cuadro que llena el alto que le queda a la pantalla y se desplaza solo (con el
+ * encabezado de la tabla fijo); la paginación queda debajo, siempre a la vista. Otra búsqueda,
+ * filtro o página se lee desde arriba; al volver del detalle, el cuadro queda donde estaba.
  */
-export function OrdersTable({ page, stale, onPageChange }: OrdersTableProps) {
+export function OrdersTable({ page, view, stale, onPageChange }: OrdersTableProps) {
+  const box = useListScroll(view);
   return (
-    <div className="flex flex-col gap-4" aria-busy={stale}>
-      <div className={cn("transition-opacity", stale && "opacity-60")}>
-        <ul className="flex flex-col gap-3 md:hidden" aria-label="Órdenes">
+    <div className="flex min-h-0 flex-1 flex-col gap-3" aria-busy={stale}>
+      <div className={cn("flex min-h-0 flex-1 flex-col transition-opacity", stale && "opacity-60")}>
+        <ul
+          ref={box}
+          className="divide-border min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain rounded-lg border md:hidden"
+          aria-label="Órdenes"
+        >
           {page.items.map((order) => (
             <li key={order.id}>
               <Link
                 href={orderPath(order.id)}
-                className="border-border hover:bg-muted/50 flex flex-col gap-1 rounded-lg border p-4 transition-colors"
+                className="hover:bg-muted/50 flex flex-col gap-1 p-4 transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 font-medium break-words">{buyerText(order)}</p>
@@ -54,8 +66,11 @@ export function OrdersTable({ page, stale, onPageChange }: OrdersTableProps) {
           ))}
         </ul>
 
-        <Table containerClassName="hidden rounded-lg border md:block">
-          <TableHeader>
+        <Table
+          containerRef={box}
+          containerClassName="hidden min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg border md:block"
+        >
+          <TableHeader className="sticky top-0 z-10">
             <TableRow>
               <TableHead>Referencia</TableHead>
               <TableHead>Alumno</TableHead>
@@ -124,7 +139,7 @@ function Pagination({
   page,
   disabled,
   onPageChange,
-}: Omit<OrdersTableProps, "stale"> & {
+}: Omit<OrdersTableProps, "stale" | "view"> & {
   disabled: boolean;
 }) {
   const pages = pageCount(page.total, page.pageSize || ORDERS_PAGE_SIZE);

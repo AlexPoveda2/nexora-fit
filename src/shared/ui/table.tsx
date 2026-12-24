@@ -6,13 +6,16 @@ import { cn } from "cn";
 function Table({
   className,
   containerClassName,
+  containerRef,
   ...props
 }: React.ComponentProps<"table"> & {
   /** Para que el propio contenedor sea el cuadro que se desplaza (p. ej. `min-h-0 flex-1`). */
   containerClassName?: string;
+  containerRef?: React.Ref<HTMLDivElement>;
 }) {
   return (
     <div
+      ref={containerRef}
       data-slot="table-container"
       className={cn("relative w-full overflow-x-auto", containerClassName)}
     >
