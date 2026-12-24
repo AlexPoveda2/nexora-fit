@@ -1,8 +1,24 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle, Pencil, Plus } from "lucide-react";
-import { useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  GalleryHorizontal,
+  LayoutGrid,
+  LoaderCircle,
+  Pencil,
+  Plus,
+} from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "@/shared/lib/zod";
@@ -63,75 +79,50 @@ type Editing = { kind: "new"; sport: Sport } | { kind: "edit"; sport: Sport; cat
  * /admin/videos/categorias (TF-33): las categorías de video de cada deporte, en su orden. El código
  * entra en el ID de cada video (`BOX-GOL-001`), así que solo se elige al crearla; el nombre y el
  * orden se pueden cambiar.
+ *
+ * Un cuadro por deporte, en dos vistas (pedido de Alex: «implementa ambas»): «Cuadrícula», de a dos
+ * por fila desde `md`, y «Carrusel», una fila que se recorre de lado a lado (con el dedo o con
+ * «Anterior» y «Siguiente»). La vista elegida se recuerda en el navegador.
  */
 export function CategoryManager() {
   const sports = useSports();
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [view, setView] = useCategoryView();
+
+  const cards = sports.data?.map((sport) => (
+    <SportCard
+      key={sport.code}
+      sport={sport}
+      onNew={() => setEditing({ kind: "new", sport })}
+      onEdit={(category) => setEditing({ kind: "edit", sport, category })}
+    />
+  ));
 
   return (
     <div className="flex flex-col gap-4 px-4 py-6 lg:px-8 lg:py-10">
       <BackLink href={VIDEOS_PATH}>Videos</BackLink>
-      <h1 className="font-display text-display-2 tracking-[0.01em]">Categorías</h1>
-      <p className="text-muted-foreground max-w-xl text-sm">
-        Agrupan los videos de cada deporte y dan la parte del medio del ID (GOL en BOX-GOL-001).
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-display-2 tracking-[0.01em]">Categorías</h1>
+          <p className="text-muted-foreground max-w-xl text-sm">
+            Agrupan los videos de cada deporte y dan la parte del medio del ID (GOL en BOX-GOL-001).
+          </p>
+        </div>
+        <ViewToggle view={view} onChange={setView} />
+      </div>
 
       {sports.isPending ? (
-        <div className="flex max-w-3xl flex-col gap-3" aria-busy aria-label="Cargando categorías">
-          {Array.from({ length: 3 }, (_, index) => (
-            <Skeleton key={index} className="h-32 w-full" />
+        <div className="grid gap-6 md:grid-cols-2" aria-busy aria-label="Cargando categorías">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-56 w-full" />
           ))}
         </div>
       ) : sports.isError ? (
         <ErrorState message={errorMessage(sports.error)} onRetry={() => void sports.refetch()} />
+      ) : view === "carrusel" ? (
+        <SportsCarousel>{cards}</SportsCarousel>
       ) : (
-        <div className="flex max-w-3xl flex-col gap-8">
-          {sports.data.map((sport) => (
-            <section
-              key={sport.code}
-              aria-labelledby={`deporte-${sport.code}`}
-              className="flex flex-col gap-3"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <h2 id={`deporte-${sport.code}`} className="text-xl font-medium">
-                  {sport.name}{" "}
-                  <span className="text-muted-foreground font-mono text-sm">{sport.code}</span>
-                </h2>
-                <Button
-                  variant="outline"
-                  onClick={() => setEditing({ kind: "new", sport })}
-                  aria-label={`Nueva categoría de ${sport.name}`}
-                >
-                  <Plus aria-hidden />
-                  Nueva
-                </Button>
-              </div>
-              {sport.categories.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Todavía no tiene categorías.</p>
-              ) : (
-                <ul className="divide-border border-border divide-y rounded-lg border">
-                  {sport.categories.map((category) => (
-                    <li key={category.id} className="flex items-center gap-3 py-1 pr-1 pl-4">
-                      <span className="font-mono text-sm">{category.code}</span>
-                      <span className="min-w-0 flex-1 truncate font-medium">{category.name}</span>
-                      <span className="text-muted-foreground text-sm tabular-nums">
-                        Orden {category.position}
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Editar ${category.name}`}
-                        onClick={() => setEditing({ kind: "edit", sport, category })}
-                      >
-                        <Pencil aria-hidden />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ))}
-        </div>
+        <div className="grid items-start gap-6 md:grid-cols-2">{cards}</div>
       )}
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
@@ -147,6 +138,222 @@ export function CategoryManager() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+type CategoryView = "cuadricula" | "carrusel";
+
+const VIEW_STORAGE_KEY = "nxf:admin:categorias-vista";
+
+const subscribeToStorage = (onChange: () => void) => {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+};
+
+const readStoredView = (): string | null => {
+  try {
+    return window.localStorage.getItem(VIEW_STORAGE_KEY);
+  } catch {
+    // Sin almacenamiento (modo privado estricto): siempre la cuadrícula.
+    return null;
+  }
+};
+
+/** La vista elegida, recordada en este navegador. En el servidor y la primera vez, la cuadrícula. */
+function useCategoryView(): [CategoryView, (view: CategoryView) => void] {
+  const stored = useSyncExternalStore(subscribeToStorage, readStoredView, () => null);
+  const [chosen, setChosen] = useState<CategoryView | null>(null);
+  const view = chosen ?? (stored === "carrusel" ? "carrusel" : "cuadricula");
+  const choose = (next: CategoryView) => {
+    setChosen(next);
+    try {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, next);
+    } catch {
+      // No se recuerda, pero la vista cambia igual.
+    }
+  };
+  return [view, choose];
+}
+
+const VIEW_OPTIONS: readonly { value: CategoryView; label: string; icon: typeof LayoutGrid }[] = [
+  { value: "cuadricula", label: "Cuadrícula", icon: LayoutGrid },
+  { value: "carrusel", label: "Carrusel", icon: GalleryHorizontal },
+];
+
+/** Selector de vista: dos botones con `aria-pressed` (no son pestañas: el contenido es el mismo). */
+function ViewToggle({
+  view,
+  onChange,
+}: {
+  view: CategoryView;
+  onChange: (view: CategoryView) => void;
+}) {
+  return (
+    <div role="group" aria-label="Vista" className="bg-muted flex gap-1 rounded-lg p-1">
+      {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
+        <Button
+          key={value}
+          type="button"
+          size="sm"
+          variant={view === value ? "default" : "ghost"}
+          aria-pressed={view === value}
+          className="h-11 flex-1 sm:flex-none"
+          onClick={() => onChange(value)}
+        >
+          <Icon aria-hidden />
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Los cuadros en una fila que se desplaza de lado a lado, con *scroll snap*. «Anterior» y
+ * «Siguiente» avanzan un cuadro y se apagan en los extremos; con `prefers-reduced-motion`, sin
+ * animación.
+ */
+function SportsCarousel({ children }: { children: ReactNode }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  const id = useId();
+
+  const updateEdges = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    // 1 px de tolerancia: el desplazamiento puede quedar en fracciones de píxel.
+    setEdges({
+      start: el.scrollLeft <= 1,
+      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 1,
+    });
+  }, []);
+
+  useEffect(() => {
+    updateEdges();
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [updateEdges]);
+
+  const move = (direction: 1 | -1) => {
+    const el = scroller.current;
+    const card = el?.firstElementChild;
+    if (!el || !(card instanceof HTMLElement)) return;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({
+      left: direction * (card.offsetWidth + gap),
+      behavior: reduce ? "auto" : "smooth",
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div
+        id={id}
+        ref={scroller}
+        onScroll={updateEdges}
+        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:scroll-px-0 lg:px-0 [&>*]:w-[88%] [&>*]:shrink-0 [&>*]:snap-start sm:[&>*]:w-96"
+      >
+        {children}
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          aria-label="Deporte anterior"
+          aria-controls={id}
+          disabled={edges.start}
+          onClick={() => move(-1)}
+        >
+          <ChevronLeft aria-hidden />
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          aria-label="Deporte siguiente"
+          aria-controls={id}
+          disabled={edges.end}
+          onClick={() => move(1)}
+        >
+          <ChevronRight aria-hidden />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** El cuadro de un deporte: su código en rojo, cuántas categorías tiene, «Nueva» y la lista. */
+function SportCard({
+  sport,
+  onNew,
+  onEdit,
+}: {
+  sport: Sport;
+  onNew: () => void;
+  onEdit: (category: Category) => void;
+}) {
+  const count = sport.categories.length;
+  return (
+    <section
+      aria-labelledby={`deporte-${sport.code}`}
+      className="bg-card flex flex-col overflow-hidden rounded-lg border"
+    >
+      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {/* Blanco sobre `cta`: 5,3:1. */}
+          <span className="bg-cta text-cta-foreground rounded-md px-2 py-1 font-mono text-sm font-semibold">
+            {sport.code}
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <h2 id={`deporte-${sport.code}`} className="truncate text-lg font-semibold">
+              {sport.name}
+            </h2>
+            <p className="text-muted-foreground text-sm whitespace-nowrap">
+              {count === 1 ? "1 categoría" : `${count} categorías`}
+            </p>
+          </div>
+        </div>
+        <Button variant="outline" onClick={onNew} aria-label={`Nueva categoría de ${sport.name}`}>
+          <Plus aria-hidden />
+          Nueva
+        </Button>
+      </div>
+      {count === 0 ? (
+        <p className="text-muted-foreground px-4 py-6 text-sm">Todavía no tiene categorías.</p>
+      ) : (
+        <ul className="divide-border divide-y">
+          {sport.categories.map((category) => (
+            <li key={category.id} className="flex items-center gap-3 py-1 pr-1 pl-4">
+              <span className="bg-muted rounded-sm px-1.5 py-0.5 font-mono text-sm">
+                {category.code}
+              </span>
+              {/* Nombre y orden en dos líneas: en el carrusel del celular el cuadro es angosto. */}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-medium" title={category.name}>
+                  {category.name}
+                </span>
+                <span className="text-muted-foreground text-sm tabular-nums">
+                  Orden {category.position}
+                </span>
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Editar ${category.name}`}
+                onClick={() => onEdit(category)}
+              >
+                <Pencil aria-hidden />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
