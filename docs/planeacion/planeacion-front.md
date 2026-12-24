@@ -74,7 +74,7 @@ Prefijo de la API omitido (`/api/v1`, a través del proxy de Next.js).
 | `/admin/planes` · `/admin/planes/[id]` | admin/plans-editor | `GET /admin/plans` · `GET/PATCH /admin/plans/{id}` · levels · weeks · days · `PUT /admin/days/{id}/content` · `extra-videos` · `POST /admin/routines/parse` | HUF-17, HUF-19 |
 | `/admin/productos` | admin/products | `GET /admin/products` · `PATCH /admin/products/{id}` | HUF-18 |
 | `/admin/personalizados` · `/[id]` | admin/custom-plans | `GET/POST /admin/custom-plans` · `GET …/{id}` · `POST …/payment-link` · `GET /admin/keys` (buscador) | HUF-21 |
-| `/admin/acceso-directo` | admin/direct-access | `GET /admin/direct-access` | HUF-22 |
+| `/admin/acceso-directo` | admin/keys + admin/direct-access | `POST /admin/keys/search`, `GET /admin/keys/{id}`, `GET /admin/direct-access` | HUF-22, #213 |
 | `/admin/ordenes` · `/[id]` | admin/orders | `GET /admin/orders` · `GET …/{id}` · `POST …/void` · `POST …/reconcile` | HUF-25 |
 | `/admin/alumnos` · `/[id]` | admin/keys | `/admin/keys/*` · `PATCH /admin/entitlements/{id}` | HUF-26 |
 
@@ -132,8 +132,8 @@ Cada feature sigue `domain → application → infrastructure → ui` (guía fro
 | `admin/auth` | `requestLogin`, `verifyLink`, `verifyOtp` | `HttpAdminAuthRepository` | `LoginForm`, `OtpForm`, `AdminShell` (navegación móvil) |
 | `admin/dashboard` | `SalesSummary` | `HttpDashboardRepository` | `KpiTiles`, `RecentPayments` |
 | `admin/orders` | `OrderFilters`, `voidOrder` | `HttpAdminOrdersRepository` | `OrdersTable`, `OrderDetail`, `VoidDialog` |
-| `admin/keys` | `KeyDetail`, acciones de soporte | `HttpKeysRepository` | `KeySearch`, `KeyDetail`, `SupportActions` |
-| `admin/direct-access` | `DirectAccessRow` | `HttpDirectAccessRepository` | `DirectAccessList` |
+| `admin/keys` | `KeyDetail`, acciones de soporte | `HttpKeysRepository` | `KeySearch`, `KeyDetail`, `SupportActions`, `StudentAccessView` (`/admin/acceso-directo`, #213) |
+| `admin/direct-access` | `DirectAccessRow` | `HttpDirectAccessRepository` | `QuestionnaireDetails`, `useDirectAccessBuyers` |
 | `admin/custom-plans` | `createCustomPlan` | `HttpCustomPlansRepository` | `CustomPlanForm`, `CopyLinkButton`, `CustomPlansList` |
 | `admin/videos` | `VideoDraft`, validación del ID; puerto `VideoUploader { upload(file, instructions, onProgress) }` | `HttpVideosRepository`, `TusVideoUploader` (tus-js-client) | `VideosTable`, `VideoForm`, `CategoryManager`, `UploadProgress` |
 | `admin/plans-editor` | **Modelo de edición del día** (agregar, mover arriba/abajo, borrar bloques y ejercicios; validación antes de guardar) — es la mayor lógica de cliente del proyecto | `HttpPlansEditorRepository` | `PlanTree`, `DayEditor`, `ExerciseEditor`, `VideoPicker`, `ImportRoutineDialog`, `PlanPublicForm` |

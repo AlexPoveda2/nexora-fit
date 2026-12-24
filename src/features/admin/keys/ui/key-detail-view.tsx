@@ -15,10 +15,9 @@ import {
   Smartphone,
   TicketCheck,
   UserX,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 
 import { QuestionnaireDetails } from "@/features/admin/direct-access";
 import {
@@ -64,6 +63,7 @@ import {
 } from "../domain/key";
 
 import { BackLink } from "./back-link";
+import { Avatar, cardClass, CardTitle, Empty, Fact, rowClass, Section } from "./detail-card";
 import { KEYS_PATH } from "./paths";
 import { SupportDialogs, type SupportDialog } from "./support-dialogs";
 import { useKey } from "./use-keys";
@@ -146,12 +146,7 @@ function DetailContent({ keyDetail: key }: { keyDetail: KeyDetail }) {
       <div className="flex flex-col gap-6">
         <div className={cardClass}>
           <header className="flex items-center gap-4 border-b p-4 md:p-5">
-            <span
-              aria-hidden
-              className="bg-cta text-cta-foreground font-display flex size-14 shrink-0 items-center justify-center rounded-full text-2xl tracking-wide"
-            >
-              {initials(key.name)}
-            </span>
+            <Avatar name={key.name} />
             <div className="flex min-w-0 flex-col gap-1">
               <h1
                 ref={support.fallback}
@@ -353,91 +348,6 @@ function DetailContent({ keyDetail: key }: { keyDetail: KeyDetail }) {
     </div>
   );
 }
-
-/** Cuadro del detalle (panel): fondo `card`, borde y el radio del panel. */
-const cardClass = "bg-card overflow-hidden rounded-lg border";
-
-/** Iniciales del avatar (decorativo): las dos primeras palabras del nombre. */
-function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join("");
-}
-
-/** Título de un cuadro con su ícono en una pastilla roja suave (acento del panel, decorativo). */
-function CardTitle({
-  id,
-  icon: Icon,
-  children,
-}: {
-  id: string;
-  icon: LucideIcon;
-  children: ReactNode;
-}) {
-  return (
-    <h2 id={id} className="flex items-center gap-3 text-base font-semibold">
-      <span
-        aria-hidden
-        className="bg-cta/10 text-cta flex size-9 shrink-0 items-center justify-center rounded-md"
-      >
-        <Icon className="size-5" />
-      </span>
-      {children}
-    </h2>
-  );
-}
-
-function Section({
-  id,
-  title,
-  icon,
-  count,
-  children,
-}: {
-  id: string;
-  title: string;
-  icon: LucideIcon;
-  /** Se muestra en una píldora junto al título; `null` u omitido, sin número. */
-  count?: number | null;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={`${id}-titulo`} className={cardClass}>
-      <div className="border-b px-4 py-3">
-        <CardTitle id={`${id}-titulo`} icon={icon}>
-          {title}
-          {count ? (
-            <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
-              {" "}
-              {count}
-            </span>
-          ) : null}
-        </CardTitle>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-muted-foreground px-4 py-4 text-sm">{children}</p>;
-}
-
-function Fact({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-muted-foreground text-sm">{term}</dt>
-      <dd className="break-words">{children}</dd>
-    </div>
-  );
-}
-
-// Filas dentro de un cuadro: las separa `divide-y` de la lista.
-const rowClass =
-  "flex flex-col gap-1 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3";
 
 function OrderLink({ order }: { order: OrderRef }) {
   return (

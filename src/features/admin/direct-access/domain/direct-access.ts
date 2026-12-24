@@ -64,19 +64,8 @@ export type DirectAccessQuery = {
   page: number;
 };
 
-export const DIRECT_ACCESS_PAGE_SIZE = 20;
-/** Tope razonable del buscador: un `public_id`, un nombre o un correo. */
-export const SEARCH_MAX_LENGTH = 120;
-
-export const NO_DIRECT_ACCESS_QUERY: DirectAccessQuery = { q: "", active: "all", page: 1 };
-
-/**
- * Lo que se escribe en el buscador, listo para la API. El ID llega por WhatsApp y a veces se pega
- * con «#» o espacios: se quitan.
- */
-export function searchText(raw: string): string {
-  return raw.trim().replace(/^#\s*/, "").slice(0, SEARCH_MAX_LENGTH);
-}
+/** Una página más cada vez que se llega al final de la lista (la API permite hasta 100). */
+export const DIRECT_ACCESS_PAGE_SIZE = 50;
 
 /**
  * «Quedan 12 días», «Queda 1 día» o «Venció el …» (la fecha la da quien llama). La API redondea
@@ -87,9 +76,3 @@ export function accessText(buyer: DirectAccessBuyer, expiresAtText: string): str
   const days = Math.max(1, buyer.daysLeft);
   return days === 1 ? "Queda 1 día" : `Quedan ${days} días`;
 }
-
-/** Parece un ID público (6 letras y números), no un nombre ni un correo. */
-export const looksLikePublicId = (q: string) => /^[a-z0-9]{4,8}$/i.test(q);
-
-export const pageCount = (total: number, pageSize: number) =>
-  Math.max(1, Math.ceil(total / pageSize));

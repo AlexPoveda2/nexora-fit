@@ -212,6 +212,8 @@ export function deviceText(userAgent: string): string {
 }
 
 export const KEYS_PAGE_SIZE = 20;
+/** La lista de alumnos de acceso directo trae 50 más cada vez (la API permite hasta 100). */
+export const DIRECTORY_PAGE_SIZE = 50;
 /** Tope del texto de búsqueda de la API (`KeySearchRequest.q`). */
 export const KEY_SEARCH_MAX_LENGTH = 160;
 
