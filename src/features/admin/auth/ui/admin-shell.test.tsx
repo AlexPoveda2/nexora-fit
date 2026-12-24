@@ -34,7 +34,7 @@ it("la navegación inferior tiene Inicio, Ventas, Alumnos, Videos y «Más», co
     within(bottom)
       .getAllByRole("link")
       .map((link) => link.textContent),
-  ).toEqual(["Inicio", "Ventas", "Alumnos", "Videos"]);
+  ).toEqual(["Dashboard", "Ventas", "Alumnos", "Videos"]);
   expect(within(bottom).getByRole("button", { name: "Más" })).toBeInTheDocument();
 });
 
@@ -46,7 +46,9 @@ it("la barra lateral lleva todas las secciones y marca la activa", () => {
     "aria-current",
     "page",
   );
-  expect(within(sidebar).getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current");
+  expect(within(sidebar).getByRole("link", { name: "Dashboard" })).not.toHaveAttribute(
+    "aria-current",
+  );
 });
 
 it("la barra superior muestra la sección actual", () => {

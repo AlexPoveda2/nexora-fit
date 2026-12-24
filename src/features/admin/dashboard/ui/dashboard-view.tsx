@@ -7,10 +7,13 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 import { KpiTiles } from "./kpi-tiles";
 import { RecentPayments } from "./recent-payments";
+import { SalesReportSection } from "./sales-report-section";
 import { useSalesSummary } from "./use-sales-summary";
 
 /**
- * /admin (TF-61, HUF-24): las ventas de un vistazo, pensado primero para el celular de Sam.
+ * /admin, el Dashboard (TF-61, HUF-24; issue #212): arriba, lo de hoy, la semana y el mes y lo que
+ * Sam tiene que atender; luego el reporte de un rango con gráficas; al final, los últimos pagos.
+ * Pensado primero para el celular de Sam.
  * Mientras carga, esqueletos (nunca totales en cero); si falla, el error con «Reintentar». Si ya
  * había totales y falla al actualizarlos (p. ej. al volver a la pestaña con mala señal), se siguen
  * viendo con un aviso: perderlos no ayuda a nadie.
@@ -19,9 +22,14 @@ export function DashboardView() {
   const summary = useSalesSummary();
 
   return (
-    <div className="flex flex-col gap-6 px-4 py-6 lg:px-8 lg:py-10">
+    <div className="flex flex-col gap-8 px-4 py-6 lg:px-8 lg:py-10">
       {/* En celular, el título ya está en la barra superior de AdminShell. */}
-      <h1 className="font-display text-display-2 tracking-[0.01em] max-lg:sr-only">Inicio</h1>
+      <div className="flex flex-col gap-1 max-lg:sr-only">
+        <h1 className="font-display text-display-2 tracking-[0.01em]">Dashboard</h1>
+        <p className="text-muted-foreground text-sm">
+          Cómo van las ventas y lo que hay por atender.
+        </p>
+      </div>
       {summary.data === undefined ? (
         summary.isError && !summary.isFetching ? (
           <ErrorState
@@ -49,9 +57,11 @@ export function DashboardView() {
             </div>
           ) : null}
           <KpiTiles summary={summary.data} />
-          <RecentPayments payments={summary.data.recentPayments} />
         </>
       )}
+      {/* El reporte se pide a la vez que los totales, con su propio estado de carga y error. */}
+      <SalesReportSection />
+      {summary.data ? <RecentPayments payments={summary.data.recentPayments} /> : null}
     </div>
   );
 }

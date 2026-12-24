@@ -1,8 +1,8 @@
 import {
   Clapperboard,
   Ellipsis,
-  House,
   KeyRound,
+  LayoutDashboard,
   ListChecks,
   MessageCircle,
   Receipt,
@@ -21,7 +21,7 @@ export type AdminNavItem = { href: string; label: string; icon: LucideIcon };
  * Rutas de la planeación front §2.3: cada pantalla llega con su historia.
  */
 export const PRIMARY_NAV: readonly AdminNavItem[] = [
-  { href: ADMIN_HOME_PATH, label: "Inicio", icon: House },
+  { href: ADMIN_HOME_PATH, label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/ordenes", label: "Ventas", icon: Receipt },
   { href: "/admin/alumnos", label: "Alumnos", icon: Users },
   { href: "/admin/videos", label: "Videos", icon: Clapperboard },
@@ -39,7 +39,7 @@ export const MORE_NAV: readonly AdminNavItem[] = [
 
 export const MORE_ICON = Ellipsis;
 
-/** El destino está activo en su ruta y en las que cuelgan de ella; «Inicio» solo en `/admin`. */
+/** El destino está activo en su ruta y en las que cuelgan de ella; «Dashboard» solo en `/admin`. */
 export function isActive(href: string, pathname: string): boolean {
   if (href === ADMIN_HOME_PATH) return pathname === ADMIN_HOME_PATH;
   return pathname === href || pathname.startsWith(`${href}/`);
