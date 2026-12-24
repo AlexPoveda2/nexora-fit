@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { looksLikeAccessCode } from "@/features/access";
-import { AdminScreen } from "@/features/admin/auth";
+import { AdminScreen, useListScroll } from "@/features/admin/auth";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate } from "@/shared/lib/format-date";
@@ -172,7 +172,12 @@ function Results({ search, query, onPageChange, onClear }: ResultsProps) {
           Es el alumno de ese código de acceso.
         </p>
       ) : null}
-      <KeysTable page={data} stale={isPlaceholderData} onPageChange={onPageChange} />
+      <KeysTable
+        page={data}
+        view={`${query.q}|${query.page}`}
+        stale={isPlaceholderData}
+        onPageChange={onPageChange}
+      />
     </div>
   );
 }
@@ -190,22 +195,27 @@ const untilText = (key: KeySummary) =>
 /**
  * Spec `KeySearch` (listas del panel): tabla desde `md` y filas en celular; cada alumno lleva a su
  * detalle. La lista va en un cuadro que se desplaza solo (encabezado de la tabla fijo) y la
- * paginación queda debajo; cada página monta el cuadro de nuevo (`key`) y se lee desde arriba.
+ * paginación queda debajo. Otra búsqueda o página se lee desde arriba; al volver del detalle a la
+ * misma vista, el cuadro queda donde estaba.
  */
 function KeysTable({
   page,
+  view,
   stale,
   onPageChange,
 }: {
   page: KeyPage;
+  /** Búsqueda y página (ver `useListScroll`). */
+  view: string;
   stale: boolean;
   onPageChange: (page: number) => void;
 }) {
+  const box = useListScroll(view);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3" aria-busy={stale}>
       <div className={cn("flex min-h-0 flex-1 flex-col transition-opacity", stale && "opacity-60")}>
         <ul
-          key={page.page}
+          ref={box}
           className="divide-border min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain rounded-lg border md:hidden"
           aria-label="Alumnos"
         >
@@ -232,7 +242,7 @@ function KeysTable({
         </ul>
 
         <Table
-          key={page.page}
+          containerRef={box}
           containerClassName="hidden min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg border md:block"
         >
           <TableHeader className="sticky top-0 z-10">

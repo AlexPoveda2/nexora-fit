@@ -115,6 +115,7 @@ function Results({ query, filters, onFiltersChange }: ResultsProps) {
   return (
     <OrdersTable
       page={data}
+      view={JSON.stringify(filters)}
       stale={isPlaceholderData}
       onPageChange={(page) => onFiltersChange({ ...filters, page })}
     />
