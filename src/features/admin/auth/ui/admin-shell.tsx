@@ -164,7 +164,7 @@ function MoreSheet({ pathname }: { pathname: string }) {
 /**
  * Marco del panel (spec AdminShell): contenido en tema claro y navegación oscura. Desde `lg`,
  * barra lateral de 240 px con todas las secciones y la sesión al pie. Por debajo, barra superior
- * con el título de la sección y navegación inferior de 64 px + área segura con Inicio, Ventas,
+ * con el título de la sección y navegación inferior de 64 px + área segura con Dashboard, Ventas,
  * Alumnos, Videos y «Más» (un `Sheet` desde abajo con el resto y «Cerrar sesión»). Ícono y
  * etiqueta siempre; el destino activo en `primary` con `aria-current="page"`.
  */

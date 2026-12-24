@@ -61,47 +61,49 @@ export function RecentPayments({ payments }: { payments: RecentPayment[] }) {
             ))}
           </ul>
 
-          <Table className="hidden md:table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Referencia</TableHead>
-                <TableHead>Producto</TableHead>
-                <TableHead>Alumno</TableHead>
-                <TableHead>Pagado</TableHead>
-                <TableHead className="text-right">Monto</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {payments.map((payment) => (
-                <TableRow key={payment.orderId}>
-                  <TableCell className="py-0">
-                    {/* 44 px de alto: en tableta también se toca con el dedo. */}
-                    <Link
-                      href={orderPath(payment.orderId)}
-                      className="flex min-h-11 items-center font-mono underline-offset-4 hover:underline focus-visible:underline"
-                    >
-                      {payment.reference}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="max-w-56 truncate" title={productText(payment)}>
-                    {productText(payment)}
-                  </TableCell>
-                  <TableCell
-                    className="text-muted-foreground max-w-56 truncate"
-                    title={payerText(payment)}
-                  >
-                    {payerText(payment)}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground whitespace-nowrap">
-                    {formatDateTime(payment.paidAt)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCop(payment.amountCop)}
-                  </TableCell>
+          <div className="bg-card hidden rounded-lg border px-2 md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Referencia</TableHead>
+                  <TableHead>Producto</TableHead>
+                  <TableHead>Alumno</TableHead>
+                  <TableHead>Pagado</TableHead>
+                  <TableHead className="text-right">Monto</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {payments.map((payment) => (
+                  <TableRow key={payment.orderId}>
+                    <TableCell className="py-0">
+                      {/* 44 px de alto: en tableta también se toca con el dedo. */}
+                      <Link
+                        href={orderPath(payment.orderId)}
+                        className="flex min-h-11 items-center font-mono underline-offset-4 hover:underline focus-visible:underline"
+                      >
+                        {payment.reference}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="max-w-56 truncate" title={productText(payment)}>
+                      {productText(payment)}
+                    </TableCell>
+                    <TableCell
+                      className="text-muted-foreground max-w-56 truncate"
+                      title={payerText(payment)}
+                    >
+                      {payerText(payment)}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
+                      {formatDateTime(payment.paidAt)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCop(payment.amountCop)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </>
       )}
     </section>

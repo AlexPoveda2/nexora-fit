@@ -3,10 +3,12 @@ import type { AxiosInstance } from "axios";
 import type { components } from "@/shared/infrastructure/api/schema";
 
 import type { DashboardRepository } from "../application/ports";
+import type { ReportRange, SalesReport } from "../domain/sales-report";
 import type { SalesPeriod, SalesSummary } from "../domain/sales-summary";
 
 type Schemas = components["schemas"];
 type DashboardResponse = Schemas["SalesDashboardResponse"];
+type ReportResponse = Schemas["SalesReportResponse"];
 
 function toPeriod(data: Schemas["SalesTotalSchema"]): SalesPeriod {
   return { count: data.count, totalCop: data.total_cop, since: data.since, until: data.until };
@@ -34,6 +36,49 @@ export class HttpDashboardRepository implements DashboardRepository {
       })),
       directAccessActive: data.direct_access_active,
       awaitingAuthorization: data.awaiting_authorization,
+    };
+  }
+
+  async report(range: ReportRange): Promise<SalesReport> {
+    const { data } = await this.http.get<ReportResponse>("/api/v1/admin/dashboard/report", {
+      params: { range },
+    });
+    return {
+      range: data.range,
+      granularity: data.granularity,
+      current: toPeriod(data.current),
+      previous: toPeriod(data.previous),
+      series: data.series.map((bucket) => ({
+        since: bucket.since,
+        until: bucket.until,
+        count: bucket.count,
+        totalCop: bucket.total_cop,
+      })),
+      byProduct: data.by_product.map((row) => ({
+        product: row.product
+          ? {
+              id: row.product.id,
+              slug: row.product.slug,
+              name: row.product.name,
+              type: row.product.type,
+            }
+          : null,
+        count: row.count,
+        totalCop: row.total_cop,
+      })),
+      byLevel: data.by_level.map((row) => ({
+        level: row.level ?? null,
+        count: row.count,
+        totalCop: row.total_cop,
+      })),
+      byDuration: data.by_duration.map((row) => ({
+        months: row.months ?? null,
+        count: row.count,
+        totalCop: row.total_cop,
+      })),
+      newStudents: data.new_students,
+      studentsTotal: data.students_total,
+      ordersByStatus: data.orders_by_status,
     };
   }
 }

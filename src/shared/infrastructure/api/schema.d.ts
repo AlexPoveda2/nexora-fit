@@ -533,6 +533,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sales Report
+         * @description Las gráficas del dashboard (issue #281): 30 días por día, 13 semanas
+         *     por semana o 12 meses por mes, en hora de Colombia.
+         */
+        get: operations["get_sales_report_api_v1_admin_dashboard_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders": {
         parameters: {
             query?: never;
@@ -1122,6 +1143,27 @@ export interface paths {
         patch: operations["update_product_api_v1_admin_products__product_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Store Settings
+         * @description Los ajustes de la tienda (politicas.md `NIV-4`).
+         */
+        get: operations["get_store_settings_api_v1_admin_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Store Settings */
+        patch: operations["update_store_settings_api_v1_admin_settings_patch"];
+        trace?: never;
+    };
     "/api/v1/admin/direct-access": {
         parameters: {
             query?: never;
@@ -1476,6 +1518,8 @@ export interface components {
             widget: components["schemas"]["CheckoutWidgetSchema"] | null;
             /** Access Days */
             access_days: number | null;
+            /** Level */
+            level?: ("basic" | "intermediate") | null;
         };
         /** CheckoutWidgetSchema */
         CheckoutWidgetSchema: {
@@ -1580,6 +1624,8 @@ export interface components {
             turnstile_token: string;
             /** Months */
             months?: number | null;
+            /** Level */
+            level?: string | null;
         };
         /** CreateOrderResponse */
         CreateOrderResponse: {
@@ -1594,6 +1640,11 @@ export interface components {
             /** Total Cop */
             total_cop: number;
             widget: components["schemas"]["CheckoutWidgetSchema"];
+            /**
+             * Level Discount Cop
+             * @default 0
+             */
+            level_discount_cop: number;
         };
         /** CustomPlanResponse */
         CustomPlanResponse: {
@@ -1768,6 +1819,15 @@ export interface components {
             /** Price Cop */
             price_cop: number;
         };
+        /** DurationSalesSchema */
+        DurationSalesSchema: {
+            /** Months */
+            months: number | null;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
+        };
         /** ExerciseContentRequest */
         ExerciseContentRequest: {
             /** Name */
@@ -1831,6 +1891,8 @@ export interface components {
             plan_id?: string | null;
             /** Days */
             days: number;
+            /** Level */
+            level?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1929,6 +1991,8 @@ export interface components {
             revoked: boolean;
             /** Active */
             active: boolean;
+            /** Level */
+            level?: ("basic" | "intermediate") | null;
             /** Awaiting Authorization Since */
             awaiting_authorization_since: string | null;
         };
@@ -2067,6 +2131,26 @@ export interface components {
             /** Weeks */
             weeks: components["schemas"]["WeekResponse"][];
         };
+        /** LevelSalesSchema */
+        LevelSalesSchema: {
+            /** Level */
+            level: ("basic" | "intermediate") | null;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
+        };
+        /**
+         * LevelUpOfferSchema
+         * @description «Sube a Intermedio» (politicas.md `NIV-4`): se compra en
+         *     `/checkout/{product_slug}?nivel=intermedio` con `discount_pct` % menos.
+         */
+        LevelUpOfferSchema: {
+            /** Product Slug */
+            product_slug: string;
+            /** Discount Pct */
+            discount_pct: number;
+        };
         /** LevelVideoSchema */
         LevelVideoSchema: {
             /** Id */
@@ -2114,6 +2198,13 @@ export interface components {
             created_at: string;
             /** Approved At */
             approved_at: string | null;
+            /** Level */
+            level?: ("basic" | "intermediate") | null;
+            /**
+             * Level Discount Cop
+             * @default 0
+             */
+            level_discount_cop: number;
             /** Accepted Terms Version */
             accepted_terms_version: string;
             /** Access Days */
@@ -2258,6 +2349,13 @@ export interface components {
             created_at: string;
             /** Approved At */
             approved_at: string | null;
+            /** Level */
+            level?: ("basic" | "intermediate") | null;
+            /**
+             * Level Discount Cop
+             * @default 0
+             */
+            level_discount_cop: number;
         };
         /** OrderWompiEventSchema */
         OrderWompiEventSchema: {
@@ -2311,6 +2409,11 @@ export interface components {
          * OverviewPlanSchema
          * @description `owned: true` trae `expires_at`, `renewal` (o null) y `progress`;
          *     `owned: false` trae `unlock` (null si el plan no se vende suelto).
+         *
+         *     Un plan comprado sale una vez por cada nivel que tiene (`level`,
+         *     politicas.md `NIV-1`), con el progreso de ese nivel. `level` null: lo
+         *     comprado antes de los niveles, que da los dos (`NIV-6`); también en uno
+         *     por desbloquear.
          */
         OverviewPlanSchema: {
             /** Slug */
@@ -2324,6 +2427,9 @@ export interface components {
             renewal?: components["schemas"]["PlanRenewalSchema"] | null;
             progress?: components["schemas"]["PlanProgressSchema"] | null;
             unlock?: components["schemas"]["PlanUnlockSchema"] | null;
+            /** Level */
+            level?: ("basic" | "intermediate") | null;
+            level_up?: components["schemas"]["LevelUpOfferSchema"] | null;
         };
         /** OverviewStudent */
         OverviewStudent: {
@@ -2351,6 +2457,8 @@ export interface components {
             total_cop: number;
             /** Months */
             months: number | null;
+            /** Level */
+            level?: ("basic" | "intermediate") | null;
         };
         /** ParseRoutineRequest */
         ParseRoutineRequest: {
@@ -2403,6 +2511,8 @@ export interface components {
             product_slug: string;
             /** Months */
             months?: number | null;
+            /** Level */
+            level?: ("basic" | "intermediate") | null;
         };
         /** PlanSummaryResponse */
         PlanSummaryResponse: {
@@ -2566,6 +2676,18 @@ export interface components {
             credit_lost_cop: number;
             /** Suggested Months */
             suggested_months: number | null;
+            /** Level */
+            level?: ("basic" | "intermediate") | null;
+            /**
+             * Level Discount Pct
+             * @default 0
+             */
+            level_discount_pct: number;
+            /**
+             * Level Discount Cop
+             * @default 0
+             */
+            level_discount_cop: number;
         };
         /** ProductRefSchema */
         ProductRefSchema: {
@@ -2575,6 +2697,14 @@ export interface components {
             price_cop: number;
             /** Options */
             options: components["schemas"]["DurationPriceSchema"][];
+        };
+        /** ProductSalesSchema */
+        ProductSalesSchema: {
+            product: components["schemas"]["ReportProductSchema"] | null;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
         };
         /** PublicPlanResponse */
         PublicPlanResponse: {
@@ -2692,6 +2822,8 @@ export interface components {
              * Format: date-time
              */
             paid_at: string;
+            /** Level */
+            level?: ("basic" | "intermediate") | null;
         };
         /** ReconcileOrderResponse */
         ReconcileOrderResponse: {
@@ -2785,6 +2917,23 @@ export interface components {
             /** Price Cop */
             price_cop?: number | null;
         };
+        /** ReportProductSchema */
+        ReportProductSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "plan" | "pack" | "direct_access" | "custom";
+        };
         /** ResendCodeResponse */
         ResendCodeResponse: {
             /** Email */
@@ -2809,6 +2958,23 @@ export interface components {
             /** Unknown Video Ids */
             unknown_video_ids: string[];
         };
+        /** SalesBucketSchema */
+        SalesBucketSchema: {
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
+        };
         /** SalesDashboardResponse */
         SalesDashboardResponse: {
             /** Timezone */
@@ -2822,6 +2988,39 @@ export interface components {
             direct_access_active: number;
             /** Awaiting Authorization */
             awaiting_authorization: number;
+        };
+        /** SalesReportResponse */
+        SalesReportResponse: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Range
+             * @enum {string}
+             */
+            range: "30d" | "13w" | "12m";
+            /**
+             * Granularity
+             * @enum {string}
+             */
+            granularity: "day" | "week" | "month";
+            current: components["schemas"]["SalesTotalSchema"];
+            previous: components["schemas"]["SalesTotalSchema"];
+            /** Series */
+            series: components["schemas"]["SalesBucketSchema"][];
+            /** By Product */
+            by_product: components["schemas"]["ProductSalesSchema"][];
+            /** By Level */
+            by_level: components["schemas"]["LevelSalesSchema"][];
+            /** By Duration */
+            by_duration: components["schemas"]["DurationSalesSchema"][];
+            /** New Students */
+            new_students: number;
+            /** Students Total */
+            students_total: number;
+            /** Orders By Status */
+            orders_by_status: {
+                [key: string]: number;
+            };
         };
         /** SalesTotalSchema */
         SalesTotalSchema: {
@@ -2875,6 +3074,11 @@ export interface components {
             name: string;
             /** Categories */
             categories: components["schemas"]["CategoryResponse"][];
+        };
+        /** StoreSettingsResponse */
+        StoreSettingsResponse: {
+            /** Level Up Discount Pct */
+            level_up_discount_pct: number;
         };
         /** StudentBlockSchema */
         StudentBlockSchema: {
@@ -3122,6 +3326,11 @@ export interface components {
             active?: boolean | null;
             /** Options */
             options?: components["schemas"]["DurationChangeRequest"][] | null;
+        };
+        /** UpdateStoreSettingsRequest */
+        UpdateStoreSettingsRequest: {
+            /** Level Up Discount Pct */
+            level_up_discount_pct?: number | null;
         };
         /**
          * UpdateVideoRequest
@@ -3494,6 +3703,7 @@ export interface operations {
         parameters: {
             query?: {
                 months?: number | null;
+                level?: string | null;
             };
             header?: never;
             path: {
@@ -4226,6 +4436,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesDashboardResponse"];
+                };
+            };
+        };
+    };
+    get_sales_report_api_v1_admin_dashboard_report_get: {
+        parameters: {
+            query?: {
+                range?: "30d" | "13w" | "12m";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -5551,6 +5792,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminProductResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_store_settings_api_v1_admin_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsResponse"];
+                };
+            };
+        };
+    };
+    update_store_settings_api_v1_admin_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStoreSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsResponse"];
                 };
             };
             /** @description Validation Error */
