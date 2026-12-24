@@ -30,7 +30,13 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
 
 function renderForm(fakes: Parameters<typeof renderWithContainer>[1] = {}) {
   return renderWithContainer(
-    <CheckoutForm productSlug="plan-boxeo" months={12} accessDays={365} totalCop={160000} />,
+    <CheckoutForm
+      productSlug="plan-boxeo"
+      level="basic"
+      months={12}
+      accessDays={365}
+      totalCop={160000}
+    />,
     fakes,
   );
 }
@@ -49,6 +55,7 @@ it("con los datos completos crea la orden con el token del captcha y abre el Wid
     {
       productSlug: "plan-boxeo",
       months: 12,
+      level: "basic",
       name: "Laura Gómez",
       email: "laura@correo.com",
       whatsapp: "+573001234567",
@@ -233,6 +240,7 @@ it("con sesión, llena nombre y correo y deja el correo fijo", async () => {
   renderWithContainer(
     <CheckoutForm
       productSlug="pack-completo"
+      level="basic"
       months={12}
       accessDays={365}
       totalCop={80000}
@@ -265,6 +273,7 @@ describe("con sesión, «¿Comprar con otro correo?» (#194)", () => {
     renderWithContainer(
       <CheckoutForm
         productSlug="pack-completo"
+        level="basic"
         months={12}
         accessDays={365}
         totalCop={80000}
@@ -315,6 +324,7 @@ describe("con sesión, «¿Comprar con otro correo?» (#194)", () => {
     renderWithContainer(
       <CheckoutForm
         productSlug="pack-completo"
+        level="basic"
         months={12}
         accessDays={365}
         totalCop={80000}
@@ -403,7 +413,13 @@ describe("tras recargar, con una orden pendiente de este navegador (#168)", () =
     const checkout = new FakeCheckoutRepository({ currentOrders: [pending] });
     const paymentWidget = new FakePaymentWidget();
     renderWithContainer(
-      <CheckoutForm productSlug="plan-boxeo" months={12} accessDays={365} totalCop={240000} />,
+      <CheckoutForm
+        productSlug="plan-boxeo"
+        level="basic"
+        months={12}
+        accessDays={365}
+        totalCop={240000}
+      />,
       {
         checkout,
         paymentWidget,

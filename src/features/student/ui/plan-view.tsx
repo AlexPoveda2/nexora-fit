@@ -1,9 +1,15 @@
 "use client";
 
-import { ArrowLeft, Clapperboard, ClipboardList } from "lucide-react";
+import { ArrowLeft, Clapperboard, ClipboardList, Lock } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import {
+  isPurchaseLevel,
+  levelParam,
+  purchaseLevelLabel,
+  type PurchaseLevel,
+} from "@/shared/domain/purchase-levels";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { isSessionEnded } from "@/shared/lib/session-routes";
 import { STUDENT_HOME_PATH } from "@/shared/lib/student-session";
@@ -22,19 +28,31 @@ import {
   type LevelSummary,
   type MyPlan,
 } from "../domain/plan";
+import { checkoutPath, planProductSlug } from "../domain/overview";
 
 import { LevelRoutine } from "./level-routine";
 import { PlansProgress } from "./plans-progress";
 import { useMyPlan, usePlanLevel } from "./use-my-plan";
 import { isNoAccess, NoAccess } from "./no-access";
-import { planPath } from "./plan-cards";
+import { LevelUpLink, planPath } from "./plan-cards";
+import { useOverview } from "./use-overview";
 
 /**
  * /mis-planes/[plan] (planeación §6.2, TF-47; issue #187): el plan con su selector Básico |
  * Intermedio (los personalizados no lo tienen) y las semanas a la izquierda, el día elegido al
  * centro y, a la derecha, el avance de este plan y de los demás del alumno.
+ *
+ * Solo trae los niveles que el alumno compró (politicas.md `NIV-1`). `initialLevel` (`?nivel=`,
+ * desde la tarjeta de ese nivel en «Mis planes») abre ese nivel; si no lo tiene, se abre el que
+ * tiene y se ofrece comprar el otro.
  */
-export function PlanView({ slug }: { slug: string }) {
+export function PlanView({
+  slug,
+  initialLevel = null,
+}: {
+  slug: string;
+  initialLevel?: PurchaseLevel | null;
+}) {
   const plan = useMyPlan(slug);
 
   return (
@@ -45,7 +63,7 @@ export function PlanView({ slug }: { slug: string }) {
         // no sigue a la vista. Y antes que el esqueleto: un refetch en segundo plano no lo tapa.
         <NoAccess slug={slug} />
       ) : plan.data ? (
-        <PlanContent plan={plan.data} />
+        <PlanContent plan={plan.data} initialLevel={initialLevel} />
       ) : plan.isFetching || plan.isPending || isSessionEnded(plan.error) ? (
         <PlanSkeleton />
       ) : (
@@ -67,9 +85,39 @@ function BackLink() {
   );
 }
 
-function PlanContent({ plan }: { plan: MyPlan }) {
-  const first = defaultLevel(plan);
+/** Deja el nivel abierto en `?nivel=`, sin navegar: al recargar se abre el mismo. */
+function rememberLevel(level: LevelName) {
+  if (!isPurchaseLevel(level)) return;
+  const url = new URL(window.location.href);
+  url.searchParams.set("nivel", levelParam(level));
+  window.history.replaceState(window.history.state, "", url);
+}
+
+function PlanContent({ plan, initialLevel }: { plan: MyPlan; initialLevel: PurchaseLevel | null }) {
+  const owns = (wanted: LevelName | null) =>
+    wanted !== null && plan.levels.some((summary) => summary.level === wanted);
+  const first = owns(initialLevel) ? initialLevel : defaultLevel(plan);
+  // `?nivel=` de un nivel que no compró (un enlace viejo o compartido): se ofrece comprarlo.
+  const missing =
+    !plan.custom && initialLevel !== null && !owns(initialLevel) ? initialLevel : null;
   const [level, setLevel] = useState<LevelName | null>(first);
+  // Un enlace a otro `?nivel=` del mismo plan no vuelve a montar la página: se abre ese nivel.
+  const [shownInitial, setShownInitial] = useState(initialLevel);
+  if (initialLevel !== shownInitial) {
+    setShownInitial(initialLevel);
+    if (owns(initialLevel)) setLevel(initialLevel);
+  }
+  // Elegido aquí (selector o «Tus otros planes»): queda en la URL para que al recargar se abra.
+  // Un `?nivel=` que no tiene queda tal cual hasta que elija otro.
+  const choose = (next: LevelName) => {
+    setLevel(next);
+    rememberLevel(next);
+  };
+  const overview = useOverview();
+  // «Sube a Intermedio» (`NIV-4`): la API lo ofrece en el Básico si no tiene el Intermedio.
+  const levelUp =
+    overview.data?.ownedPlans.find((owned) => owned.slug === plan.slug && owned.levelUp)?.levelUp ??
+    null;
   // Mismo query que LevelRoutine (sin otra petición): el avance de un personalizado sale de su
   // único nivel, porque el overview solo trae el de los planes estándar. Solo en personalizados.
   const customLevel = usePlanLevel(plan.slug, "custom", { enabled: plan.custom });
@@ -88,6 +136,14 @@ function PlanContent({ plan }: { plan: MyPlan }) {
           Técnicas
         </Link>
       </div>
+      {missing && (
+        <MissingLevelNotice
+          level={missing}
+          productSlug={overview.data ? planProductSlug(overview.data, plan.slug) : null}
+          planSlug={plan.slug}
+          loading={overview.isPending}
+        />
+      )}
       {/* Escritorio ancho: navegación | día | progreso. Mediano: el progreso arriba del día.
           Celular: progreso, navegación y el día. */}
       {/* Sin separación vertical en la grilla de escritorio: si el progreso no se muestra (falló el
@@ -96,6 +152,8 @@ function PlanContent({ plan }: { plan: MyPlan }) {
         <PlansProgress
           slug={plan.slug}
           name={plan.name}
+          level={level}
+          onOpenLevel={choose}
           customProgress={customProgress}
           customLoading={plan.custom && customLevel.isPending}
           className="lg:col-start-2 lg:row-start-1 lg:mb-6 xl:sticky xl:top-24 xl:col-start-3 xl:mb-0"
@@ -113,15 +171,69 @@ function PlanContent({ plan }: { plan: MyPlan }) {
             slug={plan.slug}
             level={level}
             levelPicker={
-              // Personalizado (o un plan con un solo nivel): sin selector (spec `LevelTabs`).
-              plan.levels.length > 1 ? (
-                <LevelPicker levels={plan.levels} value={level} onChange={setLevel} />
+              // Personalizado (o un plan con un solo nivel): sin selector (spec `LevelTabs`). Con
+              // solo el Básico, debajo, «Sube a Intermedio».
+              plan.levels.length > 1 || levelUp ? (
+                <>
+                  {plan.levels.length > 1 ? (
+                    <LevelPicker levels={plan.levels} value={level} onChange={choose} />
+                  ) : null}
+                  {levelUp ? <LevelUpLink offer={levelUp} planName={plan.name} /> : null}
+                </>
               ) : undefined
             }
           />
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * El `?nivel=` pedía un nivel que no compró (politicas.md `NIV-1`: cada nivel se compra aparte):
+ * se abre el que tiene y se ofrece comprar ese en el checkout del plan, o en la página del deporte
+ * si el overview no dice cuál es el producto.
+ */
+function MissingLevelNotice({
+  level,
+  productSlug,
+  planSlug,
+  loading,
+}: {
+  level: PurchaseLevel;
+  productSlug: string | null;
+  planSlug: string;
+  /** El overview (que dice el producto) aún carga: sin botón, para no ir a otra página. */
+  loading: boolean;
+}) {
+  const label = purchaseLevelLabel(level);
+  return (
+    <div
+      role="status"
+      className="border-border flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p className="flex items-start gap-2 text-sm">
+        <Lock className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          No tienes el nivel {label}. Cada nivel se compra aparte; mientras tanto, aquí está el que
+          tienes.
+        </span>
+      </p>
+      {loading ? (
+        <Skeleton className="h-11 w-full shrink-0 sm:w-40" />
+      ) : (
+        <Link
+          href={
+            productSlug
+              ? checkoutPath(productSlug, null, level)
+              : `/planes/${encodeURIComponent(planSlug)}`
+          }
+          className={cn(buttonVariants({ variant: "outline" }), "w-full shrink-0 sm:w-auto")}
+        >
+          Comprar {label}
+        </Link>
+      )}
+    </div>
   );
 }
 

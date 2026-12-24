@@ -11,7 +11,8 @@ import { publicPageMetadata } from "../page-metadata";
 export const revalidate = 300;
 
 const title = "Pack completo · Nexora Fit";
-const description = "Boxeo, calistenia, running y gimnasio, con sus dos niveles, en un solo pago.";
+const description =
+  "Boxeo, calistenia, running y gimnasio en el nivel que elijas, en un solo pago.";
 
 export const metadata: Metadata = publicPageMetadata({
   title,

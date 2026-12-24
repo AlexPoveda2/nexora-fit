@@ -21,6 +21,9 @@ const quoteResponse = {
   options: [{ months: 12, access_days: 365, price_cop: 160000 }],
   credit_lost_cop: 0,
   suggested_months: null,
+  level: "basic",
+  level_discount_pct: 0,
+  level_discount_cop: 0,
 };
 
 const createOrderResponse = {
@@ -29,6 +32,7 @@ const createOrderResponse = {
   price_cop: 160000,
   credit_cop: 0,
   total_cop: 160000,
+  level_discount_cop: 0,
   widget: {
     public_key: "pub_test_…",
     currency: "COP",
@@ -53,6 +57,7 @@ const pendingOrderResponse = {
   access: null,
   widget: null,
   access_days: 365,
+  level: "basic",
 };
 
 function fakeHttp(overrides: { get?: jest.Mock; post?: jest.Mock }) {
@@ -70,7 +75,7 @@ describe("HttpCheckoutRepository", () => {
 
     const quote = await repo.quote("plan-boxeo");
 
-    expect(http.get).toHaveBeenCalledWith("/api/v1/products/plan-boxeo", { params: undefined });
+    expect(http.get).toHaveBeenCalledWith("/api/v1/products/plan-boxeo", { params: {} });
     expect(quote).toEqual({
       slug: "plan-boxeo",
       name: "Plan Boxeo",
@@ -78,7 +83,10 @@ describe("HttpCheckoutRepository", () => {
       options: [{ months: 12, accessDays: 365, priceCop: 160000 }],
       accessDays: 365,
       includes: ["boxeo"],
+      level: "basic",
       priceCop: 160000,
+      levelDiscountCop: 0,
+      levelDiscountPct: 0,
       creditCop: 0,
       totalCop: 160000,
       creditReason: null,
@@ -106,6 +114,40 @@ describe("HttpCheckoutRepository", () => {
       params: { months: 1 },
     });
     expect(quote).toMatchObject({ months: 1, creditLostCop: 121500, suggestedMonths: 6 });
+  });
+
+  it("cotiza el nivel elegido con el descuento por subir de nivel tal cual lo manda la API (NIV-4)", async () => {
+    const { http, repo } = fakeHttp({
+      get: resolving({
+        ...quoteResponse,
+        level: "intermediate",
+        level_discount_pct: 20,
+        level_discount_cop: 32000,
+        total_cop: 128000,
+        has_session: true,
+      }),
+    });
+
+    const quote = await repo.quote("plan-boxeo", 3, "intermediate");
+
+    expect(http.get).toHaveBeenCalledWith("/api/v1/products/plan-boxeo", {
+      params: { months: 3, level: "intermediate" },
+    });
+    expect(quote).toMatchObject({
+      level: "intermediate",
+      priceCop: 160000,
+      levelDiscountPct: 20,
+      levelDiscountCop: 32000,
+      totalCop: 128000,
+    });
+  });
+
+  it("un producto sin niveles (acceso directo) cotiza sin nivel", async () => {
+    const { repo } = fakeHttp({
+      get: resolving({ ...quoteResponse, slug: "acceso-directo", type: "direct", level: null }),
+    });
+
+    expect((await repo.quote("acceso-directo")).level).toBeNull();
   });
 
   it("dice si hay sesión de alumno sin llamar a /me", async () => {
@@ -152,6 +194,7 @@ describe("HttpCheckoutRepository", () => {
     const order = await repo.createOrder({
       productSlug: "plan-boxeo",
       months: 12,
+      level: "basic",
       name: "Laura Gómez",
       email: "laura@correo.com",
       whatsapp: "+573001234567",
@@ -162,6 +205,7 @@ describe("HttpCheckoutRepository", () => {
     expect(http.post).toHaveBeenCalledWith("/api/v1/orders", {
       product_slug: "plan-boxeo",
       months: 12,
+      level: "basic",
       name: "Laura Gómez",
       email: "laura@correo.com",
       whatsapp: "+573001234567",
@@ -171,6 +215,7 @@ describe("HttpCheckoutRepository", () => {
     expect(order).toEqual({
       reference: "NXF-GT8J42",
       priceCop: 160000,
+      levelDiscountCop: 0,
       creditCop: 0,
       totalCop: 160000,
       payment: {
@@ -197,6 +242,7 @@ describe("HttpCheckoutRepository", () => {
     await repo.createOrder({
       productSlug: "plan-boxeo",
       months: 12,
+      level: "basic",
       name: "Laura Gómez",
       email: "laura@correo.com",
       whatsapp: null,
@@ -210,6 +256,23 @@ describe("HttpCheckoutRepository", () => {
     );
   });
 
+  it("no manda nivel en lo que no tiene niveles (acceso directo)", async () => {
+    const { http, repo } = fakeHttp({ post: resolving(createOrderResponse) });
+
+    await repo.createOrder({
+      productSlug: "acceso-directo",
+      months: null,
+      level: null,
+      name: "Laura Gómez",
+      email: "laura@correo.com",
+      whatsapp: null,
+      acceptedTermsVersion: "2026-10",
+      captchaToken: "token-turnstile",
+    });
+
+    expect(http.post.mock.calls[0]?.[1]).not.toHaveProperty("level");
+  });
+
   it("lee la orden pendiente de este navegador", async () => {
     const { http, repo } = fakeHttp({ get: resolving(pendingOrderResponse) });
 
@@ -220,6 +283,7 @@ describe("HttpCheckoutRepository", () => {
       reference: "NXF-GT8J42",
       status: "pending",
       product: { slug: "plan-boxeo", name: "Plan Boxeo" },
+      level: "basic",
       accessDays: 365,
       result: null,
       payment: null,

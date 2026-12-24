@@ -2,6 +2,8 @@
 // Los tres montos los calcula la API (con sesión de alumno aplica el crédito, ajuste A4): el
 // front los muestra tal cual y nunca hace la resta (guía front §7).
 
+import type { PurchaseLevel } from "@/shared/domain/purchase-levels";
+
 /** El alumno con sesión en este navegador: con él se compra (y se aplica el crédito). */
 export type SessionStudent = { name: string; email: string };
 
@@ -22,7 +24,19 @@ export type Quote = {
   accessDays: number;
   /** Slugs de los planes que desbloquea (`["boxeo"]`, los 4 en el pack, vacío en acceso directo). */
   includes: string[];
+  /**
+   * El nivel cotizado de un plan o el pack (politicas.md `NIV-1`, `NIV-2`; Básico si no se pidió
+   * ninguno), o `null` en lo que no tiene niveles (acceso directo, plan personalizado).
+   */
+  level: PurchaseLevel | null;
   priceCop: number;
+  /**
+   * Descuento por subir de nivel (politicas.md `NIV-4`): el Intermedio para quien compró el
+   * Básico. 0 si no aplica. `totalCop = priceCop - levelDiscountCop - creditCop` lo calcula la API.
+   */
+  levelDiscountCop: number;
+  /** El porcentaje de ese descuento (20 por defecto, lo fija Sam); 0 si no aplica. */
+  levelDiscountPct: number;
   creditCop: number;
   totalCop: number;
   /** Por qué hay crédito ("Ya pagaste Boxeo"), o `null` si no hay. */

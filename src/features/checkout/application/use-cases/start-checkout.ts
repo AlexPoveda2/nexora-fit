@@ -1,4 +1,5 @@
 import { AppError } from "@/shared/domain/errors";
+import type { PurchaseLevel } from "@/shared/domain/purchase-levels";
 
 import { PAYMENT_RESULT_PATH, TERMS_VERSION, normalizeWhatsapp } from "../../domain/checkout-form";
 import {
@@ -13,6 +14,8 @@ export type StartCheckoutInput = {
   productSlug: string;
   /** La duración que muestra la página (la cotizada); `null` si el producto no tiene duraciones. */
   months: number | null;
+  /** El nivel que muestra la página (el cotizado); `null` si el producto no tiene niveles. */
+  level: PurchaseLevel | null;
   /** Los días de esa duración: una orden pendiente de otra duración no se reabre. */
   accessDays: number;
   name: string;
@@ -46,14 +49,19 @@ export type StartCheckoutOptions = {
 export type StartedCheckout = { order: PayableOrder; reopened: boolean };
 
 /**
- * Qué orden se puede reabrir: la del mismo producto, duración y correo (el crédito depende del
- * correo). Un cambio en el nombre o el WhatsApp no crea otra orden: la nueva no tendría el crédito
- * reservado. Otra duración sí: se paga otro precio por otros días.
+ * Qué orden se puede reabrir: la del mismo producto, nivel, duración y correo (el crédito depende
+ * del correo). Un cambio en el nombre o el WhatsApp no crea otra orden: la nueva no tendría el
+ * crédito reservado. Otra duración u otro nivel sí: se paga otra cosa.
  */
 export function orderKey(
-  input: Pick<StartCheckoutInput, "productSlug" | "months" | "email">,
+  input: Pick<StartCheckoutInput, "productSlug" | "level" | "months" | "email">,
 ): string {
-  return JSON.stringify([input.productSlug, input.months, input.email.trim().toLowerCase()]);
+  return JSON.stringify([
+    input.productSlug,
+    input.level,
+    input.months,
+    input.email.trim().toLowerCase(),
+  ]);
 }
 
 /**
@@ -109,6 +117,7 @@ export async function startCheckout(
     order = await deps.checkout.createOrder({
       productSlug: input.productSlug,
       months: input.months,
+      level: input.level,
       name: input.name.trim(),
       email: input.email.trim(),
       whatsapp: normalizeWhatsapp(input.whatsapp),

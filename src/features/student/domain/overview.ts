@@ -2,6 +2,7 @@
 // progreso y precios los calcula la API: el front solo los muestra (guía front §7).
 
 import { checkoutHref } from "@/shared/domain/durations";
+import { purchaseLevelLabel, type PurchaseLevel } from "@/shared/domain/purchase-levels";
 
 /** Avance de un plan comprado: días marcados como completados sobre los de todos sus niveles. */
 export type PlanProgress = { completedDays: number; totalDays: number };
@@ -9,10 +10,24 @@ export type PlanProgress = { completedDays: number; totalDays: number };
 /** Producto con el que se compra un plan que el alumno no tiene. */
 export type PlanUnlock = { productSlug: string; priceCop: number };
 
-/** Plan estándar comprado y vigente. */
+/**
+ * «Sube a Intermedio» (politicas.md `NIV-4`): en el Básico comprado, si no tiene el Intermedio. Se
+ * compra en el checkout del producto con `?nivel=intermedio` y `discountPct` % menos.
+ */
+export type LevelUpOffer = { productSlug: string; discountPct: number };
+
+/**
+ * Plan estándar comprado y vigente, en un nivel (politicas.md `NIV-1`): la API manda una entrada
+ * por cada nivel que tiene, con su vencimiento, su renovación y su progreso.
+ */
 export type OwnedPlan = {
   slug: string;
   name: string;
+  /**
+   * El nivel comprado, o `null` en lo comprado antes de los niveles, que da los dos hasta que
+   * vence (`NIV-6`).
+   */
+  level: PurchaseLevel | null;
   /** Fin del acceso (ISO, UTC). */
   expiresAt: string;
   /**
@@ -26,8 +41,12 @@ export type OwnedPlan = {
      * el checkout usa la de por defecto.
      */
     months: number | null;
+    /** El mismo nivel (`NIV-3`); `null` en lo de antes de los niveles: se elige al renovar. */
+    level: PurchaseLevel | null;
   } | null;
+  /** Avance en este nivel (en lo de antes de los niveles, el de todo el plan). */
   progress: PlanProgress;
+  levelUp: LevelUpOffer | null;
 };
 
 /** Plan estándar que el alumno no tiene (o que venció): se muestra en gris para venderlo. */
@@ -67,12 +86,17 @@ export type DirectAccessDetail = DirectAccessStatus & {
   whatsappUrl: string | null;
 };
 
-/** Lo que cuesta completar el pack hoy, ya con el descuento de lo pagado (lo calcula la API). */
 /**
  * «Completa el pack» (politicas.md `PAK-1` a `PAK-3`): `totalCop` es lo que cobra el checkout en
- * la duración `months` (la de por defecto); allí puede elegir otra.
+ * la duración `months` (la de por defecto) y en `level`, el nivel del pack que más le descuenta
+ * (`NIV-5`); allí puede elegir otra duración u otro nivel.
  */
-export type PackUpgrade = { productSlug: string; totalCop: number; months: number | null };
+export type PackUpgrade = {
+  productSlug: string;
+  totalCop: number;
+  months: number | null;
+  level: PurchaseLevel | null;
+};
 
 export type Overview = {
   student: { name: string; publicId: string };
@@ -135,11 +159,40 @@ export function renewalBadge(days: number): string {
 }
 
 /**
- * Ruta del checkout de un producto (renovar, desbloquear o completar el pack), con la duración
- * preseleccionada (`?meses=N`) si se sabe cuál.
+ * Ruta del checkout de un producto (renovar, desbloquear, subir de nivel o completar el pack), con
+ * la duración (`?meses=N`) y el nivel (`?nivel=`) preseleccionados si se saben.
  */
-export const checkoutPath = (productSlug: string, months?: number | null) =>
-  checkoutHref(productSlug, months);
+export const checkoutPath = (
+  productSlug: string,
+  months?: number | null,
+  level?: PurchaseLevel | null,
+) => checkoutHref(productSlug, months, level);
+
+/**
+ * La insignia del nivel de una tarjeta: «Básico», «Intermedio» o, en lo comprado antes de los
+ * niveles (`NIV-6`), «Básico e Intermedio».
+ */
+export function ownedLevelLabel(level: PurchaseLevel | null): string {
+  return level ? purchaseLevelLabel(level) : "Básico e Intermedio";
+}
+
+/**
+ * El producto con que se compra un plan, si el overview lo dice: el de «Sube a Intermedio», el de
+ * la renovación o el de «Desbloquear». `null` si no lo trae (no se adivina el slug).
+ */
+export function planProductSlug(overview: Overview, slug: string): string | null {
+  for (const plan of overview.ownedPlans) {
+    if (plan.slug !== slug) continue;
+    const product = plan.levelUp?.productSlug ?? plan.renewal?.productSlug;
+    if (product) return product;
+  }
+  return overview.lockedPlans.find((plan) => plan.slug === slug)?.unlock?.productSlug ?? null;
+}
+
+/** Clave estable de una tarjeta de plan: el mismo plan sale una vez por nivel. */
+export function ownedPlanKey(plan: Pick<OwnedPlan, "slug" | "level">): string {
+  return `${plan.slug}:${plan.level ?? "todos"}`;
+}
 
 /** Vencido: inactivo o sin días (una sola regla para la insignia, el texto y el botón). */
 export function isExpired({ active, daysLeft }: DirectAccessStatus): boolean {

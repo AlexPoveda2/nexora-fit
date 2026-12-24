@@ -23,7 +23,7 @@ const ITEMS: { icon: LucideIcon; title: string; description: string }[] = [
   {
     icon: Layers,
     title: "Dos niveles por deporte",
-    description: "Básico e intermedio, para que sigas avanzando.",
+    description: "Eliges Básico o Intermedio y, cuando estés listo, subes con descuento.",
   },
 ];
 

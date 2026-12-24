@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { AppError } from "@/shared/domain/errors";
 import { formatMonths } from "@/shared/domain/durations";
+import { levelParam, type PurchaseLevel } from "@/shared/domain/purchase-levels";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { Button } from "@/shared/ui/button";
 import { Container } from "@/shared/ui/container";
@@ -44,8 +45,21 @@ function rememberMonths(months: number | null) {
   window.history.replaceState(window.history.state, "", url);
 }
 
+/** Deja el nivel elegido en `?nivel=` (`basico` / `intermedio`), como la duración. */
+function rememberLevel(level: PurchaseLevel | null) {
+  const url = new URL(window.location.href);
+  if (level === null) url.searchParams.delete("nivel");
+  else url.searchParams.set("nivel", levelParam(level));
+  window.history.replaceState(window.history.state, "", url);
+}
+
 function isDurationUnavailable(error: unknown): boolean {
   return error instanceof AppError && error.code === "DURATION_UNAVAILABLE";
+}
+
+/** Se pidió un nivel en un producto sin niveles (p. ej. `?nivel=` en el acceso directo). */
+function isLevelUnavailable(error: unknown): boolean {
+  return error instanceof AppError && error.code === "LEVEL_UNAVAILABLE";
 }
 
 /**
@@ -56,21 +70,29 @@ function isDurationUnavailable(error: unknown): boolean {
 export function CheckoutView({
   productSlug,
   initialMonths = null,
+  initialLevel = null,
 }: {
   productSlug: string;
   /** La de `?meses=N` (los correos de renovación y «Mis planes»); `null`, la de por defecto. */
   initialMonths?: number | null;
+  /** El de `?nivel=` (renovación, «Sube a Intermedio», el catálogo); `null`, el Básico. */
+  initialLevel?: PurchaseLevel | null;
 }) {
   // La duración elegida (politicas.md `DUR-1`); `null` cotiza la de por defecto (12 meses).
   const [months, setMonths] = useState<number | null>(initialMonths);
   // Una de `?meses=` que ya no se vende (Sam la desactivó): se cotiza la de por defecto y se avisa.
   const [unavailableMonths, setUnavailableMonths] = useState<number | null>(null);
-  const quote = useQuote(productSlug, months);
+  // El nivel elegido en un plan o el pack (politicas.md `NIV-1`); `null` cotiza el Básico.
+  const [level, setLevel] = useState<PurchaseLevel | null>(initialLevel);
+  const quote = useQuote(productSlug, months, level);
   if (months !== null && isDurationUnavailable(quote.error)) {
     setUnavailableMonths(months);
     setMonths(null);
   }
+  // Un `?nivel=` en un producto sin niveles no se vende así: se cotiza sin nivel, sin avisar.
+  if (level !== null && isLevelUnavailable(quote.error)) setLevel(null);
   useEffect(() => rememberMonths(months), [months]);
+  useEffect(() => rememberLevel(level), [level]);
   // La última cotización que llegó: si falla la de otra duración, el formulario sigue en pantalla.
   const lastQuote = useRef<Quote | null>(null);
   if (quote.data && !quote.isPlaceholderData) lastQuote.current = quote.data;
@@ -82,7 +104,8 @@ export function CheckoutView({
     : shown !== null && quote.data === undefined
       ? "failed"
       : "ready";
-  // Mientras se crea la orden o abre el pago no se cambia la duración: el Widget cobraría la otra.
+  // Mientras se crea la orden o abre el pago no se cambia la duración ni el nivel: el Widget
+  // cobraría la otra.
   const paying = useIsMutating({ mutationKey: START_CHECKOUT_KEY }) > 0;
 
   function chooseMonths(next: number) {
@@ -122,6 +145,8 @@ export function CheckoutView({
               quote={shown}
               selectedMonths={months}
               onMonthsChange={chooseMonths}
+              selectedLevel={level}
+              onLevelChange={setLevel}
               updating={priceState !== "ready"}
               choosingDisabled={paying}
               updateError={
@@ -134,6 +159,7 @@ export function CheckoutView({
           <CheckoutForm
             productSlug={productSlug}
             months={shown.months}
+            level={shown.level}
             accessDays={shown.accessDays}
             totalCop={shown.totalCop}
             student={student}
@@ -141,7 +167,10 @@ export function CheckoutView({
             priceState={priceState}
           />
         </div>
-      ) : quote.isPending || shown || (months !== null && isDurationUnavailable(quote.error)) ? (
+      ) : quote.isPending ||
+        shown ||
+        (months !== null && isDurationUnavailable(quote.error)) ||
+        (level !== null && isLevelUnavailable(quote.error)) ? (
         <CheckoutSkeleton />
       ) : // Con datos ya cargados, un error al volver a pedir la cotización (p. ej. al volver de la
       // pestaña de los términos) no reemplaza el formulario: se perdería lo escrito.

@@ -25,16 +25,20 @@ export const sampleOverview: Overview = {
     {
       slug: "boxeo",
       name: "Boxeo",
+      level: "basic",
       expiresAt: "2027-10-23T05:00:00Z",
       renewal: null,
       progress: { completedDays: 5, totalDays: 24 },
+      levelUp: null,
     },
     {
       slug: "calistenia",
       name: "Calistenia",
+      level: "intermediate",
       expiresAt: "2027-11-02T05:00:00Z",
       renewal: null,
       progress: { completedDays: 0, totalDays: 28 },
+      levelUp: null,
     },
   ],
   lockedPlans: [
@@ -45,7 +49,7 @@ export const sampleOverview: Overview = {
     },
     { slug: "running", name: "Running", unlock: null },
   ],
-  packUpgrade: { productSlug: "pack-completo", totalCop: 240_000, months: 12 },
+  packUpgrade: { productSlug: "pack-completo", totalCop: 240_000, months: 12, level: "basic" },
   directAccess: { active: true, daysLeft: 21, questionnaireCompleted: false },
 };
 

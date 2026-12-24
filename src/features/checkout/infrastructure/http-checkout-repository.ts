@@ -1,6 +1,7 @@
 import type { AxiosInstance } from "axios";
 
 import { AppError } from "@/shared/domain/errors";
+import { isPurchaseLevel, type PurchaseLevel } from "@/shared/domain/purchase-levels";
 import type { components } from "@/shared/infrastructure/api/schema";
 
 import type { CheckoutRepository } from "../application/ports";
@@ -46,7 +47,11 @@ function toQuote(response: ProductQuoteResponse): Quote {
     })),
     accessDays: response.access_days,
     includes: response.includes,
+    // Un nivel que el front no conoce no se ofrece: se trata como un producto sin niveles.
+    level: isPurchaseLevel(response.level) ? response.level : null,
     priceCop: response.price_cop,
+    levelDiscountCop: response.level_discount_cop ?? 0,
+    levelDiscountPct: response.level_discount_pct ?? 0,
     creditCop: response.credit_cop,
     totalCop: response.total_cop,
     creditReason: response.credit_reason || null,
@@ -60,6 +65,8 @@ function toCreateOrderRequest(order: OrderRequest): CreateOrderRequest {
   return {
     product_slug: order.productSlug,
     months: order.months,
+    // Obligatorio en un plan o el pack (si falta, 422 `LEVEL_UNAVAILABLE`); en lo demás no va.
+    ...(order.level ? { level: order.level } : {}),
     name: order.name,
     email: order.email,
     // El campo es obligatorio en el contrato; sin WhatsApp va vacío y la API lo guarda así.
@@ -92,6 +99,7 @@ function toCreatedOrder(response: CreateOrderResponse): CreatedOrder {
   return {
     reference: response.reference,
     priceCop: response.price_cop,
+    levelDiscountCop: response.level_discount_cop ?? 0,
     creditCop: response.credit_cop,
     totalCop: response.total_cop,
     payment: toPaymentParams(response.widget),
@@ -104,6 +112,7 @@ function toCurrentOrder(response: CheckoutStatusResponse): CurrentOrder {
     reference: response.reference,
     status: toOrderStatus(response.status),
     product: { slug: response.product.slug, name: response.product.name },
+    level: isPurchaseLevel(response.level) ? response.level : null,
     accessDays: response.access_days,
     result: access
       ? { newKey: access.new_key, code: access.code, canStartSession: access.can_start_session }
@@ -117,12 +126,21 @@ function toCurrentOrder(response: CheckoutStatusResponse): CurrentOrder {
 export class HttpCheckoutRepository implements CheckoutRepository {
   constructor(private readonly http: AxiosInstance) {}
 
-  async quote(productSlug: string, months?: number | null): Promise<Quote> {
+  async quote(
+    productSlug: string,
+    months?: number | null,
+    level?: PurchaseLevel | null,
+  ): Promise<Quote> {
     // Un slug fuera del formato no puede ser un producto. La API responde 409
     // PRODUCT_UNAVAILABLE a un slug que no existe, y aquí se responde igual sin llamarla.
     if (!SLUG.test(productSlug)) throw new AppError("PRODUCT_UNAVAILABLE", 409);
     const { data } = await this.http.get<ProductQuoteResponse>(`/api/v1/products/${productSlug}`, {
-      params: months ? { months } : undefined,
+      // Solo lo elegido: sin `months`, la duración por defecto; sin `level`, el Básico (y nada en
+      // un producto sin niveles, que respondería 422 LEVEL_UNAVAILABLE).
+      params: {
+        ...(months ? { months } : {}),
+        ...(level ? { level } : {}),
+      },
     });
     return toQuote(data);
   }

@@ -16,14 +16,29 @@ type LevelPanelProps = {
   /** Videos de técnica del plan (son los mismos en los dos niveles); `null` si no se sabe. */
   videos: number | null;
   equipment: string[];
+  /** El nivel elegido, si lo controla quien lo usa (la compra lleva ese nivel). */
+  selected?: LevelName;
+  onSelect?: (level: LevelName) => void;
 };
 
 // Selector Básico / Intermedio de la tarjeta de un deporte en la landing y lo que trae cada
 // nivel, con los datos de /plans/{slug}. Botones con `aria-pressed` en un grupo con nombre (no
 // pestañas: no hay paneles que anunciar, solo cambia la lista de abajo). Seleccionado en
 // `primary`, nunca en rojo («No es rojo: pestañas», VISUAL.md).
-export function LevelPanel({ planName, levels, videos, equipment }: LevelPanelProps) {
-  const [selected, setSelected] = useState<LevelName | undefined>(levels[0]?.level);
+export function LevelPanel({
+  planName,
+  levels,
+  videos,
+  equipment,
+  selected: controlled,
+  onSelect,
+}: LevelPanelProps) {
+  const [own, setOwn] = useState<LevelName | undefined>(levels[0]?.level);
+  const selected = controlled ?? own;
+  const setSelected = (next: LevelName) => {
+    setOwn(next);
+    onSelect?.(next);
+  };
   const level = levels.find((item) => item.level === selected) ?? levels[0];
   if (!level) return null;
 

@@ -25,7 +25,7 @@ export function PackBanner({ pack, headingLevel = 2 }: { pack: PackOffer; headin
             Llévate los 4 deportes
           </Heading>
           <p className="mt-4 text-lg">
-            Boxeo, calistenia, running y gimnasio, con sus dos niveles, en un solo pago.
+            Boxeo, calistenia, running y gimnasio en el nivel que elijas, en un solo pago.
           </p>
         </div>
         <div className="flex flex-col gap-6 lg:items-end">

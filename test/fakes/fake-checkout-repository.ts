@@ -2,6 +2,7 @@ import type { CheckoutRepository } from "@/features/checkout/application/ports";
 import type { CreatedOrder, CurrentOrder, OrderRequest } from "@/features/checkout/domain/order";
 import type { Quote, SessionStudent } from "@/features/checkout/domain/quote";
 import { AppError } from "@/shared/domain/errors";
+import type { PurchaseLevel } from "@/shared/domain/purchase-levels";
 
 /** Cotización de `GET /products/plan-boxeo` del `make seed` del back. */
 export const sampleQuote: Quote = {
@@ -11,7 +12,10 @@ export const sampleQuote: Quote = {
   options: [{ months: 12, accessDays: 365, priceCop: 160000 }],
   accessDays: 365,
   includes: ["boxeo"],
+  level: "basic",
   priceCop: 160000,
+  levelDiscountCop: 0,
+  levelDiscountPct: 0,
   creditCop: 0,
   totalCop: 160000,
   creditReason: null,
@@ -24,6 +28,7 @@ export const sampleQuote: Quote = {
 export const sampleCreatedOrder: CreatedOrder = {
   reference: "NXF-8F3K2M",
   priceCop: 160000,
+  levelDiscountCop: 0,
   creditCop: 0,
   totalCop: 160000,
   payment: {
@@ -48,6 +53,7 @@ export const samplePendingOrder: CurrentOrder = {
   reference: "NXF-8F3K2M",
   status: "pending",
   product: { slug: "plan-boxeo", name: "Plan Boxeo" },
+  level: "basic",
   accessDays: 365,
   result: null,
   payment: null,
@@ -70,7 +76,9 @@ type FakeCheckoutOptions = {
   /**
    * Cotizaciones por slug; un slug ausente falla con PRODUCT_UNAVAILABLE, como la API. Otra
    * duración se busca como `"slug:meses"`; si no está, sale de `options` de la del slug (sin
-   * crédito), y una que no esté en `options` falla con DURATION_UNAVAILABLE.
+   * crédito), y una que no esté en `options` falla con DURATION_UNAVAILABLE. Otro nivel se busca
+   * como `"slug@nivel"`; si no está, es la del slug en ese nivel sin descuento. Un nivel en una
+   * cotización sin nivel (`level: null`) falla con LEVEL_UNAVAILABLE, como la API.
    */
   quotes?: Record<string, Quote>;
   createdOrder?: CreatedOrder;
@@ -99,6 +107,8 @@ export class FakeCheckoutRepository implements CheckoutRepository {
   quoteCalls = 0;
   /** Las duraciones pedidas, en orden (`null`: la de por defecto). */
   readonly quotedMonths: (number | null)[] = [];
+  /** Los niveles pedidos, en orden (`null`: sin nivel, el Básico en un plan o el pack). */
+  readonly quotedLevels: (PurchaseLevel | null)[] = [];
   sessionStudentCalls = 0;
   sessionsEnded = 0;
 
@@ -127,12 +137,28 @@ export class FakeCheckoutRepository implements CheckoutRepository {
     this.errors = errors;
   }
 
-  async quote(productSlug: string, months: number | null = null): Promise<Quote> {
+  async quote(
+    productSlug: string,
+    months: number | null = null,
+    level: PurchaseLevel | null = null,
+  ): Promise<Quote> {
     this.quoteCalls += 1;
     this.quotedMonths.push(months);
+    this.quotedLevels.push(level);
     if (this.errors.quote) throw this.errors.quote;
-    const quote = this.quotes.get(productSlug);
-    if (!quote) throw new AppError("PRODUCT_UNAVAILABLE", 409);
+    const base = this.quotes.get(productSlug);
+    if (!base) throw new AppError("PRODUCT_UNAVAILABLE", 409);
+    if (level !== null && base.level === null) throw new AppError("LEVEL_UNAVAILABLE", 422);
+    const quote =
+      level === null || level === base.level
+        ? base
+        : (this.quotes.get(`${productSlug}@${level}`) ?? {
+            ...base,
+            level,
+            levelDiscountCop: 0,
+            levelDiscountPct: 0,
+            totalCop: base.priceCop - base.creditCop,
+          });
     if (months === null || months === quote.months)
       return { ...quote, hasSession: this.hasSession };
     const exact = this.quotes.get(`${productSlug}:${months}`);
@@ -144,6 +170,8 @@ export class FakeCheckoutRepository implements CheckoutRepository {
       months,
       accessDays: option.accessDays,
       priceCop: option.priceCop,
+      levelDiscountCop: 0,
+      levelDiscountPct: 0,
       creditCop: 0,
       totalCop: option.priceCop,
       creditReason: null,

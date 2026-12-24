@@ -14,14 +14,14 @@ import { Eyebrow } from "./eyebrow";
 import { ProductPrice } from "./product-price";
 
 const SINGLE_PERKS = [
-  "Todos los niveles del deporte",
+  "Básico o Intermedio, el que elijas",
   "Videos de técnica y rutinas escritas",
   "Entras con tu código desde el celular o el PC",
 ];
 
 const PACK_PERKS = [
   "Boxeo, calistenia, running y gimnasio",
-  "Todos los niveles de cada deporte",
+  "Los 4 deportes en el nivel que elijas",
   "Un solo pago y un solo código",
 ];
 

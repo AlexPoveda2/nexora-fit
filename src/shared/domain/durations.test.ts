@@ -40,6 +40,15 @@ describe("checkoutHref", () => {
     expect(checkoutHref("plan-boxeo")).toBe("/checkout/plan-boxeo");
     expect(checkoutHref("plan-boxeo", null)).toBe("/checkout/plan-boxeo");
   });
+
+  it("lleva el nivel en español (NIV-1), con o sin duración", () => {
+    expect(checkoutHref("plan-boxeo", 3, "intermediate")).toBe(
+      "/checkout/plan-boxeo?meses=3&nivel=intermedio",
+    );
+    expect(checkoutHref("pack-completo", null, "basic")).toBe(
+      "/checkout/pack-completo?nivel=basico",
+    );
+  });
 });
 
 describe("monthsForDays", () => {
