@@ -107,7 +107,8 @@ export function securityHeaders(options: Options): Header[] {
 }
 
 /**
- * Páginas abiertas desde un enlace con `?token=` (el del alumno en /acceder y el del panel en
- * /admin/login): sin Referer, el token no sale en ninguna petición, ni siquiera a la propia API.
+ * Páginas abiertas desde un enlace con `?token=` (el del alumno en /acceder y el de la contraseña
+ * del panel en /admin/contrasena): sin Referer, el token no sale en ninguna petición, ni siquiera a
+ * la propia API.
  */
 export const MAGIC_LINK_HEADERS: Header[] = [{ key: "Referrer-Policy", value: "no-referrer" }];
