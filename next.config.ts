@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
         }),
       },
       { source: "/acceder", has: withToken, headers: MAGIC_LINK_HEADERS },
-      { source: "/admin/login", has: withToken, headers: MAGIC_LINK_HEADERS },
+      { source: "/admin/contrasena", has: withToken, headers: MAGIC_LINK_HEADERS },
     ];
   },
   async rewrites() {

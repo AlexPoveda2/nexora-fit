@@ -2,6 +2,7 @@ import {
   Clapperboard,
   Ellipsis,
   House,
+  KeyRound,
   ListChecks,
   MessageCircle,
   Receipt,
@@ -32,6 +33,8 @@ export const MORE_NAV: readonly AdminNavItem[] = [
   { href: "/admin/personalizados", label: "Personalizados", icon: Sparkles },
   { href: "/admin/productos", label: "Productos", icon: Tag },
   { href: "/admin/acceso-directo", label: "Acceso directo", icon: MessageCircle },
+  // Cambiar la contraseña del panel (`ADM-3`).
+  { href: "/admin/cuenta", label: "Mi cuenta", icon: KeyRound },
 ];
 
 export const MORE_ICON = Ellipsis;

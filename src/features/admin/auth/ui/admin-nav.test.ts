@@ -18,6 +18,7 @@ describe("sectionTitle", () => {
     expect(sectionTitle("/admin")).toBe("Inicio");
     expect(sectionTitle("/admin/videos/BOX-GOL-001")).toBe("Videos");
     expect(sectionTitle("/admin/acceso-directo")).toBe("Acceso directo");
+    expect(sectionTitle("/admin/cuenta")).toBe("Mi cuenta");
   });
 
   it("sin sección conocida dice «Panel»", () => {

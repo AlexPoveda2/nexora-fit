@@ -1,8 +1,11 @@
-// API pública de admin/auth. /admin/login monta AdminLoginView; con el token del enlace del correo,
-// AdminLinkHandler; y con el id del desafío, AdminOtpView. El layout del panel monta AdminShell.
+// API pública de admin/auth. /admin/login monta AdminLoginView (correo y contraseña) y, con el id
+// del desafío del código del mes, AdminOtpView. /admin/contrasena monta AdminPasswordView (pedir el
+// enlace o, con su token, crear la contraseña). /admin/cuenta monta AdminAccountView. El layout del
+// panel monta AdminShell.
 export { isChallengeId } from "./domain/otp-code";
-export { AdminLinkHandler } from "./ui/admin-link-handler";
+export { AdminAccountView } from "./ui/admin-account-view";
 export { AdminLoginView } from "./ui/admin-login-view";
 export { AdminOtpView } from "./ui/admin-otp-view";
+export { AdminPasswordView } from "./ui/admin-password-view";
 export { AdminShell } from "./ui/admin-shell";
 export { isAdminSection } from "./ui/admin-nav";

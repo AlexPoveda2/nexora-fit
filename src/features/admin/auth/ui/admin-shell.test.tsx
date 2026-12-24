@@ -41,7 +41,7 @@ it("la navegación inferior tiene Inicio, Ventas, Alumnos, Videos y «Más», co
 it("la barra lateral lleva todas las secciones y marca la activa", () => {
   const { sidebar } = setup("/admin/videos/BOX-GOL-001");
 
-  expect(within(sidebar).getAllByRole("link")).toHaveLength(8);
+  expect(within(sidebar).getAllByRole("link")).toHaveLength(9);
   expect(within(sidebar).getByRole("link", { name: "Videos" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -71,7 +71,7 @@ it("«Más» abre el resto de las secciones y la sesión", async () => {
     within(sheet)
       .getAllByRole("link")
       .map((link) => link.textContent),
-  ).toEqual(["Planes", "Personalizados", "Productos", "Acceso directo"]);
+  ).toEqual(["Planes", "Personalizados", "Productos", "Acceso directo", "Mi cuenta"]);
   expect(within(sheet).getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
 });
 

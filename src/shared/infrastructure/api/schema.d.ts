@@ -406,25 +406,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request Login */
-        post: operations["request_login_api_v1_admin_auth_login_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/auth/verify-link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Verify Link */
-        post: operations["verify_link_api_v1_admin_auth_verify_link_post"];
+        /** Login */
+        post: operations["login_api_v1_admin_auth_login_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -442,6 +425,40 @@ export interface paths {
         put?: never;
         /** Verify Otp */
         post: operations["verify_otp_api_v1_admin_auth_verify_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forgot Password */
+        post: operations["forgot_password_api_v1_admin_auth_password_forgot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Password */
+        post: operations["reset_password_api_v1_admin_auth_password_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -476,6 +493,23 @@ export interface paths {
         get: operations["get_admin_me_api_v1_admin_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Admin Password */
+        post: operations["change_admin_password_api_v1_admin_me_password_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1226,19 +1260,25 @@ export interface components {
         AdminLoginRequest: {
             /** Email */
             email: string;
+            /** Password */
+            password: string;
             /** Turnstile Token */
             turnstile_token: string;
         };
         /**
          * AdminLoginResponse
-         * @description Siempre la misma, sea o no un correo de admin (endpoints §10.1).
+         * @description `signed_in`: entró (la cookie `nxf_admin` ya viene). `code_required`:
+         *     primer ingreso del mes en este dispositivo; el código llegó al correo y
+         *     se manda con `challenge_id` a `verify-otp`.
          */
         AdminLoginResponse: {
             /**
-             * Message
-             * @default Si el correo está autorizado, te llegará un enlace para entrar.
+             * Status
+             * @enum {string}
              */
-            message: string;
+            status: "signed_in" | "code_required";
+            /** Challenge Id */
+            challenge_id?: string | null;
         };
         /** AdminMeResponse */
         AdminMeResponse: {
@@ -1251,6 +1291,38 @@ export interface components {
             email: string;
             /** Name */
             name: string;
+        };
+        /** AdminPasswordChangeRequest */
+        AdminPasswordChangeRequest: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** AdminPasswordForgotRequest */
+        AdminPasswordForgotRequest: {
+            /** Email */
+            email: string;
+            /** Turnstile Token */
+            turnstile_token: string;
+        };
+        /**
+         * AdminPasswordForgotResponse
+         * @description Siempre la misma, sea o no un correo de admin (endpoints §10.1).
+         */
+        AdminPasswordForgotResponse: {
+            /**
+             * Message
+             * @default Si el correo está autorizado, te llegará un enlace para crear tu contraseña.
+             */
+            message: string;
+        };
+        /** AdminPasswordResetRequest */
+        AdminPasswordResetRequest: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
         };
         /** AdminProductResponse */
         AdminProductResponse: {
@@ -3115,19 +3187,6 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
-        /** VerifyAdminLinkRequest */
-        VerifyAdminLinkRequest: {
-            /** Token */
-            token: string;
-        };
-        /** VerifyAdminLinkResponse */
-        VerifyAdminLinkResponse: {
-            /**
-             * Challenge Id
-             * Format: uuid
-             */
-            challenge_id: string;
-        };
         /** VerifyAdminOtpRequest */
         VerifyAdminOtpRequest: {
             /**
@@ -3954,7 +4013,7 @@ export interface operations {
             };
         };
     };
-    request_login_api_v1_admin_auth_login_post: {
+    login_api_v1_admin_auth_login_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3968,45 +4027,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminLoginResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    verify_link_api_v1_admin_auth_verify_link_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VerifyAdminLinkRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VerifyAdminLinkResponse"];
+                    "application/json": components["schemas"]["AdminLoginResponse"];
                 };
             };
             /** @description Validation Error */
@@ -4030,6 +4056,70 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VerifyAdminOtpRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forgot_password_api_v1_admin_auth_password_forgot_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPasswordForgotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPasswordForgotResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_admin_auth_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPasswordResetRequest"];
             };
         };
         responses: {
@@ -4085,6 +4175,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminMeResponse"];
+                };
+            };
+        };
+    };
+    change_admin_password_api_v1_admin_me_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPasswordChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
