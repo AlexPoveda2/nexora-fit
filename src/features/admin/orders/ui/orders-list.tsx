@@ -2,6 +2,7 @@
 
 import { Receipt, SearchX } from "lucide-react";
 
+import { AdminScreen } from "@/features/admin/auth";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -23,6 +24,9 @@ import { useOrderProducts, useOrders } from "./use-orders";
 /**
  * /admin/ordenes (TF-59, HUF-25): las órdenes paginadas, con búsqueda y filtros por estado,
  * producto y fechas (días de Colombia). Los filtros viven en la URL.
+ *
+ * La pantalla no se desplaza (pedido de Alex): título y filtros quedan fijos y las órdenes van en un
+ * cuadro que se desplaza solo, con la paginación fija debajo.
  */
 export function OrdersList() {
   const [filters, setFilters] = useOrderFilters();
@@ -30,9 +34,11 @@ export function OrdersList() {
   const orders = useOrders(filters);
 
   return (
-    <div className="flex flex-col gap-6 px-4 py-6 lg:px-8 lg:py-10">
+    <AdminScreen className="gap-4 px-4 py-4 lg:gap-6 lg:px-8 lg:py-8">
       {/* En celular, el título ya está en la barra superior de AdminShell. */}
-      <h1 className="font-display text-display-2 tracking-[0.01em] max-lg:sr-only">Ventas</h1>
+      <h1 className="font-display text-display-2 shrink-0 tracking-[0.01em] max-lg:sr-only">
+        Ventas
+      </h1>
       <OrderFiltersBar filters={filters} products={products.data} onChange={setFilters} />
       {products.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -42,10 +48,10 @@ export function OrdersList() {
           </Button>
         </div>
       ) : null}
-      <section aria-label="Resultados">
+      <section aria-label="Resultados" className="flex min-h-0 flex-1 flex-col">
         <Results query={orders} filters={filters} onFiltersChange={setFilters} />
       </section>
-    </div>
+    </AdminScreen>
   );
 }
 
@@ -110,18 +116,19 @@ function Results({ query, filters, onFiltersChange }: ResultsProps) {
     <OrdersTable
       page={data}
       stale={isPlaceholderData}
-      onPageChange={(page) => {
-        onFiltersChange({ ...filters, page });
-        // En el celular, «Siguiente» queda al final de 20 tarjetas: la página nueva se lee desde arriba.
-        window.scrollTo({ top: 0 });
-      }}
+      onPageChange={(page) => onFiltersChange({ ...filters, page })}
     />
   );
 }
 
 function ResultsSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-3" aria-busy aria-label="Cargando órdenes">
+    <div
+      role="status"
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden"
+      aria-busy
+      aria-label="Cargando órdenes"
+    >
       {Array.from({ length: 5 }, (_, index) => (
         <Skeleton key={index} className="h-24 w-full md:h-12" />
       ))}

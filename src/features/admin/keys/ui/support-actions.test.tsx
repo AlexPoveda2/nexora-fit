@@ -204,7 +204,7 @@ describe("editar datos", () => {
       [laura.id, { email: "laura.nueva@correo.com" }],
     ]);
     expect(
-      within(screen.getByRole("region", { name: "Datos del alumno" })).getByText(
+      within(screen.getByRole("region", { name: "Información personal" })).getByText(
         "laura.nueva@correo.com",
       ),
     ).toBeInTheDocument();

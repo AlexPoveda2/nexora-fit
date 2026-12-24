@@ -1,6 +1,22 @@
 "use client";
 
-import { CircleAlert, Gift, KeyRound, LogOut, Pencil, Send, UserX } from "lucide-react";
+import {
+  CircleAlert,
+  ClipboardList,
+  Coins,
+  Gift,
+  IdCard,
+  KeyRound,
+  LifeBuoy,
+  LogOut,
+  Pencil,
+  Receipt,
+  Send,
+  Smartphone,
+  TicketCheck,
+  UserX,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 
@@ -16,6 +32,7 @@ import { errorMessage } from "@/shared/lib/error-messages";
 import { formatCop } from "@/shared/lib/format-cop";
 import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate, formatDateTime } from "@/shared/lib/format-date";
+import { cn } from "@/shared/lib/utils";
 import {
   Accordion,
   AccordionContent,
@@ -56,9 +73,10 @@ const isMissingKey = (error: unknown) =>
   error instanceof AppError && (error.code === "NOT_FOUND" || error.code === "VALIDATION_ERROR");
 
 /**
- * /admin/alumnos/[id] (TF-57, spec `KeyDetail`): nombre, ID e insignia; los datos en un `dl` de dos
- * columnas desde `md`; accesos, dispositivos, órdenes, créditos y el cuestionario. El código de
- * acceso no se muestra nunca (la API no lo devuelve).
+ * /admin/alumnos/[id] (TF-57, spec `KeyDetail`). Desde `lg`, dos columnas (pedido de Alex): a la
+ * izquierda la información personal y las acciones de soporte; a la derecha accesos, dispositivos,
+ * órdenes, créditos y el cuestionario, cada uno en su cuadro. En celular, una columna en ese orden.
+ * El código de acceso no se muestra nunca (la API no lo devuelve).
  */
 export function KeyDetailView({ id }: { id: string }) {
   const key = useKey(id);
@@ -123,175 +141,205 @@ function DetailContent({ keyDetail: key }: { keyDetail: KeyDetail }) {
   const [codeNotSent, setCodeNotSent] = useState(false);
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <Badge variant={key.active ? "success" : "neutral"}>{keyStatusText(key)}</Badge>
-        <h1
-          ref={support.fallback}
-          tabIndex={-1}
-          className="text-2xl font-semibold break-words outline-none md:text-3xl"
+    <div className="grid w-full max-w-6xl items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)]">
+      {/* Izquierda: quién es y qué se le puede hacer. */}
+      <div className="flex flex-col gap-6">
+        <div className={cardClass}>
+          <header className="flex items-center gap-4 border-b p-4 md:p-5">
+            <span
+              aria-hidden
+              className="bg-cta text-cta-foreground font-display flex size-14 shrink-0 items-center justify-center rounded-full text-2xl tracking-wide"
+            >
+              {initials(key.name)}
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1
+                ref={support.fallback}
+                tabIndex={-1}
+                className="text-xl font-semibold break-words outline-none md:text-2xl"
+              >
+                {key.name}
+              </h1>
+              <p className="text-muted-foreground text-sm">
+                ID <span className="text-foreground font-mono">{key.publicId}</span>
+              </p>
+              <Badge variant={key.active ? "success" : "neutral"}>{keyStatusText(key)}</Badge>
+            </div>
+          </header>
+          <section aria-labelledby="datos-titulo" className="flex flex-col gap-4 p-4 md:p-5">
+            <CardTitle id="datos-titulo" icon={IdCard}>
+              Información personal
+            </CardTitle>
+            <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+              <Fact term="Correo">
+                <span className="[overflow-wrap:anywhere]">{key.email}</span>
+              </Fact>
+              <Fact term="WhatsApp">{key.whatsapp ?? "—"}</Fact>
+              <Fact term="Acceso hasta">
+                {key.expiresAt ? formatDate(lastMoment(key.expiresAt)) : "Nunca ha tenido acceso"}
+              </Fact>
+              <Fact term="Alta">{key.createdAt ? formatDate(key.createdAt) : "—"}</Fact>
+            </dl>
+          </section>
+        </div>
+
+        <section
+          aria-labelledby="acciones-titulo"
+          className={cn(cardClass, "flex flex-col gap-4 p-4 md:p-5")}
         >
-          {key.name}
-        </h1>
-        <p className="text-muted-foreground">
-          ID <span className="text-foreground font-mono">{key.publicId}</span>
-        </p>
-      </header>
-
-      <section aria-labelledby="datos-titulo" className="flex flex-col gap-3">
-        <h2 id="datos-titulo" className="text-xl font-medium">
-          Datos del alumno
-        </h2>
-        <dl className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-          <Fact term="Correo">
-            <span className="[overflow-wrap:anywhere]">{key.email}</span>
-          </Fact>
-          <Fact term="WhatsApp">{key.whatsapp ?? "—"}</Fact>
-          <Fact term="Acceso hasta">
-            {key.expiresAt ? formatDate(lastMoment(key.expiresAt)) : "Nunca ha tenido acceso"}
-          </Fact>
-          <Fact term="Alta">{key.createdAt ? formatDate(key.createdAt) : "—"}</Fact>
-        </dl>
-      </section>
-
-      <Section id="accesos" title="Accesos" count={entitlements.length}>
-        {entitlements.length === 0 ? (
-          <Empty>No tiene accesos.</Empty>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {entitlements.map((entitlement) => (
-              <EntitlementRow
-                key={entitlement.id}
-                entitlement={entitlement}
-                now={now}
-                onExtend={support.show({ kind: "extend", entitlement })}
-                onRevoke={support.show({ kind: "revoke", entitlement })}
-              />
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section id="dispositivos" title="Dispositivos" count={key.sessions.length}>
-        {key.sessions.length === 0 ? (
-          <Empty>No tiene sesiones abiertas.</Empty>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {key.sessions.map((session) => (
-              <SessionRow
-                key={session.id}
-                session={session}
-                onClose={support.show({ kind: "close-sessions", session })}
-              />
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section id="ordenes" title="Órdenes" count={key.ordersTruncated ? null : key.orders.length}>
-        {key.orders.length === 0 ? (
-          <Empty>No tiene órdenes.</Empty>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {key.orders.map((order) => (
-              <OrderRow key={order.id} order={order} />
-            ))}
-          </ul>
-        )}
-        {key.ordersTruncated ? (
-          <Link
-            href={ordersPathWith({ q: key.email })}
-            className="inline-flex min-h-11 w-fit items-center text-sm font-medium underline underline-offset-4 hover:no-underline"
-          >
-            Ver todas sus órdenes en Ventas
-          </Link>
-        ) : null}
-      </Section>
-
-      {key.credits.length > 0 ? (
-        <Section id="creditos" title="Créditos" count={key.credits.length}>
-          <ul className="flex flex-col gap-2">
-            {key.credits.map((credit) => (
-              <CreditRow key={credit.id} credit={credit} />
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-
-      <Section id="cuestionario" title="Cuestionario">
-        {key.questionnaire ? (
-          // Datos de salud: cerrado de entrada, se abre para leerlo antes de contestar.
-          <Accordion type="single" collapsible className="border-border rounded-lg border">
-            <AccordionItem value="respuestas">
-              <AccordionTrigger className="px-4">Ver las respuestas</AccordionTrigger>
-              <AccordionContent className="px-4 pb-4">
-                <QuestionnaireDetails questionnaire={key.questionnaire} />
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        ) : (
-          <Empty>No lo ha enviado.</Empty>
-        )}
-      </Section>
-
-      <section aria-labelledby="acciones-titulo" className="flex flex-col gap-3">
-        <h2 id="acciones-titulo" className="text-xl font-medium">
-          Acciones
-        </h2>
-        {codeNotSent ? (
-          <div role="alert" className="border-danger flex gap-3 rounded-lg border p-4">
-            <CircleAlert className="text-danger size-5 shrink-0" aria-hidden />
-            <p className="text-sm">
-              El código ya cambió, pero el correo a {key.email} no salió. Usa «Reenviar código» para
-              enviárselo.
-            </p>
-          </div>
-        ) : null}
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Button
-            variant="outline"
-            className="w-full sm:w-fit"
-            onClick={support.show({ kind: "resend" })}
-          >
-            <Send aria-hidden />
-            Reenviar código
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full sm:w-fit"
-            onClick={support.show({ kind: "contact" })}
-          >
-            <Pencil aria-hidden />
-            Editar datos
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full sm:w-fit"
-            onClick={support.show({ kind: "courtesy" })}
-          >
-            <Gift aria-hidden />
-            Dar cortesía
-          </Button>
-          {key.sessions.length > 0 ? (
+          <CardTitle id="acciones-titulo" icon={LifeBuoy}>
+            Acciones
+          </CardTitle>
+          {codeNotSent ? (
+            <div role="alert" className="border-danger flex gap-3 rounded-lg border p-4">
+              <CircleAlert className="text-danger size-5 shrink-0" aria-hidden />
+              <p className="text-sm">
+                El código ya cambió, pero el correo a {key.email} no salió. Usa «Reenviar código»
+                para enviárselo.
+              </p>
+            </div>
+          ) : null}
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
             <Button
               variant="outline"
-              className="w-full sm:w-fit"
-              onClick={support.show({ kind: "close-sessions", session: null })}
+              className="justify-start"
+              onClick={support.show({ kind: "resend" })}
             >
-              <LogOut aria-hidden />
-              Cerrar todos los dispositivos
+              <Send aria-hidden />
+              Reenviar código
             </Button>
+            <Button
+              variant="outline"
+              className="justify-start"
+              onClick={support.show({ kind: "contact" })}
+            >
+              <Pencil aria-hidden />
+              Editar datos
+            </Button>
+            <Button
+              variant="outline"
+              className="justify-start"
+              onClick={support.show({ kind: "courtesy" })}
+            >
+              <Gift aria-hidden />
+              Dar cortesía
+            </Button>
+            {key.sessions.length > 0 ? (
+              <Button
+                variant="outline"
+                className="justify-start"
+                onClick={support.show({ kind: "close-sessions", session: null })}
+              >
+                <LogOut aria-hidden />
+                Cerrar todos los dispositivos
+              </Button>
+            ) : null}
+            <Button
+              variant="destructive"
+              className="justify-start"
+              onClick={support.show({ kind: "regenerate" })}
+            >
+              <KeyRound aria-hidden />
+              Regenerar código
+            </Button>
+          </div>
+        </section>
+      </div>
+
+      {/* Derecha: accesos, dispositivos y órdenes, cada uno en su cuadro. */}
+      <div className="flex min-w-0 flex-col gap-6">
+        <Section id="accesos" title="Accesos" icon={TicketCheck} count={entitlements.length}>
+          {entitlements.length === 0 ? (
+            <Empty>No tiene accesos.</Empty>
+          ) : (
+            <ul className="divide-border divide-y">
+              {entitlements.map((entitlement) => (
+                <EntitlementRow
+                  key={entitlement.id}
+                  entitlement={entitlement}
+                  now={now}
+                  onExtend={support.show({ kind: "extend", entitlement })}
+                  onRevoke={support.show({ kind: "revoke", entitlement })}
+                />
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section
+          id="dispositivos"
+          title="Dispositivos"
+          icon={Smartphone}
+          count={key.sessions.length}
+        >
+          {key.sessions.length === 0 ? (
+            <Empty>No tiene sesiones abiertas.</Empty>
+          ) : (
+            <ul className="divide-border divide-y">
+              {key.sessions.map((session) => (
+                <SessionRow
+                  key={session.id}
+                  session={session}
+                  onClose={support.show({ kind: "close-sessions", session })}
+                />
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section
+          id="ordenes"
+          title="Órdenes"
+          icon={Receipt}
+          count={key.ordersTruncated ? null : key.orders.length}
+        >
+          {key.orders.length === 0 ? (
+            <Empty>No tiene órdenes.</Empty>
+          ) : (
+            <ul className="divide-border divide-y">
+              {key.orders.map((order) => (
+                <OrderRow key={order.id} order={order} />
+              ))}
+            </ul>
+          )}
+          {key.ordersTruncated ? (
+            <div className="border-t px-4 py-1">
+              <Link
+                href={ordersPathWith({ q: key.email })}
+                className="inline-flex min-h-11 w-fit items-center text-sm font-medium underline underline-offset-4 hover:no-underline"
+              >
+                Ver todas sus órdenes en Ventas
+              </Link>
+            </div>
           ) : null}
-          <Button
-            variant="destructive"
-            className="w-full sm:w-fit"
-            onClick={support.show({ kind: "regenerate" })}
-          >
-            <KeyRound aria-hidden />
-            Regenerar código
-          </Button>
-        </div>
-      </section>
+        </Section>
+
+        {key.credits.length > 0 ? (
+          <Section id="creditos" title="Créditos" icon={Coins} count={key.credits.length}>
+            <ul className="divide-border divide-y">
+              {key.credits.map((credit) => (
+                <CreditRow key={credit.id} credit={credit} />
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+
+        <Section id="cuestionario" title="Cuestionario" icon={ClipboardList}>
+          {key.questionnaire ? (
+            // Datos de salud: cerrado de entrada, se abre para leerlo antes de contestar.
+            <Accordion type="single" collapsible>
+              <AccordionItem value="respuestas">
+                <AccordionTrigger className="px-4">Ver las respuestas</AccordionTrigger>
+                <AccordionContent className="px-4 pb-4">
+                  <QuestionnaireDetails questionnaire={key.questionnaire} />
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          ) : (
+            <Empty>No lo ha enviado.</Empty>
+          )}
+        </Section>
+      </div>
 
       <SupportDialogs
         keyDetail={key}
@@ -306,31 +354,76 @@ function DetailContent({ keyDetail: key }: { keyDetail: KeyDetail }) {
   );
 }
 
+/** Cuadro del detalle (panel): fondo `card`, borde y el radio del panel. */
+const cardClass = "bg-card overflow-hidden rounded-lg border";
+
+/** Iniciales del avatar (decorativo): las dos primeras palabras del nombre. */
+function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join("");
+}
+
+/** Título de un cuadro con su ícono en una pastilla roja suave (acento del panel, decorativo). */
+function CardTitle({
+  id,
+  icon: Icon,
+  children,
+}: {
+  id: string;
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <h2 id={id} className="flex items-center gap-3 text-base font-semibold">
+      <span
+        aria-hidden
+        className="bg-cta/10 text-cta flex size-9 shrink-0 items-center justify-center rounded-md"
+      >
+        <Icon className="size-5" />
+      </span>
+      {children}
+    </h2>
+  );
+}
+
 function Section({
   id,
   title,
+  icon,
   count,
   children,
 }: {
   id: string;
   title: string;
-  /** Se muestra entre paréntesis; `null` u omitido, sin número. */
+  icon: LucideIcon;
+  /** Se muestra en una píldora junto al título; `null` u omitido, sin número. */
   count?: number | null;
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={`${id}-titulo`} className="flex flex-col gap-3">
-      <h2 id={`${id}-titulo`} className="text-xl font-medium">
-        {title}
-        {count ? <span className="text-muted-foreground font-normal"> ({count})</span> : null}
-      </h2>
+    <section aria-labelledby={`${id}-titulo`} className={cardClass}>
+      <div className="border-b px-4 py-3">
+        <CardTitle id={`${id}-titulo`} icon={icon}>
+          {title}
+          {count ? (
+            <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
+              {" "}
+              {count}
+            </span>
+          ) : null}
+        </CardTitle>
+      </div>
       {children}
     </section>
   );
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-muted-foreground text-sm">{children}</p>;
+  return <p className="text-muted-foreground px-4 py-4 text-sm">{children}</p>;
 }
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
@@ -342,8 +435,9 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
   );
 }
 
+// Filas dentro de un cuadro: las separa `divide-y` de la lista.
 const rowClass =
-  "border-border flex flex-col gap-1 rounded-lg border px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3";
+  "flex flex-col gap-1 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3";
 
 function OrderLink({ order }: { order: OrderRef }) {
   return (
@@ -487,11 +581,18 @@ function CreditRow({ credit }: { credit: KeyCredit }) {
 
 function DetailSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-4" aria-busy aria-label="Cargando el alumno">
-      <Skeleton className="h-6 w-24" />
-      <Skeleton className="h-10 w-56" />
-      <Skeleton className="h-40 w-full max-w-4xl" />
-      <Skeleton className="h-24 w-full max-w-4xl" />
+    <div
+      role="status"
+      className="grid w-full max-w-6xl items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)]"
+      aria-busy
+      aria-label="Cargando el alumno"
+    >
+      <Skeleton className="h-96 w-full" />
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-32 w-full" />
+      </div>
     </div>
   );
 }

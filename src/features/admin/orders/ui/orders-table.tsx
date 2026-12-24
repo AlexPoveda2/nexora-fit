@@ -25,17 +25,25 @@ type OrdersTableProps = {
 /**
  * Spec `OrdersTable` (listas del panel): tabla desde `md` y tarjetas en celular; cada orden lleva a
  * su detalle. La fecha es la de pago o, si no se pagó, la de creación (la misma del inicio).
+ *
+ * La lista va en un cuadro que llena el alto que le queda a la pantalla y se desplaza solo (con el
+ * encabezado de la tabla fijo); la paginación queda debajo, siempre a la vista. Cada página monta
+ * el cuadro de nuevo (`key`): la página nueva se lee desde arriba.
  */
 export function OrdersTable({ page, stale, onPageChange }: OrdersTableProps) {
   return (
-    <div className="flex flex-col gap-4" aria-busy={stale}>
-      <div className={cn("transition-opacity", stale && "opacity-60")}>
-        <ul className="flex flex-col gap-3 md:hidden" aria-label="Órdenes">
+    <div className="flex min-h-0 flex-1 flex-col gap-3" aria-busy={stale}>
+      <div className={cn("flex min-h-0 flex-1 flex-col transition-opacity", stale && "opacity-60")}>
+        <ul
+          key={page.page}
+          className="divide-border min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain rounded-lg border md:hidden"
+          aria-label="Órdenes"
+        >
           {page.items.map((order) => (
             <li key={order.id}>
               <Link
                 href={orderPath(order.id)}
-                className="border-border hover:bg-muted/50 flex flex-col gap-1 rounded-lg border p-4 transition-colors"
+                className="hover:bg-muted/50 flex flex-col gap-1 p-4 transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 font-medium break-words">{buyerText(order)}</p>
@@ -54,8 +62,11 @@ export function OrdersTable({ page, stale, onPageChange }: OrdersTableProps) {
           ))}
         </ul>
 
-        <Table containerClassName="hidden rounded-lg border md:block">
-          <TableHeader>
+        <Table
+          key={page.page}
+          containerClassName="hidden min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg border md:block"
+        >
+          <TableHeader className="sticky top-0 z-10">
             <TableRow>
               <TableHead>Referencia</TableHead>
               <TableHead>Alumno</TableHead>

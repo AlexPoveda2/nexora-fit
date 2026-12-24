@@ -21,7 +21,6 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  window.scrollTo = jest.fn();
   window.history.replaceState(null, "", "/admin/ordenes");
 });
 

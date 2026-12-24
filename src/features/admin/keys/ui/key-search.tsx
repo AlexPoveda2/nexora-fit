@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { looksLikeAccessCode } from "@/features/access";
+import { AdminScreen } from "@/features/admin/auth";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate } from "@/shared/lib/format-date";
@@ -41,6 +42,9 @@ const SEARCH_DELAY_MS = 300;
  * (contrato §10.7). Se busca siempre por `POST /admin/keys/search` y lo escrito solo vive mientras
  * se ve la página: no se recuerda al volver del detalle (un código a medio escribir o con un error
  * no se distingue de un nombre).
+ *
+ * La pantalla no se desplaza (pedido de Alex): el buscador queda fijo y solo la lista de alumnos,
+ * en su cuadro, se desplaza.
  */
 export function KeySearch() {
   const [query, setQuery] = useState<KeySearchQuery>({ q: "", page: 1 });
@@ -55,9 +59,11 @@ export function KeySearch() {
   }, [text, query.q]);
 
   return (
-    <div className="flex flex-col gap-6 px-4 py-6 lg:px-8 lg:py-10">
+    <AdminScreen className="gap-4 px-4 py-4 lg:gap-6 lg:px-8 lg:py-8">
       {/* En celular, el título ya está en la barra superior de AdminShell. */}
-      <h1 className="font-display text-display-2 tracking-[0.01em] max-lg:sr-only">Alumnos</h1>
+      <h1 className="font-display text-display-2 shrink-0 tracking-[0.01em] max-lg:sr-only">
+        Alumnos
+      </h1>
       <div className="flex flex-col gap-1.5 md:max-w-xl">
         <Label htmlFor="alumnos-buscar">Buscar</Label>
         <div className="relative">
@@ -86,22 +92,18 @@ export function KeySearch() {
           El código de acceso se busca completo, con o sin guiones.
         </p>
       </div>
-      <section aria-label="Resultados">
+      <section aria-label="Resultados" className="flex min-h-0 flex-1 flex-col">
         <Results
           search={search}
           query={query}
-          onPageChange={(page) => {
-            setQuery({ ...query, page });
-            // En el celular, «Siguiente» queda al final de 20 tarjetas: se lee desde arriba.
-            window.scrollTo({ top: 0 });
-          }}
+          onPageChange={(page) => setQuery({ ...query, page })}
           onClear={() => {
             setText("");
             setQuery({ q: "", page: 1 });
           }}
         />
       </section>
-    </div>
+    </AdminScreen>
   );
 }
 
@@ -164,7 +166,7 @@ function Results({ search, query, onPageChange, onClear }: ResultsProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       {data.byCode && !isPlaceholderData ? (
         <p role="status" className="text-sm font-medium">
           Es el alumno de ese código de acceso.
@@ -186,8 +188,9 @@ const untilText = (key: KeySummary) =>
   key.expiresAt ? formatDate(lastMoment(key.expiresAt)) : "—";
 
 /**
- * Spec `KeySearch` (listas del panel): tabla desde `md` y tarjetas en celular; cada alumno lleva a
- * su detalle.
+ * Spec `KeySearch` (listas del panel): tabla desde `md` y filas en celular; cada alumno lleva a su
+ * detalle. La lista va en un cuadro que se desplaza solo (encabezado de la tabla fijo) y la
+ * paginación queda debajo; cada página monta el cuadro de nuevo (`key`) y se lee desde arriba.
  */
 function KeysTable({
   page,
@@ -199,14 +202,18 @@ function KeysTable({
   onPageChange: (page: number) => void;
 }) {
   return (
-    <div className="flex flex-col gap-4" aria-busy={stale}>
-      <div className={cn("transition-opacity", stale && "opacity-60")}>
-        <ul className="flex flex-col gap-3 md:hidden" aria-label="Alumnos">
+    <div className="flex min-h-0 flex-1 flex-col gap-3" aria-busy={stale}>
+      <div className={cn("flex min-h-0 flex-1 flex-col transition-opacity", stale && "opacity-60")}>
+        <ul
+          key={page.page}
+          className="divide-border min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain rounded-lg border md:hidden"
+          aria-label="Alumnos"
+        >
           {page.items.map((key) => (
             <li key={key.id}>
               <Link
                 href={keyPath(key.id)}
-                className="border-border hover:bg-muted/50 flex flex-col gap-1 rounded-lg border p-4 transition-colors"
+                className="hover:bg-muted/50 flex flex-col gap-1 p-4 transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 font-medium break-words">{key.name}</p>
@@ -224,8 +231,11 @@ function KeysTable({
           ))}
         </ul>
 
-        <Table containerClassName="hidden rounded-lg border md:block">
-          <TableHeader>
+        <Table
+          key={page.page}
+          containerClassName="hidden min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg border md:block"
+        >
+          <TableHeader className="sticky top-0 z-10">
             <TableRow>
               <TableHead>Alumno</TableHead>
               <TableHead>Correo</TableHead>
@@ -309,7 +319,12 @@ function Pagination({
 
 function ResultsSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-3" aria-busy aria-label="Cargando alumnos">
+    <div
+      role="status"
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden"
+      aria-busy
+      aria-label="Cargando alumnos"
+    >
       {Array.from({ length: 5 }, (_, index) => (
         <Skeleton key={index} className="h-24 w-full md:h-12" />
       ))}

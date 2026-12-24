@@ -125,7 +125,7 @@ it("muestra nombre, ID, estado y datos de contacto; vuelve a Alumnos", async () 
   expect(await screen.findByRole("heading", { level: 1, name: "Laura Gómez" })).toBeInTheDocument();
   expect(screen.getByText("FRLAU2")).toHaveClass("font-mono");
   expect(screen.getByText("Con acceso")).toBeInTheDocument();
-  const datos = section("Datos del alumno");
+  const datos = section("Información personal");
   expect(datos.getByText("laura@correo.com")).toBeInTheDocument();
   expect(datos.getByText("+573001112233")).toBeInTheDocument();
   // `ends_at` es exclusivo: termina el 1/12 a medianoche, sirve hasta el 30/11.

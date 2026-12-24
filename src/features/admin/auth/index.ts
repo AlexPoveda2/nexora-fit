@@ -7,5 +7,6 @@ export { AdminAccountView } from "./ui/admin-account-view";
 export { AdminLoginView } from "./ui/admin-login-view";
 export { AdminOtpView } from "./ui/admin-otp-view";
 export { AdminPasswordView } from "./ui/admin-password-view";
+export { AdminScreen } from "./ui/admin-screen";
 export { AdminShell } from "./ui/admin-shell";
 export { isAdminSection } from "./ui/admin-nav";
