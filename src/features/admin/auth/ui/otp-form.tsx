@@ -20,7 +20,7 @@ import { useVerifyOtp } from "./use-admin-auth";
 
 /** El 401 del código no dice por qué (equivocado, vencido, usado o sin intentos). */
 export const OTP_REJECTED =
-  "Ese código no sirve. Revisa que esté bien escrito; si venció (dura 10 minutos) o ya lo intentaste varias veces, pide otro enlace.";
+  "Ese código no sirve. Revisa que esté bien escrito; si venció (dura 10 minutos) o ya lo intentaste varias veces, vuelve a entrar para recibir otro.";
 
 function hasOtpFormat(raw: string): boolean {
   try {
@@ -45,7 +45,7 @@ type OtpValues = z.infer<typeof schema>;
 
 /** Tras un intento cuya respuesta no llegó, el código pudo quedar usado. */
 export const OTP_MAYBE_USED =
-  "El intento anterior pudo usar el código aunque no te mostramos la respuesta. Pide otro enlace.";
+  "El intento anterior pudo usar el código aunque no te mostramos la respuesta. Vuelve a entrar para recibir otro.";
 
 function isUncertain(error: unknown): boolean {
   return !(error instanceof AppError) || error.status === 0 || error.status >= 500;
@@ -56,8 +56,8 @@ function isCodeRejected(error: unknown): boolean {
 }
 
 /**
- * Paso 3 del login del panel (spec OtpForm): el código de 6 dígitos que llegó al correo después de
- * abrir el enlace. `inputMode="numeric"` y `autoComplete="one-time-code"` para que el celular lo
+ * El código del mes del login del panel (spec OtpForm, `ADM-3`): el primer ingreso del mes en cada
+ * dispositivo pide el código de 6 dígitos que llegó al correo después de poner la contraseña. `inputMode="numeric"` y `autoComplete="one-time-code"` para que el celular lo
  * sugiera desde el correo o el SMS.
  */
 export function OtpForm({ challengeId }: { challengeId: string }) {
@@ -73,8 +73,8 @@ export function OtpForm({ challengeId }: { challengeId: string }) {
     defaultValues: { code: "" },
   });
 
-  // El campo recibe el foco al aparecer: llegar aquí es una acción de la persona (abrió el enlace)
-  // y lo único que hay que hacer es escribir el código.
+  // El campo recibe el foco al aparecer: llegar aquí es una acción de la persona (puso la
+  // contraseña) y lo único que hay que hacer es escribir el código.
   const { setFocus } = form;
   useEffect(() => setFocus("code"), [setFocus]);
 
@@ -107,7 +107,8 @@ export function OtpForm({ challengeId }: { challengeId: string }) {
   return (
     <div className="flex flex-col gap-5">
       <p className="text-muted-foreground">
-        Te enviamos un código de 6 dígitos al mismo correo. Escríbelo para entrar.
+        Es tu primer ingreso del mes en este dispositivo: te enviamos un código de 6 dígitos al
+        correo. Escríbelo para entrar.
       </p>
       <form onSubmit={onSubmit} noValidate className="flex w-full flex-col gap-5">
         <div className="flex flex-col gap-2">
@@ -148,7 +149,7 @@ export function OtpForm({ challengeId }: { challengeId: string }) {
         </Button>
       </form>
       <Button asChild variant="link" className="h-11 self-center underline">
-        <Link href={ADMIN_LOGIN_PATH}>Pedir otro enlace</Link>
+        <Link href={ADMIN_LOGIN_PATH}>Volver a entrar</Link>
       </Button>
     </div>
   );

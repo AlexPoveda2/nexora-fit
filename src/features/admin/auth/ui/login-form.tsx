@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleCheck, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "@/shared/lib/zod";
@@ -9,37 +10,41 @@ import { z } from "@/shared/lib/zod";
 import { useContainer } from "@/core/use-container";
 import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
+import { ADMIN_PASSWORD_PATH } from "@/shared/lib/session-routes";
 import { Button } from "@/shared/ui/button";
 import { Captcha } from "@/shared/ui/captcha";
 import { FieldError } from "@/shared/ui/field-error";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
-import { useRequestLogin } from "./use-admin-auth";
+import { PasswordInput } from "./password-input";
+import { useLogin } from "./use-admin-auth";
 
-/** Siempre la misma confirmación, sea o no un correo de admin (endpoints §10.1). */
-export const LOGIN_CONFIRMATION = "Si el correo está autorizado, te llegará un enlace para entrar.";
+export const EMAIL_INVALID = "Revisa el correo: parece incompleto.";
 
-const EMAIL_INVALID = "Revisa el correo: parece incompleto.";
+export const emailField = z
+  .string()
+  .trim()
+  .min(1, "Escribe tu correo.")
+  .max(254, EMAIL_INVALID)
+  .pipe(z.email(EMAIL_INVALID));
 
 const schema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "Escribe tu correo.")
-    .max(254, EMAIL_INVALID)
-    .pipe(z.email(EMAIL_INVALID)),
+  email: emailField,
+  // Sin regla de largo aquí: la contraseña es la que ya tiene, y el error de la API no dice si
+  // falló el correo o la contraseña.
+  password: z.string().min(1, "Escribe tu contraseña."),
 });
 
 type LoginValues = z.infer<typeof schema>;
 
 /**
- * Paso 1 del login del panel (spec LoginForm): correo, `Captcha` y «Enviarme el enlace». Al
- * enviarse muestra siempre la misma confirmación, para no revelar qué correos son de admin.
+ * Entrar al panel (politicas.md `ADM-3`): correo, contraseña, `Captcha` y «Entrar». El primer
+ * ingreso del mes en este dispositivo sigue en el paso del código (`/admin/login?desafio=…`).
  */
 export function LoginForm() {
   const { captcha } = useContainer();
-  const login = useRequestLogin();
+  const login = useLogin();
   // Ref y no estado: se lee y se vacía al enviar, así un doble toque no reutiliza el token.
   const captchaToken = useRef<string | null>(null);
   const sending = useRef(false);
@@ -52,11 +57,12 @@ export function LoginForm() {
     mode: "onSubmit",
     // Al escribir y no al salir del campo, como en los demás formularios (issue #127).
     reValidateMode: "onChange",
-    defaultValues: { email: "" },
+    defaultValues: { email: "", password: "" },
   });
   const emailError = form.formState.errors.email?.message;
+  const passwordError = form.formState.errors.password?.message;
 
-  const onSubmit = form.handleSubmit(({ email }) => {
+  const onSubmit = form.handleSubmit(({ email, password }) => {
     if (sending.current) return;
     const token = captchaToken.current;
     if (!token) {
@@ -67,12 +73,14 @@ export function LoginForm() {
     sending.current = true;
     setCaptchaMissing(false);
     login.mutate(
-      { email, captchaToken: token },
+      { email, password, captchaToken: token },
       {
         onError: (error) => {
           if (error instanceof AppError && error.code === "VALIDATION_ERROR") {
             login.reset();
             form.setError("email", { message: EMAIL_INVALID }, { shouldFocus: true });
+          } else if (error instanceof AppError && error.code === "INVALID_CREDENTIALS") {
+            form.setFocus("password");
           }
         },
         onSettled: () => {
@@ -88,22 +96,12 @@ export function LoginForm() {
     if (token) setCaptchaMissing(false);
   }
 
-  if (login.isSuccess) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p role="status" className="text-success flex items-start gap-2">
-          <CircleCheck className="mt-0.5 size-5 shrink-0" aria-hidden />
-          {LOGIN_CONFIRMATION}
-        </p>
-        <p className="text-muted-foreground text-sm">
-          Ábrelo en el dispositivo donde vas a usar el panel. Dura 30 minutos; revisa también la
-          carpeta de spam.
-        </p>
-      </div>
-    );
+  function clearApiError() {
+    if (login.isError) login.reset();
   }
 
-  const busy = login.isPending || form.formState.isSubmitting;
+  // Tras entrar sigue cargando mientras llega el panel o el paso del código.
+  const busy = login.isPending || login.isSuccess || form.formState.isSubmitting;
   const apiError = login.isError ? errorMessage(login.error) : null;
   const buttonDescribedBy =
     [captchaMissing && "admin-login-captcha-error", apiError && "admin-login-error"]
@@ -111,56 +109,69 @@ export function LoginForm() {
       .join(" ") || undefined;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex w-full flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="admin-login-email">Correo</Label>
-        <Input
-          id="admin-login-email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          placeholder="tu@correo.com"
-          aria-invalid={emailError ? true : undefined}
-          aria-describedby={
-            emailError ? "admin-login-email-help admin-login-email-error" : "admin-login-email-help"
-          }
-          {...form.register("email", {
-            onChange: () => {
-              if (login.isError) login.reset();
-            },
-          })}
-        />
-        <p id="admin-login-email-help" className="text-muted-foreground text-sm">
-          Te enviamos un enlace para entrar y después un código de 6 dígitos.
+    <div className="flex flex-col gap-5">
+      <form onSubmit={onSubmit} noValidate className="flex w-full flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="admin-login-email">Correo</Label>
+          <Input
+            id="admin-login-email"
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            placeholder="tu@correo.com"
+            aria-invalid={emailError ? true : undefined}
+            aria-describedby={emailError ? "admin-login-email-error" : undefined}
+            {...form.register("email", { onChange: clearApiError })}
+          />
+          <FieldError id="admin-login-email-error">{emailError}</FieldError>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="admin-login-password">Contraseña</Label>
+          <PasswordInput
+            id="admin-login-password"
+            autoComplete="current-password"
+            aria-invalid={passwordError ? true : undefined}
+            aria-describedby={passwordError ? "admin-login-password-error" : undefined}
+            {...form.register("password", { onChange: clearApiError })}
+          />
+          <FieldError id="admin-login-password-error">{passwordError}</FieldError>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Captcha key={captchaKey} provider={captcha} onTokenChange={handleTokenChange} />
+          <FieldError id="admin-login-captcha-error">
+            {captchaMissing ? "Completa la verificación de seguridad para continuar." : null}
+          </FieldError>
+        </div>
+
+        <FieldError id="admin-login-error">{apiError}</FieldError>
+
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={busy}
+          aria-describedby={buttonDescribedBy}
+        >
+          {busy ? (
+            <>
+              <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+              Entrando…
+            </>
+          ) : (
+            "Entrar"
+          )}
+        </Button>
+      </form>
+      <div className="flex flex-col items-center gap-1 text-center">
+        <Button asChild variant="link" className="h-11 underline">
+          <Link href={ADMIN_PASSWORD_PATH}>¿Olvidaste tu contraseña?</Link>
+        </Button>
+        <p className="text-muted-foreground text-sm">
+          ¿Es tu primera vez? Por ahí también creas tu contraseña.
         </p>
-        <FieldError id="admin-login-email-error">{emailError}</FieldError>
       </div>
-
-      <div className="flex flex-col gap-2">
-        <Captcha key={captchaKey} provider={captcha} onTokenChange={handleTokenChange} />
-        <FieldError id="admin-login-captcha-error">
-          {captchaMissing ? "Completa la verificación de seguridad para continuar." : null}
-        </FieldError>
-      </div>
-
-      <FieldError id="admin-login-error">{apiError}</FieldError>
-
-      <Button
-        type="submit"
-        size="lg"
-        className="w-full"
-        disabled={busy}
-        aria-describedby={buttonDescribedBy}
-      >
-        {login.isPending ? (
-          <>
-            <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
-            Enviando…
-          </>
-        ) : (
-          "Enviarme el enlace"
-        )}
-      </Button>
-    </form>
+    </div>
   );
 }

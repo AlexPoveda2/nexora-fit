@@ -1,4 +1,4 @@
-// Código de 6 dígitos del segundo paso del login del panel (endpoints §10.1). Llega al correo; al
+// Código de 6 dígitos del mes del login del panel (endpoints §10.1, `ADM-3`). Llega al correo; al
 // copiarlo pueden venir espacios o guiones («123 456»), que se ignoran.
 
 import { AppError } from "@/shared/domain/errors";
@@ -30,9 +30,9 @@ export function normalizeOtpCode(raw: string): string {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * El id del desafío que devuelve el paso del enlace (un UUID). Va en la URL del paso del código
- * (`/admin/login?desafio=…`) para que recargar la página no pierda el login; solo no sirve para
- * entrar: hace falta el código del correo.
+ * El id del desafío que devuelve el login cuando falta el código del mes (un UUID). Va en la URL
+ * del paso del código (`/admin/login?desafio=…`) para que recargar la página no pierda el login;
+ * solo no sirve para entrar: hace falta el código del correo.
  */
 export function isChallengeId(value: string): boolean {
   return UUID.test(value);

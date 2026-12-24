@@ -45,7 +45,7 @@ it("no gasta un intento con un código incompleto", async () => {
   expect(adminAuth.otps).toEqual([]);
 });
 
-it("si la API rechaza el código, lo explica bajo el campo y ofrece pedir otro enlace", async () => {
+it("si la API rechaza el código, lo explica bajo el campo y ofrece volver a entrar", async () => {
   const { user, input, submit } = setup(
     new FakeAdminAuthRepository({ otpErrors: [new AppError("INVALID_CODE", 401)] }),
   );
@@ -56,7 +56,7 @@ it("si la API rechaza el código, lo explica bajo el campo y ofrece pedir otro e
   expect(await screen.findByRole("alert")).toHaveTextContent(OTP_REJECTED);
   expect(input).toHaveAttribute("aria-invalid", "true");
   expect(input).toHaveFocus();
-  expect(screen.getByRole("link", { name: "Pedir otro enlace" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Volver a entrar" })).toHaveAttribute(
     "href",
     "/admin/login",
   );

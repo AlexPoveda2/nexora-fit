@@ -65,7 +65,9 @@ Prefijo de la API omitido (`/api/v1`, a través del proxy de Next.js).
 ### 2.3 Panel de admin (requiere `nxf_admin`)
 | Ruta | Feature | Endpoints | Historia |
 |---|---|---|---|
-| `/admin/login` (`?token=`) | admin/auth | `POST /admin/auth/login` · `verify-link` · `verify-otp` | HUF-15 |
+| `/admin/login` (`?desafio=`) | admin/auth | `POST /admin/auth/login` · `verify-otp` (código del mes, `ADM-3`) | HUF-15 |
+| `/admin/contrasena` (`?token=`) | admin/auth | `POST /admin/auth/password/forgot` · `password/reset` | HUF-15 |
+| `/admin/cuenta` | admin/auth | `POST /admin/me/password` | HUF-15 |
 | layout `admin` | admin/auth | `GET /admin/me` · `POST /admin/auth/logout` | HUF-15 |
 | `/admin` | admin/dashboard | `GET /admin/dashboard` | HUF-24 |
 | `/admin/videos` · `/admin/videos/[id]` | admin/videos | `GET/POST /admin/videos` · `next-id` · `GET/PATCH/DELETE /admin/videos/{id}` · `upload` · `upload/complete` · `GET /admin/sports` · categorías | HUF-16 |

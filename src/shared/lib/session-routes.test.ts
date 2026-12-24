@@ -28,6 +28,11 @@ describe("loginRedirectFor en el panel", () => {
     expect(loginRedirectFor("/admin/videos/BOX-GOL-001", noCookies)).toBe("/admin/login");
   });
 
+  it("deja crear o recuperar la contraseña sin sesión", () => {
+    expect(loginRedirectFor("/admin/contrasena", noCookies)).toBeNull();
+    expect(loginRedirectFor("/admin/contrasenax", noCookies)).toBe("/admin/login");
+  });
+
   it("no redirige el login del panel ni con la cookie", () => {
     expect(loginRedirectFor("/admin/login", noCookies)).toBeNull();
     expect(loginRedirectFor("/admin", withCookie("nxf_admin"))).toBeNull();

@@ -1,7 +1,10 @@
 import { AuthFrame } from "./auth-frame";
 import { OtpForm } from "./otp-form";
 
-/** `/admin/login?desafio=…` (paso 3): el código de 6 dígitos que llegó al correo. */
+/**
+ * `/admin/login?desafio=…`: el código del mes que llegó al correo (primer ingreso del mes en este
+ * dispositivo).
+ */
 export function AdminOtpView({ challengeId }: { challengeId: string }) {
   return (
     <AuthFrame title="Escribe tu código">
