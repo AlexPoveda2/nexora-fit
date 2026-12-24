@@ -47,7 +47,7 @@ export function VideosTable({ page, sports, stale, onPageChange }: VideosTablePr
           ))}
         </ul>
 
-        <Table className="hidden md:table">
+        <Table containerClassName="hidden rounded-lg border md:block">
           <TableHeader>
             <TableRow>
               <TableHead>ID</TableHead>

@@ -54,7 +54,7 @@ export function OrdersTable({ page, stale, onPageChange }: OrdersTableProps) {
           ))}
         </ul>
 
-        <Table className="hidden md:table">
+        <Table containerClassName="hidden rounded-lg border md:block">
           <TableHeader>
             <TableRow>
               <TableHead>Referencia</TableHead>

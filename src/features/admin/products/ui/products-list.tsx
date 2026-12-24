@@ -89,7 +89,7 @@ function ProductsTable({
         ))}
       </ul>
 
-      <Table className="hidden md:table">
+      <Table containerClassName="hidden rounded-lg border md:block">
         <TableHeader>
           <TableRow>
             <TableHead>Producto</TableHead>

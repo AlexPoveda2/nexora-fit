@@ -35,7 +35,7 @@ export function CustomPlansList() {
         <h1 className="font-display text-display-2 tracking-[0.01em] max-lg:sr-only">
           Planes personalizados
         </h1>
-        <Button asChild className="w-full lg:w-fit">
+        <Button asChild variant="cta" className="w-full lg:w-fit">
           <Link href={NEW_CUSTOM_PLAN_PATH}>
             <Plus aria-hidden />
             Nuevo plan personalizado
@@ -90,7 +90,7 @@ function PlansTable({ plans }: { plans: CustomPlan[] }) {
         ))}
       </ul>
 
-      <Table className="hidden md:table">
+      <Table containerClassName="hidden rounded-lg border md:block">
         <TableHeader>
           <TableRow>
             <TableHead>Plan</TableHead>
