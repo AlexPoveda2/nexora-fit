@@ -4,10 +4,17 @@ import type { components } from "@/shared/infrastructure/api/schema";
 
 import type { ProductsRepository } from "../application/ports";
 import type { Product, ProductChanges } from "../domain/product";
+import type { StoreSettings } from "../domain/store-settings";
 
 type AdminProductResponse = components["schemas"]["AdminProductResponse"];
 type UpdateProductRequest = components["schemas"]["UpdateProductRequest"];
 type DurationChangeRequest = components["schemas"]["DurationChangeRequest"];
+type StoreSettingsResponse = components["schemas"]["StoreSettingsResponse"];
+type UpdateStoreSettingsRequest = components["schemas"]["UpdateStoreSettingsRequest"];
+
+const toSettings = (data: StoreSettingsResponse): StoreSettings => ({
+  levelUpDiscountPct: data.level_up_discount_pct,
+});
 
 function toProduct(data: AdminProductResponse): Product {
   return {
@@ -54,5 +61,17 @@ export class HttpProductsRepository implements ProductsRepository {
       body,
     );
     return toProduct(data);
+  }
+
+  async settings(): Promise<StoreSettings> {
+    const { data } = await this.http.get<StoreSettingsResponse>("/api/v1/admin/settings");
+    return toSettings(data);
+  }
+
+  async updateSettings(changes: StoreSettings): Promise<StoreSettings> {
+    // Tipos estrictos en la API: el porcentaje va como entero JSON.
+    const body: UpdateStoreSettingsRequest = { level_up_discount_pct: changes.levelUpDiscountPct };
+    const { data } = await this.http.patch<StoreSettingsResponse>("/api/v1/admin/settings", body);
+    return toSettings(data);
   }
 }

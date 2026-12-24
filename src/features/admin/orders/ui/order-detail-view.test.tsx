@@ -32,6 +32,29 @@ it("muestra la referencia, el estado y los datos de la orden", async () => {
   );
 });
 
+it("con nivel, lo muestra junto al producto y el descuento por subir de nivel (NIV-4)", async () => {
+  const leveled = sampleOrder({
+    level: "intermediate",
+    amountCop: 224000,
+    levelDiscountCop: 56000,
+  });
+  setup(new FakeOrdersRepository({ orders: [leveled] }), leveled.id);
+
+  await screen.findByRole("heading", { level: 1, name: "NXF-ABAHT4" });
+  const facts = within(screen.getByRole("region", { name: "Datos de la orden" }));
+  expect(facts.getByText("Plan Boxeo · Intermedio")).toBeInTheDocument();
+  const discount = facts.getByText("Descuento por subir de nivel").closest("div")!;
+  expect(discount).toHaveTextContent(/\$\s56\.000/);
+  expect(discount).toHaveTextContent(/precio \$\s280\.000/);
+});
+
+it("sin descuento por subir de nivel no muestra la línea", async () => {
+  setup();
+
+  await screen.findByRole("heading", { level: 1, name: "NXF-ABAHT4" });
+  expect(screen.queryByText("Descuento por subir de nivel")).not.toBeInTheDocument();
+});
+
 it("lista los accesos que dio la orden y marca los revocados", async () => {
   setup(
     new FakeOrdersRepository({

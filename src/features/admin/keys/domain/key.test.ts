@@ -2,9 +2,11 @@ import {
   creditKindText,
   creditState,
   deviceText,
+  entitlementLevelText,
   entitlementName,
   entitlementState,
   keyStatusText,
+  orderLevel,
   pageCount,
   pageRange,
   sortEntitlements,
@@ -22,6 +24,7 @@ const entitlement = (over: Partial<KeyEntitlement> = {}): KeyEntitlement => ({
   endsAt: "2027-12-01T05:00:00Z",
   revoked: false,
   active: true,
+  level: null,
   awaitingAuthorizationSince: null,
   ...over,
 });
@@ -76,6 +79,31 @@ it("entitlementName: el plan, o «Acceso directo»", () => {
     "Acceso directo",
   );
   expect(entitlementName(entitlement({ type: "otro", plan: null }))).toBe("Acceso");
+});
+
+it("entitlementLevelText: el nivel, «Todos los niveles» en un estándar sin nivel, nada sin niveles", () => {
+  expect(entitlementLevelText(entitlement({ level: "basic" }))).toBe("Básico");
+  expect(entitlementLevelText(entitlement({ level: "intermediate" }))).toBe("Intermedio");
+  // Comprado antes de los niveles (NIV-6): da los dos.
+  expect(entitlementLevelText(entitlement())).toBe("Todos los niveles");
+  expect(
+    entitlementLevelText(
+      entitlement({ plan: { id: "p-2", slug: "mio", name: "Plan de Laura", isCustom: true } }),
+    ),
+  ).toBeNull();
+  expect(entitlementLevelText(entitlement({ type: "direct_access", plan: null }))).toBeNull();
+});
+
+it("orderLevel: el nivel de los accesos que dio la orden", () => {
+  const order = { id: "o-1", reference: "NXF-AAAA11" };
+  const entitlements = [
+    entitlement({ order: null, level: "basic" }),
+    entitlement({ order, level: "intermediate" }),
+    entitlement({ order: { id: "o-2", reference: "NXF-BBBB22" }, level: null }),
+  ];
+  expect(orderLevel("o-1", entitlements)).toBe("intermediate");
+  expect(orderLevel("o-2", entitlements)).toBeNull();
+  expect(orderLevel("o-3", entitlements)).toBeNull();
 });
 
 it("keyStatusText", () => {

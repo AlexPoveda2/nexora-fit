@@ -33,6 +33,7 @@ const pedro = sampleOrder({
   email: "pedro@correo.com",
   approvedAt: null,
   amountMismatch: true,
+  level: "intermediate",
 });
 
 function setup(orders = new FakeOrdersRepository({ orders: [laura, pedro] }), search = "") {
@@ -59,6 +60,9 @@ it("lista las órdenes con referencia, alumno, producto, estado y monto, y enlaz
   const pedroRow = table().getByRole("link", { name: "NXF-PEDRO1" }).closest("tr")!;
   expect(pedroRow).toHaveTextContent("Pendiente");
   expect(pedroRow).toHaveTextContent("Revisar monto");
+  // El nivel comprado va junto al producto (NIV-1); sin nivel, solo el producto.
+  expect(pedroRow).toHaveTextContent("Plan Boxeo · Intermedio");
+  expect(row).not.toHaveTextContent("·");
   expect(screen.getByText("1–2 de 2")).toBeInTheDocument();
 });
 

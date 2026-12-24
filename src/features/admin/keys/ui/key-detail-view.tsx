@@ -31,6 +31,7 @@ import { AppError } from "@/shared/domain/errors";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { formatCop } from "@/shared/lib/format-cop";
 import { lastMoment } from "@/shared/lib/access-end";
+import { purchaseLevelLabel, type PurchaseLevel } from "@/shared/domain/purchase-levels";
 import { formatDate, formatDateTime } from "@/shared/lib/format-date";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -51,9 +52,11 @@ import {
   deviceText,
   ENTITLEMENT_STATE_LABEL,
   ENTITLEMENT_STATE_TONE,
+  entitlementLevelText,
   entitlementName,
   entitlementState,
   keyStatusText,
+  orderLevel,
   sortEntitlements,
   type KeyCredit,
   type KeyDetail,
@@ -298,7 +301,11 @@ function DetailContent({ keyDetail: key }: { keyDetail: KeyDetail }) {
           ) : (
             <ul className="divide-border divide-y">
               {key.orders.map((order) => (
-                <OrderRow key={order.id} order={order} />
+                <OrderRow
+                  key={order.id}
+                  order={order}
+                  level={orderLevel(order.id, key.entitlements)}
+                />
               ))}
             </ul>
           )}
@@ -465,11 +472,13 @@ function EntitlementRow({
 }) {
   const state = entitlementState(entitlement, now);
   const name = entitlementName(entitlement);
+  const level = entitlementLevelText(entitlement);
   return (
     <li className={rowClass}>
       <span className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{entitlementName(entitlement)}</span>
         {entitlement.plan?.isCustom ? <Badge variant="outline">Personalizado</Badge> : null}
+        {level ? <Badge variant="outline">{level}</Badge> : null}
         <Badge variant={ENTITLEMENT_STATE_TONE[state]}>{ENTITLEMENT_STATE_LABEL[state]}</Badge>
       </span>
       <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
@@ -528,7 +537,7 @@ function SessionRow({ session, onClose }: { session: KeySession; onClose: RowAct
   );
 }
 
-function OrderRow({ order }: { order: KeyOrder }) {
+function OrderRow({ order, level }: { order: KeyOrder; level: PurchaseLevel | null }) {
   return (
     <li className={rowClass}>
       <span className="flex flex-wrap items-center gap-2">
@@ -536,7 +545,8 @@ function OrderRow({ order }: { order: KeyOrder }) {
         <OrderStatusBadge status={isOrderStatus(order.status) ? order.status : null} />
       </span>
       <span className="text-muted-foreground text-sm">
-        {order.productName ?? "Producto eliminado"} · {formatCop(order.amountCop)} ·{" "}
+        {order.productName ?? "Producto eliminado"}
+        {level ? ` · ${purchaseLevelLabel(level)}` : ""} · {formatCop(order.amountCop)} ·{" "}
         {formatDate(order.approvedAt ?? order.createdAt)}
       </span>
     </li>

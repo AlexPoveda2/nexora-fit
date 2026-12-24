@@ -1,3 +1,5 @@
+import { purchaseLevelLabel, type PurchaseLevel } from "@/shared/domain/purchase-levels";
+
 // Órdenes del panel (planeación §10, contrato §10.5): para resolver reclamos y reembolsos. El estado
 // es el que ve el panel (un link de pago vencido sale `expired`) y los montos los da la API.
 
@@ -48,9 +50,16 @@ export type OrderSummary = {
   name: string | null;
   email: string;
   whatsapp: string | null;
-  /** Lo que se cobró (después del crédito). */
+  /** Lo que se cobró (después de los descuentos). El precio es `amountCop + levelDiscountCop + creditCop`. */
   amountCop: number;
   creditCop: number;
+  /**
+   * El nivel comprado (politicas.md `NIV-1`); `null` en el acceso directo, un personalizado o lo
+   * vendido antes de los niveles.
+   */
+  level: PurchaseLevel | null;
+  /** Descuento por subir de nivel (`NIV-4`); 0 si no tuvo. */
+  levelDiscountCop: number;
   /** Wompi cobró otro monto: lo revisa soporte. */
   amountMismatch: boolean;
   /** Orden de un link de pago (plan personalizado), no del Widget. */
@@ -111,7 +120,16 @@ export const orderDate = (order: OrderSummary) => order.approvedAt ?? order.crea
 /** Quién compró: el nombre si lo hay; si no (órdenes viejas), el correo. */
 export const buyerText = (order: OrderSummary) => order.name ?? order.email;
 
-export const productText = (order: OrderSummary) => order.product?.name ?? "Producto borrado";
+/** El precio antes de los descuentos: lo cobrado, el descuento por subir de nivel y el crédito. */
+export const orderPrice = (
+  order: Pick<OrderSummary, "amountCop" | "levelDiscountCop" | "creditCop">,
+) => order.amountCop + order.levelDiscountCop + order.creditCop;
+
+/** «Plan Boxeo · Intermedio», o solo el producto si la orden no tiene nivel. */
+export function productText(order: Pick<OrderSummary, "product" | "level">): string {
+  const product = order.product?.name ?? "Producto borrado";
+  return order.level ? `${product} · ${purchaseLevelLabel(order.level)}` : product;
+}
 
 /** «Plan Boxeo» o «Acceso directo». */
 export const entitlementText = (entitlement: OrderEntitlement) =>

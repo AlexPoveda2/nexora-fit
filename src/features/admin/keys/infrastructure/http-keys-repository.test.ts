@@ -31,6 +31,7 @@ const detail = {
       ends_at: "2027-12-09T04:09:39.666162Z",
       revoked: true,
       active: false,
+      level: "intermediate",
       awaiting_authorization_since: null,
     },
     {
@@ -42,6 +43,7 @@ const detail = {
       ends_at: "2026-12-11T05:00:00Z",
       revoked: false,
       active: true,
+      level: null,
       awaiting_authorization_since: "2026-12-10T15:00:00Z",
     },
   ],
@@ -164,6 +166,7 @@ describe("HttpKeysRepository", () => {
         endsAt: "2027-12-09T04:09:39.666162Z",
         revoked: true,
         active: false,
+        level: "intermediate",
         awaitingAuthorizationSince: null,
       },
       expect.objectContaining({
@@ -171,6 +174,7 @@ describe("HttpKeysRepository", () => {
         plan: null,
         order: null,
         active: true,
+        level: null,
         awaitingAuthorizationSince: "2026-12-10T15:00:00Z",
       }),
     ]);
@@ -281,16 +285,31 @@ describe("HttpKeysRepository", () => {
     ]);
   });
 
-  it("da una cortesía (plan con plan_id; acceso directo sin él) y devuelve el detalle", async () => {
+  it("da una cortesía (plan con plan_id y nivel; acceso directo sin ellos) y devuelve el detalle", async () => {
     const post = jest.fn().mockResolvedValue({ data: detail });
     const repo = new HttpKeysRepository({ post } as unknown as AxiosInstance);
+    const box = { id: "p-1", name: "Boxeo", isCustom: false, keyId: null };
+    const mine = { id: "p-2", name: "Plan de Laura", isCustom: true, keyId: summary.id };
 
-    const key = await repo.grantCourtesy(summary.id, { type: "plan", planId: "p-1", days: 30 });
-    await repo.grantCourtesy(summary.id, { type: "direct_access", planId: null, days: 7 });
+    const key = await repo.grantCourtesy(summary.id, {
+      type: "plan",
+      plan: box,
+      level: "intermediate",
+      days: 30,
+    });
+    await repo.grantCourtesy(summary.id, { type: "plan", plan: mine, level: null, days: 15 });
+    await repo.grantCourtesy(summary.id, {
+      type: "direct_access",
+      plan: null,
+      level: null,
+      days: 7,
+    });
 
+    const url = `/api/v1/admin/keys/${summary.id}/entitlements`;
     expect(post.mock.calls).toEqual([
-      [`/api/v1/admin/keys/${summary.id}/entitlements`, { type: "plan", days: 30, plan_id: "p-1" }],
-      [`/api/v1/admin/keys/${summary.id}/entitlements`, { type: "direct_access", days: 7 }],
+      [url, { type: "plan", days: 30, plan_id: "p-1", level: "intermediate" }],
+      [url, { type: "plan", days: 15, plan_id: "p-2" }],
+      [url, { type: "direct_access", days: 7 }],
     ]);
     expect(key.publicId).toBe("FRLAU2");
   });

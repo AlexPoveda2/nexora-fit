@@ -29,6 +29,7 @@ export function sampleKey(overrides: Partial<KeyDetail> = {}): KeyDetail {
         endsAt: "2027-12-01T05:00:00Z",
         revoked: false,
         active: true,
+        level: "basic",
         awaitingAuthorizationSince: null,
       },
     ],
@@ -193,7 +194,10 @@ export class FakeKeysRepository implements KeysRepository {
 
   async grantCourtesy(id: string, input: CourtesyInput): Promise<KeyDetail> {
     this.record("grantCourtesy", [id, input]);
-    const plan = this.planOptions.find((p) => p.id === input.planId);
+    if (input.type === "plan" && input.plan && !input.plan.isCustom && !input.level) {
+      throw new AppError("LEVEL_UNAVAILABLE", 422);
+    }
+    const plan = this.planOptions.find((p) => p.id === input.plan?.id);
     const ends = new Date("2026-12-09T15:00:00Z");
     ends.setUTCDate(ends.getUTCDate() + input.days);
     return this.replace(id, (key) => ({
@@ -212,6 +216,7 @@ export class FakeKeysRepository implements KeysRepository {
           endsAt: ends.toISOString(),
           revoked: false,
           active: true,
+          level: input.level,
           awaitingAuthorizationSince: null,
         },
       ],
