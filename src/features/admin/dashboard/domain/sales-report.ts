@@ -36,6 +36,21 @@ export type LevelSales = {
 /** `months: null`: se vendió con otra cantidad de días. */
 export type DurationSales = { months: number | null; count: number; totalCop: number };
 
+/** `city: null`: se sabe el país pero no la ciudad. */
+export type CitySales = { city: string | null; count: number; totalCop: number };
+
+/**
+ * Ventas de un país (código ISO 3166-1, `CO`) y sus ciudades, de lo que más vendió a lo que menos.
+ * `country: null` es «Sin ubicación»: lo vendido antes de guardarla, los links de pago y las IP
+ * que no se pudieron ubicar (back `politicas.md` `DAT-1`).
+ */
+export type CountrySales = {
+  country: string | null;
+  count: number;
+  totalCop: number;
+  cities: CitySales[];
+};
+
 export type SalesReport = {
   range: ReportRange;
   granularity: Granularity;
@@ -47,6 +62,7 @@ export type SalesReport = {
   byProduct: ProductSales[];
   byLevel: LevelSales[];
   byDuration: DurationSales[];
+  byLocation: CountrySales[];
   /** Ventas del rango que le crearon la llave a alguien (su primera compra). */
   newStudents: number;
   studentsTotal: number;
@@ -146,6 +162,59 @@ export function durationShares(rows: DurationSales[]): Share[] {
     key: String(row.months ?? "otra"),
     label: durationLabel(row.months),
   }));
+}
+
+const REGION_NAMES = new Intl.DisplayNames("es", { type: "region" });
+
+/** El nombre del país en español («CO» → «Colombia»); el código si no se conoce. */
+export function countryName(code: string | null): string {
+  if (code === null) return "Sin ubicación";
+  try {
+    return REGION_NAMES.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** Un país del reparto con sus ciudades (la parte de cada ciudad es sobre su país). */
+export type LocationShare = Share & { cities: Share[] };
+
+/** Cuántas ciudades se nombran por país; el resto va junto en «Otras N ciudades». */
+export const CITIES_SHOWN = 4;
+
+export function locationShares(rows: CountrySales[]): LocationShare[] {
+  const countries = withShares(rows, (row, index) => ({
+    key: row.country ?? `sin-ubicacion-${index}`,
+    label: countryName(row.country),
+  }));
+  return countries.map((country, index) => ({
+    ...country,
+    // Sin país tampoco hay ciudad: no se repite «Ciudad sin identificar» debajo.
+    cities: rows[index]!.country === null ? [] : citiesShares(rows[index]!.cities),
+  }));
+}
+
+function citiesShares(cities: CitySales[]): Share[] {
+  const shown = cities.slice(0, CITIES_SHOWN);
+  const rest = cities.slice(CITIES_SHOWN);
+  const rows: { key: string; label: string; count: number; totalCop: number }[] = shown.map(
+    (city, index) => ({
+      key: city.city ?? `sin-ciudad-${index}`,
+      label: city.city ?? "Ciudad sin identificar",
+      count: city.count,
+      totalCop: city.totalCop,
+    }),
+  );
+  if (rest.length > 0) {
+    rows.push({
+      key: "otras",
+      label: rest.length === 1 ? "Otra ciudad" : `Otras ${rest.length} ciudades`,
+      count: rest.reduce((sum, city) => sum + city.count, 0),
+      totalCop: rest.reduce((sum, city) => sum + city.totalCop, 0),
+    });
+  }
+  const total = cities.reduce((sum, city) => sum + city.totalCop, 0);
+  return rows.map((row) => ({ ...row, share: total > 0 ? row.totalCop / total : 0 }));
 }
 
 export type StatusTone = "success" | "danger" | "warning" | "neutral";

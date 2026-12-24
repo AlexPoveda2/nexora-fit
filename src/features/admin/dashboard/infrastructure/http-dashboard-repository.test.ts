@@ -93,6 +93,18 @@ const reportResponse = {
     { months: 1, count: 15, total_cop: 405000 },
     { months: null, count: 1, total_cop: 90000 },
   ],
+  by_location: [
+    {
+      country: "CO",
+      count: 15,
+      total_cop: 900000,
+      cities: [
+        { city: "Cartagena", count: 10, total_cop: 600000 },
+        { city: null, count: 5, total_cop: 300000 },
+      ],
+    },
+    { country: null, count: 4, total_cop: 160000, cities: [] },
+  ],
   new_students: 20,
   students_total: 59,
   orders_by_status: { expired: 3, declined: 4, approved: 24 },
@@ -151,6 +163,18 @@ describe("HttpDashboardRepository", () => {
       byDuration: [
         { months: 1, count: 15, totalCop: 405000 },
         { months: null, count: 1, totalCop: 90000 },
+      ],
+      byLocation: [
+        {
+          country: "CO",
+          count: 15,
+          totalCop: 900000,
+          cities: [
+            { city: "Cartagena", count: 10, totalCop: 600000 },
+            { city: null, count: 5, totalCop: 300000 },
+          ],
+        },
+        { country: null, count: 4, totalCop: 160000, cities: [] },
       ],
       newStudents: 20,
       studentsTotal: 59,

@@ -1539,6 +1539,15 @@ export interface components {
             expiration_time: string;
             customer_data: components["schemas"]["WidgetCustomerDataSchema"];
         };
+        /** CitySalesSchema */
+        CitySalesSchema: {
+            /** City */
+            city: string | null;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
+        };
         /**
          * CompleteUploadRequest
          * @description El `upload_id` que devolvió `POST /upload`: así una pestaña vieja no
@@ -1555,6 +1564,17 @@ export interface components {
         CopyFromRequest: {
             /** Copy From */
             copy_from?: string | null;
+        };
+        /** CountrySalesSchema */
+        CountrySalesSchema: {
+            /** Country */
+            country: string | null;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
+            /** Cities */
+            cities: components["schemas"]["CitySalesSchema"][];
         };
         /** CreateCategoryRequest */
         CreateCategoryRequest: {
@@ -3021,6 +3041,8 @@ export interface components {
             orders_by_status: {
                 [key: string]: number;
             };
+            /** By Location */
+            by_location: components["schemas"]["CountrySalesSchema"][];
         };
         /** SalesTotalSchema */
         SalesTotalSchema: {

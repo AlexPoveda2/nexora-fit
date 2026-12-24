@@ -268,6 +268,21 @@ describe("reporte", () => {
     expect(screen.getByText("67 %")).toBeInTheDocument();
   });
 
+  it("reparte por país y ciudad, con «Sin ubicación» y el crédito de DB-IP", async () => {
+    setup();
+
+    const countries = await screen.findByRole("list", { name: "Ventas por país" });
+    expect(countries).toHaveTextContent(/Colombia.*410\.000.*3 ventas.*84 %/);
+    expect(countries).toHaveTextContent(/Sin ubicación.*80\.000.*1 venta/);
+    expect(screen.getByRole("list", { name: "Ciudades de Colombia" })).toHaveTextContent(
+      /Bogotá.*305\.000.*Ciudad sin identificar/,
+    );
+    expect(screen.getByRole("link", { name: "IP Geolocation by DB-IP" })).toHaveAttribute(
+      "href",
+      "https://db-ip.com",
+    );
+  });
+
   it("si el reporte falla al actualizar, conserva lo que mostraba y avisa", async () => {
     const { dashboard } = setup();
     expect(await kpi("Ingresos")).toHaveTextContent("490.000");

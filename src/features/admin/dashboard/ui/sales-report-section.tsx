@@ -1,6 +1,14 @@
 "use client";
 
-import { BarChart3, CalendarRange, CircleCheck, Layers, Package, Shapes } from "lucide-react";
+import {
+  BarChart3,
+  CalendarRange,
+  CircleCheck,
+  Layers,
+  MapPin,
+  Package,
+  Shapes,
+} from "lucide-react";
 import { useState } from "react";
 
 import { errorMessage } from "@/shared/lib/error-messages";
@@ -22,6 +30,7 @@ import {
 
 import { DashboardCard } from "./dashboard-card";
 import { IncomeChart } from "./income-chart";
+import { LocationSales } from "./location-sales";
 import { PaymentStatus } from "./payment-status";
 import { ReportKpis } from "./report-kpis";
 import { ShareBars } from "./share-bars";
@@ -123,7 +132,6 @@ function ReportBody({ report }: { report: SalesReport }) {
           </DashboardCard>
         </div>
       </div>
-      {/* «Ventas por país y ciudad» (issue de front aparte, con el back #285) va aquí. */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <DashboardCard title="Por producto" icon={Package} className="md:col-span-2 xl:col-span-1">
           <ShareBars shares={productShares(report.byProduct)} label="Ventas por producto" />
@@ -135,6 +143,13 @@ function ReportBody({ report }: { report: SalesReport }) {
           <ShareBars shares={durationShares(report.byDuration)} label="Ventas por duración" />
         </DashboardCard>
       </div>
+      <DashboardCard
+        title="Por país y ciudad"
+        icon={MapPin}
+        description="De lo que más vendió a lo que menos"
+      >
+        <LocationSales rows={report.byLocation} />
+      </DashboardCard>
     </>
   );
 }

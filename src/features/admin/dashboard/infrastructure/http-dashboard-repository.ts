@@ -76,6 +76,16 @@ export class HttpDashboardRepository implements DashboardRepository {
         count: row.count,
         totalCop: row.total_cop,
       })),
+      byLocation: data.by_location.map((row) => ({
+        country: row.country ?? null,
+        count: row.count,
+        totalCop: row.total_cop,
+        cities: row.cities.map((city) => ({
+          city: city.city ?? null,
+          count: city.count,
+          totalCop: city.total_cop,
+        })),
+      })),
       newStudents: data.new_students,
       studentsTotal: data.students_total,
       ordersByStatus: data.orders_by_status,

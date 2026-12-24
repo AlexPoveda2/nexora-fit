@@ -8,6 +8,8 @@ import {
   durationLabel,
   durationShares,
   levelShares,
+  countryName,
+  locationShares,
   productShares,
   typeShares,
   type ProductSales,
@@ -131,5 +133,61 @@ describe("etiquetas de los tramos", () => {
     expect(bucketLongLabel(day, "week")).toBe("Semana del 8 dic");
     expect(bucketShortLabel(bucket("2026-12-01T00:00:00-05:00"), "month")).toBe("dic");
     expect(bucketLongLabel(bucket("2026-12-01T00:00:00-05:00"), "month")).toBe("diciembre de 2026");
+  });
+});
+
+describe("locationShares", () => {
+  it("nombra los países en español y deja «Sin ubicación» para lo que no tiene", () => {
+    expect(countryName("CO")).toBe("Colombia");
+    expect(countryName("US")).toBe("Estados Unidos");
+    expect(countryName(null)).toBe("Sin ubicación");
+    expect(countryName("??")).toBe("??");
+  });
+
+  it("reparte por país y, dentro, por ciudad sobre el total del país", () => {
+    const shares = locationShares([
+      {
+        country: "CO",
+        count: 3,
+        totalCop: 300000,
+        cities: [
+          { city: "Bogotá", count: 2, totalCop: 225000 },
+          { city: null, count: 1, totalCop: 75000 },
+        ],
+      },
+      {
+        country: null,
+        count: 1,
+        totalCop: 100000,
+        cities: [{ city: null, count: 1, totalCop: 100000 }],
+      },
+    ]);
+
+    expect(shares.map((s) => [s.label, s.share])).toEqual([
+      ["Colombia", 0.75],
+      ["Sin ubicación", 0.25],
+    ]);
+    expect(shares[0]!.cities.map((c) => [c.label, c.share])).toEqual([
+      ["Bogotá", 0.75],
+      ["Ciudad sin identificar", 0.25],
+    ]);
+    expect(shares[1]!.cities).toEqual([]);
+  });
+
+  it("nombra las 4 primeras ciudades y junta el resto", () => {
+    const cities = ["A", "B", "C", "D", "E", "F"].map((city, i) => ({
+      city,
+      count: 1,
+      totalCop: 60000 - i * 10000,
+    }));
+    const [country] = locationShares([{ country: "CO", count: 6, totalCop: 210000, cities }]);
+
+    expect(country!.cities.map((c) => [c.label, c.count, c.totalCop])).toEqual([
+      ["A", 1, 60000],
+      ["B", 1, 50000],
+      ["C", 1, 40000],
+      ["D", 1, 30000],
+      ["Otras 2 ciudades", 2, 30000],
+    ]);
   });
 });

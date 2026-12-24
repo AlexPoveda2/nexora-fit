@@ -106,6 +106,18 @@ export function sampleReport(overrides: Partial<SalesReport> = {}): SalesReport 
       { months: 1, count: 2, totalCop: 170000 },
       { months: 12, count: 1, totalCop: 240000 },
     ],
+    byLocation: [
+      {
+        country: "CO",
+        count: 3,
+        totalCop: 410000,
+        cities: [
+          { city: "Bogotá", count: 2, totalCop: 305000 },
+          { city: null, count: 1, totalCop: 105000 },
+        ],
+      },
+      { country: null, count: 1, totalCop: 80000, cities: [] },
+    ],
     newStudents: 3,
     studentsTotal: 42,
     ordersByStatus: { approved: 4, declined: 1, expired: 1 },
