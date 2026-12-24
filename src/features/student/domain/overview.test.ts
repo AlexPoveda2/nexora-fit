@@ -6,6 +6,9 @@ import {
   hasNoPlans,
   isExpired,
   isRunningOut,
+  ownedLevelLabel,
+  ownedPlanKey,
+  planProductSlug,
   progressLabel,
   progressPercent,
   renewalBadge,
@@ -93,9 +96,11 @@ describe("hasNoPlans", () => {
     const owned = {
       slug: "boxeo",
       name: "Boxeo",
+      level: "basic" as const,
       expiresAt: "2027-10-23T00:00:00Z",
       renewal: null,
       progress: { completedDays: 0, totalDays: 12 },
+      levelUp: null,
     };
     expect(hasNoPlans({ ...base, ownedPlans: [owned] })).toBe(false);
     const custom = {
@@ -143,5 +148,73 @@ describe("plan por renovar", () => {
 
   it("checkoutPath lleva al checkout del producto", () => {
     expect(checkoutPath("plan-boxeo")).toBe("/checkout/plan-boxeo");
+  });
+});
+
+describe("niveles (politicas.md NIV-1, NIV-6)", () => {
+  const overview = {
+    student: { name: "Laura", publicId: "A7K4Q9" },
+    customPlans: [],
+    ownedPlans: [
+      {
+        slug: "boxeo",
+        name: "Boxeo",
+        level: "basic" as const,
+        expiresAt: "2027-10-23T00:00:00Z",
+        renewal: null,
+        progress: { completedDays: 0, totalDays: 12 },
+        levelUp: { productSlug: "plan-boxeo", discountPct: 20 },
+      },
+      {
+        slug: "calistenia",
+        name: "Calistenia",
+        level: "intermediate" as const,
+        expiresAt: "2027-10-23T00:00:00Z",
+        renewal: { productSlug: "plan-calistenia", months: 1, level: "intermediate" as const },
+        progress: { completedDays: 0, totalDays: 12 },
+        levelUp: null,
+      },
+      {
+        slug: "running",
+        name: "Running",
+        level: "intermediate" as const,
+        expiresAt: "2027-10-23T00:00:00Z",
+        renewal: null,
+        progress: { completedDays: 0, totalDays: 12 },
+        levelUp: null,
+      },
+    ],
+    lockedPlans: [
+      { slug: "gimnasio", name: "Gimnasio", unlock: { productSlug: "plan-gimnasio", priceCop: 1 } },
+    ],
+    packUpgrade: null,
+    directAccess: null,
+  };
+
+  it("planProductSlug saca el producto de la subida, la renovación o el desbloqueo", () => {
+    expect(planProductSlug(overview, "boxeo")).toBe("plan-boxeo");
+    expect(planProductSlug(overview, "calistenia")).toBe("plan-calistenia");
+    expect(planProductSlug(overview, "gimnasio")).toBe("plan-gimnasio");
+    // Sin nada que lo diga, no se adivina.
+    expect(planProductSlug(overview, "running")).toBeNull();
+  });
+
+  it("la insignia del nivel; lo de antes de los niveles da los dos", () => {
+    expect(ownedLevelLabel("basic")).toBe("Básico");
+    expect(ownedLevelLabel("intermediate")).toBe("Intermedio");
+    expect(ownedLevelLabel(null)).toBe("Básico e Intermedio");
+  });
+
+  it("checkoutPath lleva duración y nivel", () => {
+    expect(checkoutPath("plan-boxeo", 3, "basic")).toBe(
+      "/checkout/plan-boxeo?meses=3&nivel=basico",
+    );
+  });
+
+  it("ownedPlanKey distingue el mismo plan en cada nivel", () => {
+    expect(ownedPlanKey({ slug: "boxeo", level: "basic" })).not.toBe(
+      ownedPlanKey({ slug: "boxeo", level: "intermediate" }),
+    );
+    expect(ownedPlanKey({ slug: "boxeo", level: null })).toBe("boxeo:todos");
   });
 });

@@ -2,6 +2,8 @@
 // de cada una y sus precios los dice la API; aquí solo el texto y el parámetro `?meses=` del
 // checkout, que comparten el catálogo, «Mis planes», el checkout y el panel.
 
+import { levelParam, type PurchaseLevel } from "./purchase-levels";
+
 export const DURATION_MONTHS = [1, 3, 6, 12] as const;
 
 /** Días fijos de cada duración (politicas.md `DUR-3`). */
@@ -36,8 +38,18 @@ export function parseMonthsParam(raw: string | string[] | undefined | null): num
   return (DURATION_MONTHS as readonly number[]).includes(months) ? months : null;
 }
 
-/** El checkout de un producto, con la duración preseleccionada si se sabe cuál. */
-export function checkoutHref(productSlug: string, months?: number | null): string {
+/**
+ * El checkout de un producto, con la duración (`?meses=`) y el nivel (`?nivel=`,
+ * politicas.md `NIV-1`) preseleccionados si se sabe cuáles.
+ */
+export function checkoutHref(
+  productSlug: string,
+  months?: number | null,
+  level?: PurchaseLevel | null,
+): string {
   const path = `/checkout/${encodeURIComponent(productSlug)}`;
-  return months ? `${path}?meses=${months}` : path;
+  const query = [months ? `meses=${months}` : null, level ? `nivel=${levelParam(level)}` : null]
+    .filter(Boolean)
+    .join("&");
+  return query ? `${path}?${query}` : path;
 }

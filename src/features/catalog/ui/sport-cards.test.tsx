@@ -17,7 +17,7 @@ it("muestra cada deporte con sus niveles y su precio, y lleva a su página", () 
     "href",
     "/planes/boxeo",
   );
-  expect(within(card).getByText("Básico + Intermedio")).toBeInTheDocument();
+  expect(within(card).getByText("Básico o Intermedio")).toBeInTheDocument();
   expect(within(card).getByText("$ 160.000")).toBeInTheDocument();
 });
 

@@ -9,6 +9,7 @@ import { z } from "@/shared/lib/zod";
 
 import { useContainer } from "@/core/use-container";
 import { AppError } from "@/shared/domain/errors";
+import type { PurchaseLevel } from "@/shared/domain/purchase-levels";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { formatCop } from "@/shared/lib/format-cop";
 import { Button } from "@/shared/ui/button";
@@ -108,6 +109,7 @@ function LegalLink({ href, children }: { href: string; children: ReactNode }) {
 export function CheckoutForm({
   productSlug,
   months = null,
+  level = null,
   accessDays,
   totalCop,
   student = null,
@@ -117,6 +119,8 @@ export function CheckoutForm({
   productSlug: string;
   /** La duración cotizada: con ella se crea la orden. `null` si el producto no tiene duraciones. */
   months?: number | null;
+  /** El nivel cotizado: con él se crea la orden. `null` si el producto no tiene niveles. */
+  level?: PurchaseLevel | null;
   /** Los días de esa duración: una orden pendiente de otra duración no se reabre. */
   accessDays: number;
   totalCop: number;
@@ -170,6 +174,7 @@ export function CheckoutForm({
     const order = {
       productSlug,
       months,
+      level,
       accessDays,
       name: values.name,
       email: values.email,

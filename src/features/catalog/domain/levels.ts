@@ -12,7 +12,10 @@ export function levelLabel(level: LevelName): string {
   return LEVEL_LABELS[level];
 }
 
-/** "Básico + Intermedio" para la insignia de la tarjeta de un deporte (planeación §3.5). */
+/**
+ * "Básico o Intermedio" para la insignia de la tarjeta de un deporte (planeación §3.5): se compra
+ * uno de los dos (politicas.md `NIV-1`).
+ */
 export function formatLevels(levels: readonly LevelName[]): string {
-  return levels.map(levelLabel).join(" + ");
+  return levels.map(levelLabel).join(" o ");
 }

@@ -84,7 +84,7 @@ export function LevelRoutine({ slug, level, levelPicker }: LevelRoutineProps) {
 
   let day: ReactNode;
   if (noAccess) {
-    day = <NoAccess slug={slug} heading="h2" />;
+    day = <NoAccess slug={slug} level={level} heading="h2" />;
   } else if (data && located) {
     const { current, previous, next } = located;
     day = (

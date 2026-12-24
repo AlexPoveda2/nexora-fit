@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 
 import { checkoutHref, monthsForDays } from "@/shared/domain/durations";
+import { purchaseLevelLabel } from "@/shared/domain/purchase-levels";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { OVERVIEW_QUERY_KEY, STUDENT_HOME_PATH } from "@/shared/lib/student-session";
 import { cn } from "@/shared/lib/utils";
@@ -42,13 +43,19 @@ function EnterWithCodeLink() {
   );
 }
 
+/** «Plan Boxeo (Intermedio)»: lo comprado, con el nivel si lo tiene (politicas.md `NIV-1`). */
+function boughtName(order: CurrentOrder): string {
+  const { name } = order.product;
+  return order.level ? `${name} (${purchaseLevelLabel(order.level)})` : name;
+}
+
 /**
- * A dónde volver a intentar: el checkout del mismo producto con la misma duración, o los planes si
- * ya no existe.
+ * A dónde volver a intentar: el checkout del mismo producto con la misma duración y nivel, o los
+ * planes si ya no existe.
  */
 function RetryLink({ order }: { order: CurrentOrder }) {
   const href = order.product.slug
-    ? checkoutHref(order.product.slug, monthsForDays(order.accessDays))
+    ? checkoutHref(order.product.slug, monthsForDays(order.accessDays), order.level)
     : "/#deportes";
   return (
     <Button asChild variant="cta" size="lg" className="w-full">
@@ -90,7 +97,7 @@ function approvedView(order: CurrentOrder): ResultView {
       content: <EnterWithCodeLink />,
     };
   }
-  const bought = order.product.name ? `Ya tienes acceso a ${order.product.name}.` : undefined;
+  const bought = order.product.name ? `Ya tienes acceso a ${boughtName(order)}.` : undefined;
   // «Entrar a mi plan» abre la sesión sin escribir el código, solo si la API lo permite.
   const enter = result?.canStartSession ? <EnterPlanButton /> : <EnterWithCodeLink />;
   if (!result?.code) {

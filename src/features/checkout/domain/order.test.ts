@@ -40,6 +40,7 @@ describe("reopenableOrder", () => {
 
   const wanted = {
     productSlug: "plan-boxeo",
+    level: "basic" as const,
     accessDays: 365,
     email: "laura@correo.com",
     shownTotalCop: 160000,
@@ -81,6 +82,15 @@ describe("reopenableOrder", () => {
     ).toBeNull();
     expect(
       reopenableOrder(samplePendingOrderWithWidget, { ...wanted, email: "otra@correo.com" }, now),
+    ).toBeNull();
+  });
+
+  it("ninguna si es de otro nivel: la del Básico no paga el Intermedio (NIV-1)", () => {
+    expect(
+      reopenableOrder(samplePendingOrderWithWidget, { ...wanted, level: "intermediate" }, now),
+    ).toBeNull();
+    expect(
+      reopenableOrder({ ...samplePendingOrderWithWidget, level: null }, wanted, now),
     ).toBeNull();
   });
 

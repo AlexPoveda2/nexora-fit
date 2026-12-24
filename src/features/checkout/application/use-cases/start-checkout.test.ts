@@ -12,6 +12,7 @@ import { orderKey, startCheckout } from "./start-checkout";
 
 const input = {
   productSlug: "plan-boxeo",
+  level: "basic" as const,
   months: 12,
   accessDays: 365,
   name: "  Laura Gómez ",
@@ -33,6 +34,7 @@ it("crea la orden con los datos limpios y la versión de los términos, y abre e
     {
       productSlug: "plan-boxeo",
       months: 12,
+      level: "basic",
       name: "Laura Gómez",
       email: "laura@correo.com",
       whatsapp: "+573001234567",
@@ -171,13 +173,26 @@ describe("reabrir la orden ya creada", () => {
   });
 });
 
-it("orderKey depende del producto, la duración y el correo, no del nombre ni del WhatsApp", () => {
+it("orderKey depende del producto, el nivel, la duración y el correo, no del nombre ni del WhatsApp", () => {
   expect(orderKey(input)).toBe(
-    orderKey({ productSlug: "plan-boxeo", months: 12, email: "LAURA@correo.com" }),
+    orderKey({ productSlug: "plan-boxeo", level: "basic", months: 12, email: "LAURA@correo.com" }),
   );
   expect(orderKey(input)).not.toBe(orderKey({ ...input, productSlug: "pack-completo" }));
+  expect(orderKey(input)).not.toBe(orderKey({ ...input, level: "intermediate" }));
   expect(orderKey(input)).not.toBe(orderKey({ ...input, months: 3 }));
   expect(orderKey(input)).not.toBe(orderKey({ ...input, email: "otra@correo.com" }));
+});
+
+it("crea la orden con el nivel elegido (NIV-1)", async () => {
+  const checkout = new FakeCheckoutRepository();
+
+  await startCheckout(
+    { checkout, paymentWidget: new FakePaymentWidget() },
+    { ...input, level: "intermediate" },
+    { onPaymentFinished: jest.fn() },
+  );
+
+  expect(checkout.orders[0]?.level).toBe("intermediate");
 });
 
 describe("orden pendiente de este navegador, tras recargar (#168)", () => {

@@ -3,6 +3,7 @@ import type { AxiosInstance } from "axios";
 import type { components } from "@/shared/infrastructure/api/schema";
 
 import { AppError } from "@/shared/domain/errors";
+import { isPurchaseLevel } from "@/shared/domain/purchase-levels";
 
 import type { StudentRepository } from "../application/ports";
 import type {
@@ -82,14 +83,23 @@ function toOwnedPlan(plan: OverviewPlanSchema): OwnedPlan {
   return {
     slug: plan.slug,
     name: plan.name,
+    // Un nivel que el front no conoce se muestra sin insignia, como lo de antes de los niveles.
+    level: isPurchaseLevel(plan.level) ? plan.level : null,
     expiresAt: plan.expires_at,
     renewal: plan.renewal
-      ? { productSlug: plan.renewal.product_slug, months: plan.renewal.months ?? null }
+      ? {
+          productSlug: plan.renewal.product_slug,
+          months: plan.renewal.months ?? null,
+          level: isPurchaseLevel(plan.renewal.level) ? plan.renewal.level : null,
+        }
       : null,
     progress: {
       completedDays: plan.progress.completed_days,
       totalDays: plan.progress.total_days,
     },
+    levelUp: plan.level_up
+      ? { productSlug: plan.level_up.product_slug, discountPct: plan.level_up.discount_pct }
+      : null,
   };
 }
 
@@ -130,6 +140,7 @@ function toOverview(data: StudentOverviewResponse): Overview {
           productSlug: data.pack_upgrade.product_slug,
           totalCop: data.pack_upgrade.total_cop,
           months: data.pack_upgrade.months ?? null,
+          level: isPurchaseLevel(data.pack_upgrade.level) ? data.pack_upgrade.level : null,
         }
       : null,
     directAccess: data.direct_access

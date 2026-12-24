@@ -37,7 +37,7 @@ describe("con el reloj falso", () => {
 
     expect(await screen.findByRole("heading", { name: "Pago aprobado" })).toBeInTheDocument();
     expect(screen.getByText("NXF-7KQ4-P9DM")).toBeInTheDocument();
-    expect(screen.getByText("Ya tienes acceso a Plan Boxeo.")).toBeInTheDocument();
+    expect(screen.getByText("Ya tienes acceso a Plan Boxeo (Básico).")).toBeInTheDocument();
   });
 
   it("si a los 5 minutos sigue pendiente avisa que el código llega al correo", async () => {
@@ -87,7 +87,7 @@ it.each([
 
     expect(
       await screen.findByText(
-        "Ya tienes acceso a Plan Boxeo. Te enviamos tu código de acceso al correo de la compra.",
+        "Ya tienes acceso a Plan Boxeo (Básico). Te enviamos tu código de acceso al correo de la compra.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Tu código de acceso")).not.toBeInTheDocument();
@@ -107,7 +107,7 @@ it.each([
     expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Intentar de nuevo" })).toHaveAttribute(
       "href",
-      "/checkout/plan-boxeo?meses=12",
+      "/checkout/plan-boxeo?meses=12&nivel=basico",
     );
   },
 );

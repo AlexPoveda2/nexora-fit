@@ -156,7 +156,7 @@ describe("duraciones (politicas.md DUR-1, PAK-5)", () => {
     renderWithContainer(<CheckoutView productSlug="plan-boxeo" />);
 
     expect(await screen.findByText("Acceso por 1 año")).toBeInTheDocument();
-    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Duración" })).not.toBeInTheDocument();
   });
 
   it("si no se pudo cotizar la duración elegida, no deja pagar y ofrece reintentar", async () => {
@@ -253,5 +253,121 @@ describe("duraciones (politicas.md DUR-1, PAK-5)", () => {
 
     expect(await screen.findByRole("button", { name: /^Pagar \$\s80\.000$/ })).toBeEnabled();
     expect(screen.queryByText(/pierdes/)).not.toBeInTheDocument();
+  });
+});
+
+describe("niveles (politicas.md NIV-1, NIV-4)", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("un plan se compra en un nivel: arranca en Básico y lo cotiza", async () => {
+    const checkout = new FakeCheckoutRepository();
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout });
+
+    const levels = await screen.findByRole("group", { name: "Nivel" });
+    expect(levels).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /^Básico/ })).toBeChecked();
+    expect(screen.getByText("Si ya entrenas: más intensidad.")).toBeInTheDocument();
+    expect(checkout.quotedLevels).toEqual([null]);
+    expect(window.location.search).toBe("");
+  });
+
+  it("elige Intermedio: cotiza ese nivel, lo deja en ?nivel= y crea la orden con él", async () => {
+    const user = userEvent.setup();
+    const checkout = new FakeCheckoutRepository();
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { checkout });
+
+    await user.click(await screen.findByRole("radio", { name: /^Intermedio/ }));
+
+    expect(await screen.findByRole("radio", { name: /^Intermedio/ })).toBeChecked();
+    expect(checkout.quotedLevels).toEqual([null, "intermediate"]);
+    expect(window.location.search).toBe("?nivel=intermedio");
+
+    await user.type(screen.getByLabelText("Nombre"), "Laura Gómez");
+    await user.type(screen.getByLabelText("Correo"), "laura@correo.com");
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: /^Pagar/ }));
+
+    await screen.findByText(/Abrimos la ventana de pago/);
+    expect(checkout.orders[0]?.level).toBe("intermediate");
+  });
+
+  it("con ?nivel= lo cotiza de entrada y muestra el descuento por subir de nivel", async () => {
+    const checkout = new FakeCheckoutRepository({
+      quotes: {
+        "plan-boxeo": sampleQuote,
+        "plan-boxeo@intermediate": {
+          ...sampleQuote,
+          level: "intermediate",
+          levelDiscountPct: 20,
+          levelDiscountCop: 32000,
+          totalCop: 128000,
+          hasSession: true,
+        },
+      },
+    });
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" initialLevel="intermediate" />, {
+      checkout,
+    });
+
+    expect(await screen.findByText("Descuento por subir de nivel (20 %)")).toBeInTheDocument();
+    expect(screen.getByText("$ 32.000", { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /^Intermedio/ })).toBeChecked();
+    expect(screen.getByRole("button", { name: /^Pagar \$\s128\.000$/ })).toBeInTheDocument();
+    expect(checkout.quotedLevels[0]).toBe("intermediate");
+  });
+
+  it("lo que no tiene niveles (acceso directo) no muestra el selector", async () => {
+    const checkout = new FakeCheckoutRepository({
+      quotes: {
+        "acceso-directo": {
+          ...sampleQuote,
+          slug: "acceso-directo",
+          name: "Acceso directo",
+          months: null,
+          options: [],
+          level: null,
+        },
+      },
+    });
+    renderWithContainer(<CheckoutView productSlug="acceso-directo" />, { checkout });
+
+    expect(await screen.findByText("Acceso directo")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Nivel" })).not.toBeInTheDocument();
+  });
+
+  it("un ?nivel= en lo que no tiene niveles se ignora y se cotiza sin nivel", async () => {
+    const checkout = new FakeCheckoutRepository({
+      quotes: {
+        "acceso-directo": {
+          ...sampleQuote,
+          slug: "acceso-directo",
+          name: "Acceso directo",
+          months: null,
+          options: [],
+          level: null,
+        },
+      },
+    });
+    renderWithContainer(<CheckoutView productSlug="acceso-directo" initialLevel="basic" />, {
+      checkout,
+    });
+
+    expect(await screen.findByRole("button", { name: /^Pagar/ })).toBeEnabled();
+    expect(checkout.quotedLevels).toEqual(["basic", null]);
+    expect(window.location.search).toBe("");
+  });
+
+  it("mientras se abre el pago no se cambia el nivel", async () => {
+    const user = userEvent.setup();
+    const paymentWidget = { open: () => new Promise<void>(() => {}) };
+    renderWithContainer(<CheckoutView productSlug="plan-boxeo" />, { paymentWidget });
+
+    await user.type(await screen.findByLabelText("Nombre"), "Laura Gómez");
+    await user.type(screen.getByLabelText("Correo"), "laura@correo.com");
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: /^Pagar/ }));
+
+    expect(await screen.findByRole("button", { name: /Abriendo el pago/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /^Intermedio/ })).toBeDisabled();
   });
 });

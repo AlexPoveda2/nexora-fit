@@ -1,9 +1,14 @@
-import { ExternalLink, Hourglass, Lock, MessageCircle, Package } from "lucide-react";
+import { ArrowUpRight, ExternalLink, Hourglass, Lock, MessageCircle, Package } from "lucide-react";
 import Link from "next/link";
 
 import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate } from "@/shared/lib/format-date";
 import { formatMonths } from "@/shared/domain/durations";
+import {
+  levelParam,
+  purchaseLevelLabel,
+  type PurchaseLevel,
+} from "@/shared/domain/purchase-levels";
 import { formatCop } from "@/shared/lib/format-cop";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
@@ -14,10 +19,12 @@ import { Progress } from "@/shared/ui/progress";
 import {
   checkoutPath,
   daysUntil,
+  ownedLevelLabel,
   progressLabel,
   progressPercent,
   renewalBadge,
   type CustomPlan,
+  type LevelUpOffer,
   type LockedPlan,
   type OwnedPlan,
   type PackUpgrade,
@@ -29,7 +36,9 @@ import {
 
 const CARD = "bg-card text-card-foreground flex h-full flex-col gap-4 rounded-lg border p-4 md:p-6";
 
-export const planPath = (slug: string) => `/mis-planes/${encodeURIComponent(slug)}`;
+/** La página del plan; con `level`, abre ese nivel (`?nivel=`), el de la tarjeta que se tocó. */
+export const planPath = (slug: string, level?: PurchaseLevel | null) =>
+  `/mis-planes/${encodeURIComponent(slug)}${level ? `?nivel=${levelParam(level)}` : ""}`;
 
 // `expires_at` es exclusivo (el acceso termina justo antes): «Vence el …» y «Vence en N días»
 // cuentan hasta el último día en que sirve, como el correo de renovación del back.
@@ -95,19 +104,29 @@ export function CustomPlanBanner({ plan }: { plan: CustomPlan }) {
 }
 
 /**
- * Plan comprado: nombre, progreso («5 de 24 días»), vencimiento y «Entrenar». Por renovar (la API
- * manda `renewal` desde 7 días antes): insignia `warning` «Vence en N días» y `cta` «Renovar».
+ * Plan comprado en un nivel (politicas.md `NIV-1`; una tarjeta por nivel): insignia del nivel,
+ * nombre, progreso de ese nivel («5 de 24 días»), vencimiento y «Entrenar», que abre ese nivel.
+ * Por renovar (la API manda `renewal` desde 7 días antes): insignia `warning` «Vence en N días» y
+ * `cta` «Renovar» con la misma duración y nivel. En el Básico sin el Intermedio, «Sube a
+ * Intermedio» con su descuento (`NIV-4`).
  */
 export function PlanCard({ plan }: { plan: OwnedPlan }) {
   const percent = progressPercent(plan.progress);
   const label = progressLabel(plan.progress);
+  const id = `plan-${plan.slug}-${plan.level ?? "todos"}`;
+  const levelName = ownedLevelLabel(plan.level);
   return (
-    <article aria-labelledby={`plan-${plan.slug}`} className={CARD}>
+    <article aria-labelledby={`${id} ${id}-nivel`} className={CARD}>
       <div className="flex flex-col items-start gap-2">
-        {plan.renewal ? (
-          <Badge variant="warning">{renewalBadge(daysUntil(plan.expiresAt, Date.now()))}</Badge>
-        ) : null}
-        <h3 id={`plan-${plan.slug}`} className="font-display text-display-3 break-words">
+        <div className="flex flex-wrap gap-2">
+          <Badge id={`${id}-nivel`} variant="outline">
+            {levelName}
+          </Badge>
+          {plan.renewal ? (
+            <Badge variant="warning">{renewalBadge(daysUntil(plan.expiresAt, Date.now()))}</Badge>
+          ) : null}
+        </div>
+        <h3 id={id} className="font-display text-display-3 break-words">
           {plan.name}
         </h3>
       </div>
@@ -116,7 +135,7 @@ export function PlanCard({ plan }: { plan: OwnedPlan }) {
             `bg-secondary`, una barra en 0 % no se ve. */}
         <Progress
           value={percent}
-          aria-label={`Avance en ${plan.name}`}
+          aria-label={`Avance en ${plan.name} ${levelName}`}
           aria-valuetext={label}
           className="bg-secondary"
         />
@@ -126,15 +145,52 @@ export function PlanCard({ plan }: { plan: OwnedPlan }) {
       <div className="mt-auto flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {plan.renewal ? (
           <Link
-            href={checkoutPath(plan.renewal.productSlug, plan.renewal.months)}
+            href={checkoutPath(plan.renewal.productSlug, plan.renewal.months, plan.renewal.level)}
             className={cn(buttonVariants({ variant: "cta" }), "w-full sm:w-auto")}
           >
-            Renovar<span className="sr-only"> {plan.name}</span>
+            Renovar<span className="sr-only"> {`${plan.name} ${levelName}`}</span>
           </Link>
         ) : null}
-        <TrainLink slug={plan.slug} name={plan.name} />
+        <TrainLink slug={plan.slug} name={`${plan.name} ${levelName}`} level={plan.level} />
       </div>
+      {plan.levelUp ? <LevelUpLink offer={plan.levelUp} planName={plan.name} /> : null}
     </article>
+  );
+}
+
+/**
+ * «Sube a Intermedio −20 %» (politicas.md `NIV-4`): al checkout del plan en Intermedio, donde se ve
+ * el descuento. Secundario (`outline`) para no competir con «Renovar»; el porcentaje va en la
+ * insignia roja de ahorro, como «Ahorra X %» en el catálogo.
+ */
+export function LevelUpLink({
+  offer,
+  planName,
+  className,
+}: {
+  offer: LevelUpOffer;
+  planName: string;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={checkoutPath(offer.productSlug, null, "intermediate")}
+      className={cn(
+        buttonVariants({ variant: "outline" }),
+        "w-full justify-between gap-3",
+        className,
+      )}
+    >
+      <span className="flex items-center gap-2">
+        <ArrowUpRight aria-hidden />
+        Sube a {purchaseLevelLabel("intermediate")}
+        <span className="sr-only"> en {planName}</span>
+      </span>
+      <Badge variant="cta">
+        <span aria-hidden>−{offer.discountPct} %</span>
+        <span className="sr-only">con {offer.discountPct} % de descuento</span>
+      </Badge>
+    </Link>
   );
 }
 
@@ -152,20 +208,23 @@ export function UpgradeCard({ upgrade, hasPlans }: { upgrade: PackUpgrade; hasPl
         <Package className="text-muted-foreground mt-1 size-6 shrink-0" aria-hidden />
         <div className="flex flex-col gap-1">
           <h2 id="completa-pack" className="font-display text-display-3">
-            Pack completo
+            Pack completo{upgrade.level ? ` ${purchaseLevelLabel(upgrade.level)}` : ""}
           </h2>
           <p className="text-muted-foreground text-sm">
-            {hasPlans
-              ? "Todos los planes en uno. El precio ya descuenta lo que pagaste por los tuyos."
+            {upgrade.level
+              ? `Los 4 deportes en nivel ${purchaseLevelLabel(upgrade.level)}.`
               : "Todos los planes en uno."}
+            {hasPlans ? " El precio ya descuenta lo que pagaste por los tuyos de ese nivel." : null}
             {upgrade.months
-              ? ` Acceso por ${formatMonths(upgrade.months)}; al pagar puedes elegir otra duración.`
+              ? ` Acceso por ${formatMonths(upgrade.months)}; al pagar puedes elegir otra duración${
+                  upgrade.level ? " u otro nivel" : ""
+                }.`
               : null}
           </p>
         </div>
       </div>
       <Link
-        href={checkoutPath(upgrade.productSlug, upgrade.months)}
+        href={checkoutPath(upgrade.productSlug, upgrade.months, upgrade.level)}
         className={cn(buttonVariants({ variant: "cta" }), "w-full shrink-0 sm:w-auto")}
       >
         Completa el pack por {formatCop(upgrade.totalCop)}
@@ -204,10 +263,20 @@ export function LockedPlanCard({ plan }: { plan: LockedPlan }) {
   );
 }
 
-function TrainLink({ slug, name, className }: { slug: string; name: string; className?: string }) {
+function TrainLink({
+  slug,
+  name,
+  level = null,
+  className,
+}: {
+  slug: string;
+  name: string;
+  level?: PurchaseLevel | null;
+  className?: string;
+}) {
   return (
     <Link
-      href={planPath(slug)}
+      href={planPath(slug, level)}
       className={cn(buttonVariants({ variant: "default" }), "w-full sm:w-auto", className)}
     >
       Entrenar<span className="sr-only"> {name}</span>

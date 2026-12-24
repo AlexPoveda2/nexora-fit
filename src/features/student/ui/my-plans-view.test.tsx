@@ -76,19 +76,18 @@ it("un plan personalizado pendiente dice que Sam lo está armando, sin entrenar 
 it("muestra los planes comprados con progreso y vencimiento", async () => {
   setup();
 
-  const boxeo = await screen.findByRole("article", { name: "Boxeo" });
+  const boxeo = await screen.findByRole("article", { name: "Boxeo Básico" });
   expect(within(boxeo).getByText("5 de 24 días")).toBeInTheDocument();
-  expect(within(boxeo).getByRole("progressbar", { name: "Avance en Boxeo" })).toHaveAttribute(
-    "aria-valuenow",
-    "21",
-  );
+  expect(
+    within(boxeo).getByRole("progressbar", { name: "Avance en Boxeo Básico" }),
+  ).toHaveAttribute("aria-valuenow", "21");
   // `expires_at` es exclusivo: 2027-10-23 a medianoche de Colombia → el último día es el 22 (#179).
   expect(
     within(boxeo).getByText(`Vence el ${formatDate("2027-10-22T12:00:00-05:00")}`),
   ).toBeInTheDocument();
-  expect(within(boxeo).getByRole("link", { name: "Entrenar Boxeo" })).toHaveAttribute(
+  expect(within(boxeo).getByRole("link", { name: "Entrenar Boxeo Básico" })).toHaveAttribute(
     "href",
-    "/mis-planes/boxeo",
+    "/mis-planes/boxeo?nivel=basico",
   );
 });
 
@@ -242,7 +241,7 @@ it("sin planes propios muestra el estado vacío, y sigue el acceso directo", asy
 it("sin acceso directo no muestra su tarjeta", async () => {
   setup(new FakeStudentRepository({ overview: { ...sampleOverview, directAccess: null } }));
 
-  await screen.findByRole("article", { name: "Boxeo" });
+  await screen.findByRole("article", { name: "Boxeo Básico" });
   expect(screen.queryByRole("article", { name: "Habla con Sam" })).not.toBeInTheDocument();
 });
 
@@ -263,7 +262,7 @@ it("si falla, muestra el error y reintenta", async () => {
   );
   await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
 
-  expect(await screen.findByRole("article", { name: "Boxeo" })).toBeInTheDocument();
+  expect(await screen.findByRole("article", { name: "Boxeo Básico" })).toBeInTheDocument();
   expect(student.callsTo("overview")).toHaveLength(3);
 });
 
@@ -289,13 +288,13 @@ it("«Vence en N días» cuenta hasta el último día, no hasta ends_at (#179)",
       {
         ...sampleOverview.ownedPlans[0]!,
         expiresAt,
-        renewal: { productSlug: "plan-boxeo", months: null },
+        renewal: { productSlug: "plan-boxeo", months: null, level: "basic" },
       },
     ],
   };
   setup(new FakeStudentRepository({ overview }));
 
-  const boxeo = await screen.findByRole("article", { name: "Boxeo" });
+  const boxeo = await screen.findByRole("article", { name: "Boxeo Básico" });
   expect(within(boxeo).getByText("Vence mañana")).toBeInTheDocument();
   expect(
     within(boxeo).getByText(`Vence el ${formatDate(new Date(now + 86_400_000).toISOString())}`),
@@ -310,21 +309,21 @@ it("un plan por vencer avisa cuántos días le quedan y lleva a renovarlo con su
       {
         ...sampleOverview.ownedPlans[0]!,
         expiresAt,
-        renewal: { productSlug: "plan-boxeo", months: 3 },
+        renewal: { productSlug: "plan-boxeo", months: 3, level: "basic" },
       },
       sampleOverview.ownedPlans[1]!,
     ],
   };
   setup(new FakeStudentRepository({ overview }));
 
-  const boxeo = await screen.findByRole("article", { name: "Boxeo" });
+  const boxeo = await screen.findByRole("article", { name: "Boxeo Básico" });
   expect(within(boxeo).getByText("Vence en 5 días")).toBeInTheDocument();
-  expect(within(boxeo).getByRole("link", { name: "Renovar Boxeo" })).toHaveAttribute(
+  expect(within(boxeo).getByRole("link", { name: "Renovar Boxeo Básico" })).toHaveAttribute(
     "href",
-    "/checkout/plan-boxeo?meses=3",
+    "/checkout/plan-boxeo?meses=3&nivel=basico",
   );
   // Sin `renewal`, ni insignia ni botón.
-  const calistenia = screen.getByRole("article", { name: "Calistenia" });
+  const calistenia = screen.getByRole("article", { name: "Calistenia Intermedio" });
   expect(within(calistenia).queryByRole("link", { name: /Renovar/ })).not.toBeInTheDocument();
 });
 
@@ -333,15 +332,15 @@ it("ofrece completar el pack por el total de la API", async () => {
     new FakeStudentRepository({
       overview: {
         ...sampleOverview,
-        packUpgrade: { productSlug: "pack-completo", totalCop: 80_000, months: 12 },
+        packUpgrade: { productSlug: "pack-completo", totalCop: 80_000, months: 12, level: "basic" },
       },
     }),
   );
 
-  const card = await screen.findByRole("article", { name: "Pack completo" });
+  const card = await screen.findByRole("article", { name: "Pack completo Básico" });
   expect(
     within(card).getByRole("link", { name: /Completa el pack por \$\s80\.000/ }),
-  ).toHaveAttribute("href", "/checkout/pack-completo?meses=12");
+  ).toHaveAttribute("href", "/checkout/pack-completo?meses=12&nivel=basico");
   expect(within(card).getByText(/ya descuenta lo que pagaste/)).toBeInTheDocument();
   expect(
     within(card).getByText(/Acceso por 1 año; al pagar puedes elegir otra duración/),
@@ -351,6 +350,80 @@ it("ofrece completar el pack por el total de la API", async () => {
 it("sin `pack_upgrade` no hay tarjeta del pack", async () => {
   setup(new FakeStudentRepository({ overview: { ...sampleOverview, packUpgrade: null } }));
 
-  await screen.findByRole("article", { name: "Boxeo" });
+  await screen.findByRole("article", { name: "Boxeo Básico" });
   expect(screen.queryByRole("article", { name: "Pack completo" })).not.toBeInTheDocument();
+});
+
+describe("niveles (politicas.md NIV-1, NIV-4, NIV-6)", () => {
+  const boxeo = sampleOverview.ownedPlans[0]!;
+
+  it("una tarjeta por nivel comprado, con su insignia; Entrenar abre ese nivel", async () => {
+    const overview: Overview = {
+      ...sampleOverview,
+      ownedPlans: [
+        boxeo,
+        { ...boxeo, level: "intermediate", progress: { completedDays: 1, totalDays: 5 } },
+      ],
+    };
+    setup(new FakeStudentRepository({ overview }));
+
+    const basic = await screen.findByRole("article", { name: "Boxeo Básico" });
+    const intermediate = screen.getByRole("article", { name: "Boxeo Intermedio" });
+    expect(within(intermediate).getByText("1 de 5 días")).toBeInTheDocument();
+    expect(within(basic).getByRole("link", { name: "Entrenar Boxeo Básico" })).toHaveAttribute(
+      "href",
+      "/mis-planes/boxeo?nivel=basico",
+    );
+    expect(
+      within(intermediate).getByRole("link", { name: "Entrenar Boxeo Intermedio" }),
+    ).toHaveAttribute("href", "/mis-planes/boxeo?nivel=intermedio");
+  });
+
+  it("lo comprado antes de los niveles dice «Básico e Intermedio» y abre el plan sin nivel", async () => {
+    const overview: Overview = { ...sampleOverview, ownedPlans: [{ ...boxeo, level: null }] };
+    setup(new FakeStudentRepository({ overview }));
+
+    const card = await screen.findByRole("article", { name: "Boxeo Básico e Intermedio" });
+    expect(within(card).getByRole("link", { name: /^Entrenar/ })).toHaveAttribute(
+      "href",
+      "/mis-planes/boxeo",
+    );
+  });
+
+  it("en el Básico ofrece «Sube a Intermedio −20 %» hacia el checkout del Intermedio", async () => {
+    const overview: Overview = {
+      ...sampleOverview,
+      ownedPlans: [{ ...boxeo, levelUp: { productSlug: "plan-boxeo", discountPct: 20 } }],
+    };
+    setup(new FakeStudentRepository({ overview }));
+
+    const card = await screen.findByRole("article", { name: "Boxeo Básico" });
+    const link = within(card).getByRole("link", {
+      name: "Sube a Intermedio en Boxeo con 20 % de descuento",
+    });
+    expect(link).toHaveAttribute("href", "/checkout/plan-boxeo?nivel=intermedio");
+    // Se ve «−20 %»; el lector de pantalla oye «con 20 % de descuento».
+    expect(within(link).getByText("−20 %")).toHaveAttribute("aria-hidden");
+  });
+
+  it("la renovación de lo de antes de los niveles no lleva nivel: se elige en el checkout", async () => {
+    const overview: Overview = {
+      ...sampleOverview,
+      ownedPlans: [
+        {
+          ...boxeo,
+          level: null,
+          expiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+          renewal: { productSlug: "plan-boxeo", months: 3, level: null },
+        },
+      ],
+    };
+    setup(new FakeStudentRepository({ overview }));
+
+    const card = await screen.findByRole("article", { name: "Boxeo Básico e Intermedio" });
+    expect(within(card).getByRole("link", { name: /^Renovar/ })).toHaveAttribute(
+      "href",
+      "/checkout/plan-boxeo?meses=3",
+    );
+  });
 });

@@ -10,7 +10,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import { firstName, hasNoPlans, type Overview } from "../domain/overview";
+import { firstName, hasNoPlans, ownedPlanKey, type Overview } from "../domain/overview";
 
 import { DirectAccessCard } from "./direct-access-card";
 import { CustomPlanBanner, LockedPlanCard, PlanCard, UpgradeCard } from "./plan-cards";
@@ -95,7 +95,7 @@ function OverviewContent({ overview }: { overview: Overview }) {
             </h2>
             <ul className={GRID}>
               {ownedPlans.map((plan) => (
-                <li key={plan.slug}>
+                <li key={ownedPlanKey(plan)}>
                   <PlanCard plan={plan} />
                 </li>
               ))}

@@ -5,7 +5,8 @@ import { AppError } from "@/shared/domain/errors";
 import { HttpStudentRepository } from "./http-student-repository";
 
 // Prueba de contrato (guía front §11.2): respuesta real de `GET /me/overview` en la API local de
-// develop (llave con Boxeo y Calistenia, un personalizado y el acceso directo).
+// develop (llave con Boxeo y Calistenia, un personalizado y el acceso directo), con los niveles
+// de back #280 y #283: Boxeo Básico ofrece subir a Intermedio.
 const overviewResponse = {
   student: { name: "Laura Gómez", public_id: "FRLAU2" },
   custom_plans: [
@@ -27,6 +28,8 @@ const overviewResponse = {
       renewal: null,
       progress: { completed_days: 0, total_days: 1 },
       unlock: null,
+      level: "basic",
+      level_up: { product_slug: "plan-boxeo", discount_pct: 20 },
     },
     {
       slug: "gimnasio",
@@ -36,6 +39,8 @@ const overviewResponse = {
       renewal: null,
       progress: null,
       unlock: { product_slug: "plan-gimnasio", price_cop: 160000 },
+      level: null,
+      level_up: null,
     },
     {
       slug: "running",
@@ -47,7 +52,7 @@ const overviewResponse = {
       unlock: null,
     },
   ],
-  pack_upgrade: { product_slug: "pack-completo", total_cop: 240000, months: 12 },
+  pack_upgrade: { product_slug: "pack-completo", total_cop: 240000, months: 12, level: "basic" },
   direct_access: { active: true, days_left: 3, questionnaire_completed: false },
 };
 
@@ -73,9 +78,11 @@ it("overview pide GET /me/overview y separa los planes comprados de los bloquead
       {
         slug: "boxeo",
         name: "Boxeo",
+        level: "basic",
         expiresAt: "2026-12-14T00:05:50.428005Z",
         renewal: null,
         progress: { completedDays: 0, totalDays: 1 },
+        levelUp: { productSlug: "plan-boxeo", discountPct: 20 },
       },
     ],
     lockedPlans: [
@@ -86,8 +93,39 @@ it("overview pide GET /me/overview y separa los planes comprados de los bloquead
       },
       { slug: "running", name: "Running", unlock: null },
     ],
-    packUpgrade: { productSlug: "pack-completo", totalCop: 240_000, months: 12 },
+    packUpgrade: { productSlug: "pack-completo", totalCop: 240_000, months: 12, level: "basic" },
     directAccess: { active: true, daysLeft: 3, questionnaireCompleted: false },
+  });
+});
+
+it("un plan sale una vez por nivel; lo de antes de los niveles (NIV-6) va sin nivel", async () => {
+  const [boxeo] = overviewResponse.plans;
+  const get = jest.fn().mockResolvedValue({
+    data: {
+      ...overviewResponse,
+      plans: [
+        { ...boxeo, level: null, level_up: null },
+        {
+          ...boxeo,
+          level: "intermediate",
+          level_up: null,
+          renewal: { product_slug: "plan-boxeo", months: 3, level: "intermediate" },
+        },
+      ],
+    },
+  });
+  const repo = new HttpStudentRepository({ get } as unknown as AxiosInstance);
+
+  const { ownedPlans } = await repo.overview();
+
+  expect(ownedPlans.map((plan) => [plan.slug, plan.level, plan.levelUp])).toEqual([
+    ["boxeo", null, null],
+    ["boxeo", "intermediate", null],
+  ]);
+  expect(ownedPlans[1]?.renewal).toEqual({
+    productSlug: "plan-boxeo",
+    months: 3,
+    level: "intermediate",
   });
 });
 
@@ -115,7 +153,11 @@ it("mapea la renovación cuando llega", async () => {
 
   const overview = await repo.overview();
 
-  expect(overview.ownedPlans[0]?.renewal).toEqual({ productSlug: "plan-boxeo", months: 3 });
+  expect(overview.ownedPlans[0]?.renewal).toEqual({
+    productSlug: "plan-boxeo",
+    months: 3,
+    level: null,
+  });
 });
 
 it("falla si un plan comprado llega sin vencimiento o progreso, en vez de inventarlos", async () => {

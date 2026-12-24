@@ -7,6 +7,7 @@ import { FakePlaybackRepository } from "@/test/fakes/fake-playback-repository";
 import {
   FakeStudentRepository,
   sampleLevels,
+  sampleOverview,
   samplePlans,
 } from "@/test/fakes/fake-student-repository";
 import { renderWithContainer } from "@/test/render";
@@ -19,10 +20,18 @@ beforeAll(() => {
   HTMLMediaElement.prototype.play = jest.fn().mockResolvedValue(undefined);
 });
 
-function setup(slug = "boxeo", student = new FakeStudentRepository()) {
+function setup(
+  slug = "boxeo",
+  student = new FakeStudentRepository(),
+  initialLevel: "basic" | "intermediate" | null = null,
+) {
   const playback = new FakePlaybackRepository();
   const mediaEngine = new FakeMediaEngine();
-  renderWithContainer(<PlanView slug={slug} />, { student, playback, mediaEngine });
+  renderWithContainer(<PlanView slug={slug} initialLevel={initialLevel} />, {
+    student,
+    playback,
+    mediaEngine,
+  });
   return { student, playback };
 }
 
@@ -258,16 +267,20 @@ it("sin acceso, si /me/overview falla, «Desbloquear» lleva a los planes", asyn
   );
 });
 
-it("si el nivel responde 403, muestra «Desbloquear» en vez de un error sin salida", async () => {
+it("si el nivel responde 403, ofrece comprar ese nivel en vez de un error sin salida (NIV-1)", async () => {
   const student = new FakeStudentRepository({
     errors: { level: [new AppError("NO_ACCESS", 403)] },
   });
   setup("boxeo", student);
 
   expect(
-    await screen.findByRole("heading", { level: 2, name: "No tienes acceso a este plan" }),
+    await screen.findByRole("heading", { level: 2, name: "No tienes el nivel Básico" }),
   ).toBeInTheDocument();
-  expect(await screen.findByRole("link", { name: "Desbloquear" })).toBeInTheDocument();
+  // El overview de ejemplo no dice el producto de Boxeo: se ofrece en la página del deporte.
+  expect(await screen.findByRole("link", { name: "Comprar Básico" })).toHaveAttribute(
+    "href",
+    "/planes/boxeo",
+  );
   expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
 });
 
@@ -290,15 +303,14 @@ it("muestra el avance de este plan y el de los demás, con enlace a cada uno", a
   const progress = await screen.findByRole("region", { name: "Tu progreso" });
   expect(await within(progress).findByText("21 %")).toBeInTheDocument();
   expect(within(progress).getByText("5 de 24 días")).toBeInTheDocument();
-  expect(within(progress).getByRole("progressbar", { name: "Avance en Boxeo" })).toHaveAttribute(
-    "aria-valuenow",
-    "21",
-  );
+  expect(
+    within(progress).getByRole("progressbar", { name: "Avance en Boxeo · Básico" }),
+  ).toHaveAttribute("aria-valuenow", "21");
   const others = within(progress).getByRole("heading", { name: "Tus otros planes" });
   expect(others).toBeInTheDocument();
   expect(within(progress).getByRole("link", { name: /^Calistenia/ })).toHaveAttribute(
     "href",
-    "/mis-planes/calistenia",
+    "/mis-planes/calistenia?nivel=intermedio",
   );
   expect(within(progress).queryByRole("link", { name: /^Boxeo/ })).not.toBeInTheDocument();
 });
@@ -313,7 +325,7 @@ it("en un personalizado, su avance sale de su nivel y debajo van los planes est�
   ).toBeInTheDocument();
   expect(within(progress).getByRole("link", { name: /^Boxeo/ })).toHaveAttribute(
     "href",
-    "/mis-planes/boxeo",
+    "/mis-planes/boxeo?nivel=basico",
   );
 });
 
@@ -336,4 +348,66 @@ it("enlaza a la biblioteca de técnicas del plan", async () => {
     "href",
     "/mis-planes/boxeo/tecnicas",
   );
+});
+
+describe("niveles (politicas.md NIV-1, NIV-4)", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  // Boxeo con solo el Básico: la API solo trae los niveles comprados y ofrece subir.
+  const onlyBasic = () =>
+    new FakeStudentRepository({
+      plans: samplePlans.map((plan) =>
+        plan.slug === "boxeo"
+          ? { ...plan, levels: plan.levels.filter((level) => level.level === "basic") }
+          : plan,
+      ),
+      overview: {
+        ...sampleOverview,
+        ownedPlans: sampleOverview.ownedPlans.map((plan) =>
+          plan.slug === "boxeo"
+            ? { ...plan, levelUp: { productSlug: "plan-boxeo", discountPct: 20 } }
+            : plan,
+        ),
+      },
+    });
+
+  it("con ?nivel=intermedio abre el Intermedio", async () => {
+    setup("boxeo", new FakeStudentRepository(), "intermediate");
+
+    await screen.findByRole("article", { name: "Día 1 · Defensas" });
+    expect(levelButton("Intermedio")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("al cambiar de nivel lo deja en ?nivel=", async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await screen.findByRole("article", { name: "Día 2 · Combinaciones" });
+    await user.click(levelButton("Intermedio"));
+
+    expect(window.location.search).toBe("?nivel=intermedio");
+  });
+
+  it("con solo el Básico no hay selector y ofrece «Sube a Intermedio» con su descuento", async () => {
+    setup("boxeo", onlyBasic());
+
+    await screen.findByRole("article", { name: "Día 2 · Combinaciones" });
+    expect(screen.queryByRole("group", { name: "Nivel" })).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", {
+        name: "Sube a Intermedio en Boxeo con 20 % de descuento",
+      }),
+    ).toHaveAttribute("href", "/checkout/plan-boxeo?nivel=intermedio");
+  });
+
+  it("con ?nivel= de un nivel que no compró, abre el que tiene y ofrece comprar ese", async () => {
+    setup("boxeo", onlyBasic(), "intermediate");
+
+    await screen.findByRole("article", { name: "Día 2 · Combinaciones" });
+    expect(screen.getByText(/No tienes el nivel Intermedio/)).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Comprar Intermedio" })).toHaveAttribute(
+      "href",
+      "/checkout/plan-boxeo?nivel=intermedio",
+    );
+  });
 });
