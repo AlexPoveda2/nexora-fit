@@ -91,6 +91,11 @@
   --warning: #fbbf24;
 }
 
+/* 3b. Radio del área «panel»: el `--radius` de toda la página mientras el área está montada */
+:root:has(.area-panel) {
+  --radius: 0.75rem;
+}
+
 /* 4. Utilidades de Tailwind a partir de los tokens (bg-cta, text-price, text-muted-foreground…) */
 @theme inline {
   --font-display: var(--font-bebas-neue);

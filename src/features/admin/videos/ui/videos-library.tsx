@@ -32,7 +32,7 @@ export function VideosLibrary() {
         {/* En celular, el título ya está en la barra superior de AdminShell. */}
         <h1 className="font-display text-display-2 tracking-[0.01em] max-lg:sr-only">Videos</h1>
         <div className="flex w-full gap-3 lg:w-auto">
-          <Button asChild className="flex-1 lg:flex-none">
+          <Button asChild variant="cta" className="flex-1 lg:flex-none">
             <Link href={NEW_VIDEO_PATH}>
               <Plus aria-hidden />
               Registrar video
