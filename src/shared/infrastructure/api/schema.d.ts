@@ -533,6 +533,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sales Report
+         * @description Las gráficas del dashboard (issue #281): 30 días por día, 13 semanas
+         *     por semana o 12 meses por mes, en hora de Colombia.
+         */
+        get: operations["get_sales_report_api_v1_admin_dashboard_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders": {
         parameters: {
             query?: never;
@@ -1518,6 +1539,15 @@ export interface components {
             expiration_time: string;
             customer_data: components["schemas"]["WidgetCustomerDataSchema"];
         };
+        /** CitySalesSchema */
+        CitySalesSchema: {
+            /** City */
+            city: string | null;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
+        };
         /**
          * CompleteUploadRequest
          * @description El `upload_id` que devolvió `POST /upload`: así una pestaña vieja no
@@ -1534,6 +1564,17 @@ export interface components {
         CopyFromRequest: {
             /** Copy From */
             copy_from?: string | null;
+        };
+        /** CountrySalesSchema */
+        CountrySalesSchema: {
+            /** Country */
+            country: string | null;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
+            /** Cities */
+            cities: components["schemas"]["CitySalesSchema"][];
         };
         /** CreateCategoryRequest */
         CreateCategoryRequest: {
@@ -1797,6 +1838,15 @@ export interface components {
             access_days: number;
             /** Price Cop */
             price_cop: number;
+        };
+        /** DurationSalesSchema */
+        DurationSalesSchema: {
+            /** Months */
+            months: number | null;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
         };
         /** ExerciseContentRequest */
         ExerciseContentRequest: {
@@ -2100,6 +2150,15 @@ export interface components {
             outcome: string;
             /** Weeks */
             weeks: components["schemas"]["WeekResponse"][];
+        };
+        /** LevelSalesSchema */
+        LevelSalesSchema: {
+            /** Level */
+            level: ("basic" | "intermediate") | null;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
         };
         /**
          * LevelUpOfferSchema
@@ -2659,6 +2718,14 @@ export interface components {
             /** Options */
             options: components["schemas"]["DurationPriceSchema"][];
         };
+        /** ProductSalesSchema */
+        ProductSalesSchema: {
+            product: components["schemas"]["ReportProductSchema"] | null;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
+        };
         /** PublicPlanResponse */
         PublicPlanResponse: {
             /** Slug */
@@ -2870,6 +2937,23 @@ export interface components {
             /** Price Cop */
             price_cop?: number | null;
         };
+        /** ReportProductSchema */
+        ReportProductSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "plan" | "pack" | "direct_access" | "custom";
+        };
         /** ResendCodeResponse */
         ResendCodeResponse: {
             /** Email */
@@ -2894,6 +2978,23 @@ export interface components {
             /** Unknown Video Ids */
             unknown_video_ids: string[];
         };
+        /** SalesBucketSchema */
+        SalesBucketSchema: {
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+            /** Count */
+            count: number;
+            /** Total Cop */
+            total_cop: number;
+        };
         /** SalesDashboardResponse */
         SalesDashboardResponse: {
             /** Timezone */
@@ -2907,6 +3008,41 @@ export interface components {
             direct_access_active: number;
             /** Awaiting Authorization */
             awaiting_authorization: number;
+        };
+        /** SalesReportResponse */
+        SalesReportResponse: {
+            /** Timezone */
+            timezone: string;
+            /**
+             * Range
+             * @enum {string}
+             */
+            range: "30d" | "13w" | "12m";
+            /**
+             * Granularity
+             * @enum {string}
+             */
+            granularity: "day" | "week" | "month";
+            current: components["schemas"]["SalesTotalSchema"];
+            previous: components["schemas"]["SalesTotalSchema"];
+            /** Series */
+            series: components["schemas"]["SalesBucketSchema"][];
+            /** By Product */
+            by_product: components["schemas"]["ProductSalesSchema"][];
+            /** By Level */
+            by_level: components["schemas"]["LevelSalesSchema"][];
+            /** By Duration */
+            by_duration: components["schemas"]["DurationSalesSchema"][];
+            /** New Students */
+            new_students: number;
+            /** Students Total */
+            students_total: number;
+            /** Orders By Status */
+            orders_by_status: {
+                [key: string]: number;
+            };
+            /** By Location */
+            by_location: components["schemas"]["CountrySalesSchema"][];
         };
         /** SalesTotalSchema */
         SalesTotalSchema: {
@@ -4322,6 +4458,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesDashboardResponse"];
+                };
+            };
+        };
+    };
+    get_sales_report_api_v1_admin_dashboard_report_get: {
+        parameters: {
+            query?: {
+                range?: "30d" | "13w" | "12m";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

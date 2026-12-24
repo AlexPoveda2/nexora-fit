@@ -47,7 +47,117 @@ const dashboardResponse = {
   awaiting_authorization: 2,
 };
 
+// Respuesta real de `GET /admin/dashboard/report?range=13w` (API de la rama, recortada).
+const reportResponse = {
+  timezone: "America/Bogota",
+  range: "13w",
+  granularity: "week",
+  current: {
+    count: 24,
+    total_cop: 1465000,
+    since: "2026-09-28T00:00:00-05:00",
+    until: "2026-12-28T00:00:00-05:00",
+  },
+  previous: {
+    count: 17,
+    total_cop: 1580000,
+    since: "2026-06-29T00:00:00-05:00",
+    until: "2026-09-28T00:00:00-05:00",
+  },
+  series: [
+    {
+      since: "2026-09-28T00:00:00-05:00",
+      until: "2026-10-05T00:00:00-05:00",
+      count: 2,
+      total_cop: 50000,
+    },
+  ],
+  by_product: [
+    {
+      product: {
+        id: "3db4b67e-cb35-43dc-a1c6-8284d7bda656",
+        slug: "plan-calistenia",
+        name: "Plan Calistenia",
+        type: "plan",
+      },
+      count: 10,
+      total_cop: 520000,
+    },
+    { product: null, count: 1, total_cop: 25000 },
+  ],
+  by_level: [
+    { level: "basic", count: 10, total_cop: 605000 },
+    { level: null, count: 1, total_cop: 160000 },
+  ],
+  by_duration: [
+    { months: 1, count: 15, total_cop: 405000 },
+    { months: null, count: 1, total_cop: 90000 },
+  ],
+  new_students: 20,
+  students_total: 59,
+  orders_by_status: { expired: 3, declined: 4, approved: 24 },
+};
+
 describe("HttpDashboardRepository", () => {
+  it("pide el reporte del rango y lo mapea a camelCase", async () => {
+    const get = jest.fn().mockResolvedValue({ data: reportResponse });
+    const repo = new HttpDashboardRepository({ get } as unknown as AxiosInstance);
+
+    const report = await repo.report("13w");
+
+    expect(get).toHaveBeenCalledWith("/api/v1/admin/dashboard/report", {
+      params: { range: "13w" },
+    });
+    expect(report).toEqual({
+      range: "13w",
+      granularity: "week",
+      current: {
+        count: 24,
+        totalCop: 1465000,
+        since: "2026-09-28T00:00:00-05:00",
+        until: "2026-12-28T00:00:00-05:00",
+      },
+      previous: {
+        count: 17,
+        totalCop: 1580000,
+        since: "2026-06-29T00:00:00-05:00",
+        until: "2026-09-28T00:00:00-05:00",
+      },
+      series: [
+        {
+          since: "2026-09-28T00:00:00-05:00",
+          until: "2026-10-05T00:00:00-05:00",
+          count: 2,
+          totalCop: 50000,
+        },
+      ],
+      byProduct: [
+        {
+          product: {
+            id: "3db4b67e-cb35-43dc-a1c6-8284d7bda656",
+            slug: "plan-calistenia",
+            name: "Plan Calistenia",
+            type: "plan",
+          },
+          count: 10,
+          totalCop: 520000,
+        },
+        { product: null, count: 1, totalCop: 25000 },
+      ],
+      byLevel: [
+        { level: "basic", count: 10, totalCop: 605000 },
+        { level: null, count: 1, totalCop: 160000 },
+      ],
+      byDuration: [
+        { months: 1, count: 15, totalCop: 405000 },
+        { months: null, count: 1, totalCop: 90000 },
+      ],
+      newStudents: 20,
+      studentsTotal: 59,
+      ordersByStatus: { expired: 3, declined: 4, approved: 24 },
+    });
+  });
+
   it("pide el inicio del panel y lo mapea a camelCase", async () => {
     const get = jest.fn().mockResolvedValue({ data: dashboardResponse });
     const repo = new HttpDashboardRepository({ get } as unknown as AxiosInstance);

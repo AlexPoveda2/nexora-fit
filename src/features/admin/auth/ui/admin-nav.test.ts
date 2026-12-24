@@ -15,7 +15,7 @@ describe("isActive", () => {
 
 describe("sectionTitle", () => {
   it("es la etiqueta de la sección activa, también de las de «Más»", () => {
-    expect(sectionTitle("/admin")).toBe("Inicio");
+    expect(sectionTitle("/admin")).toBe("Dashboard");
     expect(sectionTitle("/admin/videos/BOX-GOL-001")).toBe("Videos");
     expect(sectionTitle("/admin/acceso-directo")).toBe("Acceso directo");
     expect(sectionTitle("/admin/cuenta")).toBe("Mi cuenta");
