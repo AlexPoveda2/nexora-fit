@@ -20,10 +20,10 @@ export function isNoAccess(error: unknown): boolean {
  * Sin acceso: si el plan se vende (está en «Desbloquea más planes» de /mis-planes), «Desbloquear»
  * lleva a su checkout; si no (personalizado ajeno, slug que no existe), al catálogo.
  *
- * Con `level` (Básico o Intermedio), lo que falta es ese nivel del plan (politicas.md `NIV-1`: se
- * compra cada uno aparte; `GET /me/plans/{slug}/levels/{level}` responde 403): se ofrece comprarlo
- * en el checkout del plan con ese nivel, o en la página del deporte si el overview no dice cuál es
- * el producto.
+ * Con `level` (Básico o Intermedio) de un plan del que tiene el otro nivel y nunca este, lo que
+ * falta es ese nivel (politicas.md `NIV-1`: cada uno se compra aparte; `GET
+ * /me/plans/{slug}/levels/{level}` responde 403): se ofrece comprarlo en el checkout del plan con
+ * ese nivel, o en la página del deporte si el overview no dice cuál es el producto.
  */
 export function NoAccess({
   slug,
@@ -36,7 +36,15 @@ export function NoAccess({
 }) {
   const overview = useOverview();
   const locked = overview.data?.lockedPlans.find((plan) => plan.slug === slug);
-  const purchaseLevel = isPurchaseLevel(level) ? level : null;
+  // Solo si tiene otro nivel de este plan y nunca este (ni lo de antes de los niveles, que da los
+  // dos): entonces lo que falta es comprarlo. Si su acceso venció, el texto de siempre.
+  const owned = overview.data?.ownedPlans.filter((plan) => plan.slug === slug) ?? [];
+  const purchaseLevel =
+    isPurchaseLevel(level) &&
+    owned.length > 0 &&
+    !owned.some((plan) => plan.level === level || plan.level === null)
+      ? level
+      : null;
   const product = overview.data ? planProductSlug(overview.data, slug) : null;
 
   let title = "No tienes acceso a este plan";
@@ -48,7 +56,7 @@ export function NoAccess({
   if (purchaseLevel) {
     const label = purchaseLevelLabel(purchaseLevel);
     title = `No tienes el nivel ${label}`;
-    description = `Cada nivel se compra aparte. Compra el ${label} para ver sus semanas y rutinas.`;
+    description = `Cada nivel se compra aparte. Cómpralo para ver sus semanas y rutinas.`;
     action = `Comprar ${label}`;
     href = product
       ? checkoutPath(product, null, purchaseLevel)

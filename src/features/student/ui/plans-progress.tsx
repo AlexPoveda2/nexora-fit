@@ -42,6 +42,11 @@ type PlansProgressProps = {
   /** El nivel abierto: su avance es el de arriba; el otro nivel, si lo tiene, va con los demás. */
   level?: LevelName | null;
   /**
+   * Abre otro nivel de este mismo plan sin navegar (el enlace solo cambia `?nivel=`, y la página
+   * no se vuelve a montar).
+   */
+  onOpenLevel?: (level: PurchaseLevel) => void;
+  /**
    * Avance del plan abierto si es personalizado: el overview no lo trae (solo los estándar), sale
    * de su único nivel. `undefined` mientras carga.
    */
@@ -60,6 +65,7 @@ export function PlansProgress({
   slug,
   name,
   level = null,
+  onOpenLevel,
   customProgress,
   customLoading = false,
   className,
@@ -97,11 +103,18 @@ export function PlansProgress({
         <div className="flex flex-col gap-1 border-t pt-4">
           <h3 className="text-sm font-semibold">Tus otros planes</h3>
           <ul className="-mx-2 grid grid-cols-2 gap-x-2 xl:grid-cols-1">
-            {others.map((row) => (
-              <li key={ownedPlanKey(row)}>
-                <OtherPlan row={row} />
-              </li>
-            ))}
+            {others.map((row) => {
+              // El otro nivel de este mismo plan se abre aquí, sin navegar.
+              const sameLevel = row.slug === slug ? row.level : null;
+              return (
+                <li key={ownedPlanKey(row)}>
+                  <OtherPlan
+                    row={row}
+                    onOpen={sameLevel && onOpenLevel ? () => onOpenLevel(sameLevel) : undefined}
+                  />
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
@@ -140,12 +153,20 @@ function CurrentPlan({ row }: { row: Row }) {
   );
 }
 
-function OtherPlan({ row }: { row: Row }) {
+function OtherPlan({ row, onOpen }: { row: Row; onOpen?: () => void }) {
   const percent = progressPercent(row.progress);
   const label = progressLabel(row.progress);
   return (
     <Link
       href={planPath(row.slug, row.level)}
+      onClick={
+        onOpen
+          ? (event) => {
+              event.preventDefault();
+              onOpen();
+            }
+          : undefined
+      }
       className="hover:bg-accent focus-visible:ring-ring flex min-h-11 flex-col gap-1.5 rounded-md px-2 py-2 outline-none focus-visible:ring-2"
     >
       <span className="flex items-baseline justify-between gap-3 text-sm">

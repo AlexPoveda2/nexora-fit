@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Clapperboard, ClipboardList, Lock } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   isPurchaseLevel,
@@ -86,7 +86,7 @@ function BackLink() {
 }
 
 /** Deja el nivel abierto en `?nivel=`, sin navegar: al recargar se abre el mismo. */
-function rememberLevel(level: LevelName | null) {
+function rememberLevel(level: LevelName) {
   if (!isPurchaseLevel(level)) return;
   const url = new URL(window.location.href);
   url.searchParams.set("nivel", levelParam(level));
@@ -101,10 +101,18 @@ function PlanContent({ plan, initialLevel }: { plan: MyPlan; initialLevel: Purch
   const missing =
     !plan.custom && initialLevel !== null && !owns(initialLevel) ? initialLevel : null;
   const [level, setLevel] = useState<LevelName | null>(first);
-  useEffect(() => {
-    // Solo al cambiar de nivel con el selector: un `?nivel=` que no tiene queda tal cual.
-    if (level !== first) rememberLevel(level);
-  }, [level, first]);
+  // Un enlace a otro `?nivel=` del mismo plan no vuelve a montar la página: se abre ese nivel.
+  const [shownInitial, setShownInitial] = useState(initialLevel);
+  if (initialLevel !== shownInitial) {
+    setShownInitial(initialLevel);
+    if (owns(initialLevel)) setLevel(initialLevel);
+  }
+  // Elegido aquí (selector o «Tus otros planes»): queda en la URL para que al recargar se abra.
+  // Un `?nivel=` que no tiene queda tal cual hasta que elija otro.
+  const choose = (next: LevelName) => {
+    setLevel(next);
+    rememberLevel(next);
+  };
   const overview = useOverview();
   // «Sube a Intermedio» (`NIV-4`): la API lo ofrece en el Básico si no tiene el Intermedio.
   const levelUp =
@@ -145,6 +153,7 @@ function PlanContent({ plan, initialLevel }: { plan: MyPlan; initialLevel: Purch
           slug={plan.slug}
           name={plan.name}
           level={level}
+          onOpenLevel={choose}
           customProgress={customProgress}
           customLoading={plan.custom && customLevel.isPending}
           className="lg:col-start-2 lg:row-start-1 lg:mb-6 xl:sticky xl:top-24 xl:col-start-3 xl:mb-0"
@@ -167,7 +176,7 @@ function PlanContent({ plan, initialLevel }: { plan: MyPlan; initialLevel: Purch
               plan.levels.length > 1 || levelUp ? (
                 <>
                   {plan.levels.length > 1 ? (
-                    <LevelPicker levels={plan.levels} value={level} onChange={setLevel} />
+                    <LevelPicker levels={plan.levels} value={level} onChange={choose} />
                   ) : null}
                   {levelUp ? <LevelUpLink offer={levelUp} planName={plan.name} /> : null}
                 </>
