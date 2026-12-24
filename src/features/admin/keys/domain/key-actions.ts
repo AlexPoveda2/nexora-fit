@@ -1,4 +1,5 @@
 import { AppError } from "@/shared/domain/errors";
+import type { PurchaseLevel } from "@/shared/domain/purchase-levels";
 
 import type { KeySummary } from "./key";
 
@@ -73,12 +74,23 @@ export const courtesyPlans = (plans: readonly PlanOption[], keyId: string) =>
 
 export type CourtesyType = "plan" | "direct_access";
 
-export type CourtesyInput = { type: CourtesyType; planId: string | null; days: number };
+export type CourtesyInput = {
+  type: CourtesyType;
+  /** El plan elegido; `null` en el acceso directo. */
+  plan: PlanOption | null;
+  /** Obligatorio en un plan estándar (politicas.md `NIV-1`); `null` en lo demás. */
+  level: PurchaseLevel | null;
+  days: number;
+};
+
+/** Un plan estándar se da en un nivel; el personalizado y el acceso directo no tienen niveles. */
+export const courtesyNeedsLevel = (type: CourtesyType, plan: PlanOption | null) =>
+  type === "plan" && plan !== null && !plan.isCustom;
 
 export const COURTESY_DAYS_MIN = 1;
 export const COURTESY_DAYS_MAX = 730;
 
-export type CourtesyField = "planId" | "days";
+export type CourtesyField = "planId" | "level" | "days";
 
 export class InvalidCourtesyError extends AppError {
   constructor(readonly field: CourtesyField) {
@@ -87,9 +99,15 @@ export class InvalidCourtesyError extends AppError {
   }
 }
 
-/** Un plan si es de plan (no en el acceso directo) y de 1 a 730 días enteros. */
+/**
+ * Un plan si es de plan (no en el acceso directo), su nivel si es estándar y de 1 a 730 días
+ * enteros. Lo que no aplica (el plan en el acceso directo, el nivel fuera de un plan estándar) se
+ * quita: la API lo rechaza.
+ */
 export function validateCourtesy(input: CourtesyInput): CourtesyInput {
-  if (input.type === "plan" && !input.planId) throw new InvalidCourtesyError("planId");
+  if (input.type === "plan" && !input.plan) throw new InvalidCourtesyError("planId");
+  const needsLevel = courtesyNeedsLevel(input.type, input.plan);
+  if (needsLevel && !input.level) throw new InvalidCourtesyError("level");
   if (
     !Number.isInteger(input.days) ||
     input.days < COURTESY_DAYS_MIN ||
@@ -97,7 +115,11 @@ export function validateCourtesy(input: CourtesyInput): CourtesyInput {
   ) {
     throw new InvalidCourtesyError("days");
   }
-  return { ...input, planId: input.type === "plan" ? input.planId : null };
+  return {
+    ...input,
+    plan: input.type === "plan" ? input.plan : null,
+    level: needsLevel ? input.level : null,
+  };
 }
 
 // Días de calendario en la hora de Colombia («2026-12-31»), como los pide la API en `until`.
@@ -180,11 +202,19 @@ export function emailTakenBy(error: unknown): string | null {
   return typeof keyId === "string" ? keyId : null;
 }
 
-const COURTESY_FIELDS: Record<string, CourtesyField> = { plan_id: "planId", days: "days" };
+const COURTESY_FIELDS: Record<string, CourtesyField> = {
+  plan_id: "planId",
+  level: "level",
+  days: "days",
+};
 
-/** El campo de la cortesía que rechazó la API (`plan_id` o `days`) o la validación. */
+/**
+ * El campo de la cortesía que rechazó la API (`plan_id`, `level` o `days`) o la validación. Un plan
+ * estándar sin nivel responde `LEVEL_UNAVAILABLE`: también es del nivel.
+ */
 export function rejectedCourtesyField(error: unknown): CourtesyField | null {
   if (error instanceof InvalidCourtesyError) return error.field;
+  if (error instanceof AppError && error.code === "LEVEL_UNAVAILABLE") return "level";
   if (!(error instanceof AppError) || error.code !== "INVALID_ENTITLEMENT") return null;
   const field = detailsOf(error)?.field;
   return typeof field === "string" ? (COURTESY_FIELDS[field] ?? null) : null;

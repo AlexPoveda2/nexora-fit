@@ -1,3 +1,5 @@
+import { purchaseLevelLabel, type PurchaseLevel } from "@/shared/domain/purchase-levels";
+
 // Alumnos del panel (planeación §10, contrato §10.7): buscar una llave y ver lo que soporte necesita
 // para atenderla. El código de acceso nunca llega aquí: la API no lo devuelve.
 
@@ -40,6 +42,11 @@ export type KeyEntitlement = {
   revoked: boolean;
   /** Rige hoy. */
   active: boolean;
+  /**
+   * El nivel que da (politicas.md `NIV-1`). `null`: todos, en lo vendido antes de los niveles
+   * (`NIV-6`), un personalizado o el acceso directo.
+   */
+  level: PurchaseLevel | null;
   /**
    * Plan personalizado pagado que espera a que Sam lo autorice (politicas.md `PER-3`): desde
    * cuándo. Mientras tanto no da acceso y sus fechas son provisionales.
@@ -156,6 +163,30 @@ export function sortEntitlements(
 export function entitlementName(entitlement: KeyEntitlement): string {
   if (entitlement.plan) return entitlement.plan.name;
   return entitlement.type === "direct_access" ? "Acceso directo" : "Acceso";
+}
+
+/**
+ * El nivel de un acceso en palabras: «Básico» o «Intermedio»; «Todos los niveles» en un plan
+ * estándar sin nivel (comprado antes de los niveles, `NIV-6`); `null` en un personalizado o el
+ * acceso directo, que no tienen niveles para elegir.
+ */
+export function entitlementLevelText(
+  entitlement: Pick<KeyEntitlement, "level" | "plan">,
+): string | null {
+  if (entitlement.level) return purchaseLevelLabel(entitlement.level);
+  return entitlement.plan && !entitlement.plan.isCustom ? "Todos los niveles" : null;
+}
+
+/**
+ * El nivel de una orden del alumno, sacado de los accesos que dio (el detalle no lo trae en
+ * `orders`): `null` si no dio accesos con nivel (pendiente, rechazada, acceso directo o de antes
+ * de los niveles).
+ */
+export function orderLevel(
+  orderId: string,
+  entitlements: readonly Pick<KeyEntitlement, "order" | "level">[],
+): PurchaseLevel | null {
+  return entitlements.find((e) => e.order?.id === orderId && e.level)?.level ?? null;
 }
 
 /** «Con acceso» también si lo que tiene es una renovación en cola. */

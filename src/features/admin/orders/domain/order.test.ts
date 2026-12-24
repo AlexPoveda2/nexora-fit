@@ -2,6 +2,7 @@ import {
   buyerText,
   entitlementText,
   orderDate,
+  orderPrice,
   paymentMethodText,
   productText,
   wompiEventOrigin,
@@ -20,6 +21,8 @@ const order: OrderSummary = {
   whatsapp: null,
   amountCop: 160000,
   creditCop: 0,
+  level: null,
+  levelDiscountCop: 0,
   amountMismatch: false,
   paymentLink: false,
   createdAt: "2026-12-08T14:55:00Z",
@@ -50,6 +53,16 @@ it("muestra el nombre o el correo, y «Producto borrado» sin producto", () => {
   expect(buyerText({ ...order, name: null })).toBe("laura@correo.com");
   expect(productText(order)).toBe("Plan Boxeo");
   expect(productText({ ...order, product: null })).toBe("Producto borrado");
+});
+
+it("el producto lleva el nivel comprado (NIV-1); sin nivel, solo el producto", () => {
+  expect(productText({ ...order, level: "intermediate" })).toBe("Plan Boxeo · Intermedio");
+  expect(productText({ ...order, level: "basic" })).toBe("Plan Boxeo · Básico");
+});
+
+it("el precio suma lo cobrado, el descuento por subir de nivel y el crédito", () => {
+  expect(orderPrice({ amountCop: 164000, levelDiscountCop: 56000, creditCop: 60000 })).toBe(280000);
+  expect(orderPrice(order)).toBe(160000);
 });
 
 it("nombra el acceso por su plan o como acceso directo", () => {

@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import { formatProductDuration, PRODUCT_TYPE_LABEL, type Product } from "../domain/product";
 
+import { LevelUpDiscountCard } from "./level-up-discount-card";
 import { ProductForm } from "./product-form";
 import { useProducts } from "./use-products";
 
@@ -54,6 +55,7 @@ export function ProductsList() {
           onRetry={() => void products.refetch()}
         />
       )}
+      <LevelUpDiscountCard />
       {/* key: cada producto abre su formulario desde cero. */}
       <ProductForm key={editing?.id} product={editing} onClose={() => setEditing(null)} />
     </div>

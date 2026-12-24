@@ -3,6 +3,7 @@ import { AppError } from "@/shared/domain/errors";
 import {
   bogotaToday,
   contactChanges,
+  courtesyNeedsLevel,
   courtesyPlans,
   devicesText,
   emailTakenBy,
@@ -82,19 +83,51 @@ it("courtesyPlans: los estándar y el personalizado de este alumno", () => {
 });
 
 describe("validateCourtesy", () => {
-  it("el acceso directo no lleva plan; el plan sí", () => {
-    expect(validateCourtesy({ type: "direct_access", planId: "box", days: 30 })).toEqual({
-      type: "direct_access",
-      planId: null,
+  const box = { id: "box", name: "Boxeo", isCustom: false, keyId: null };
+  const mine = { id: "mio", name: "Plan de Laura", isCustom: true, keyId: "k-1" };
+
+  it("el acceso directo no lleva plan ni nivel; el plan sí", () => {
+    expect(
+      validateCourtesy({ type: "direct_access", plan: box, level: "basic", days: 30 }),
+    ).toEqual({ type: "direct_access", plan: null, level: null, days: 30 });
+    expect(() =>
+      validateCourtesy({ type: "plan", plan: null, level: "basic", days: 30 }),
+    ).toThrow();
+  });
+
+  it("un plan estándar pide el nivel (NIV-1); el personalizado no lo lleva", () => {
+    let error: unknown;
+    try {
+      validateCourtesy({ type: "plan", plan: box, level: null, days: 30 });
+    } catch (caught) {
+      error = caught;
+    }
+    expect(rejectedCourtesyField(error)).toBe("level");
+    expect(validateCourtesy({ type: "plan", plan: box, level: "intermediate", days: 30 })).toEqual({
+      type: "plan",
+      plan: box,
+      level: "intermediate",
       days: 30,
     });
-    expect(() => validateCourtesy({ type: "plan", planId: null, days: 30 })).toThrow();
+    expect(validateCourtesy({ type: "plan", plan: mine, level: "basic", days: 30 })).toEqual({
+      type: "plan",
+      plan: mine,
+      level: null,
+      days: 30,
+    });
+  });
+
+  it("courtesyNeedsLevel: solo un plan estándar", () => {
+    expect(courtesyNeedsLevel("plan", box)).toBe(true);
+    expect(courtesyNeedsLevel("plan", mine)).toBe(false);
+    expect(courtesyNeedsLevel("plan", null)).toBe(false);
+    expect(courtesyNeedsLevel("direct_access", box)).toBe(false);
   });
 
   it.each([0, 731, 2.5, Number.NaN])("%s días no vale", (days) => {
     let error: unknown;
     try {
-      validateCourtesy({ type: "direct_access", planId: null, days });
+      validateCourtesy({ type: "direct_access", plan: null, level: null, days });
     } catch (caught) {
       error = caught;
     }
@@ -107,6 +140,13 @@ describe("validateCourtesy", () => {
         new AppError("INVALID_ENTITLEMENT", 422, undefined, { field: "plan_id" }),
       ),
     ).toBe("planId");
+    expect(
+      rejectedCourtesyField(
+        new AppError("INVALID_ENTITLEMENT", 422, undefined, { field: "level" }),
+      ),
+    ).toBe("level");
+    // Un plan estándar sin nivel (o un nivel que el plan no tiene).
+    expect(rejectedCourtesyField(new AppError("LEVEL_UNAVAILABLE", 422))).toBe("level");
   });
 });
 

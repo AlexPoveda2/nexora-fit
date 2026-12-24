@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 
 import { AppError } from "@/shared/domain/errors";
 import { Toaster } from "@/shared/ui/sonner";
-import { FakeKeysRepository, sampleKey } from "@/test/fakes/fake-keys-repository";
+import { FakeKeysRepository, SAMPLE_PLANS, sampleKey } from "@/test/fakes/fake-keys-repository";
 import { renderWithContainer } from "@/test/render";
 
 import { KeyDetailView } from "./key-detail-view";
@@ -254,7 +254,7 @@ describe("editar datos", () => {
 });
 
 describe("accesos", () => {
-  it("da una cortesía de un plan y la muestra", async () => {
+  it("da una cortesía de un plan en un nivel y la muestra con su nivel", async () => {
     const { user, keys } = setup();
 
     await user.click((await actions()).getByRole("button", { name: "Dar cortesía" }));
@@ -265,6 +265,7 @@ describe("accesos", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Plan de Marta/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("option", { name: "Running" }));
+    await user.click(formDialog().getByRole("radio", { name: "Intermedio" }));
     await user.clear(formDialog().getByLabelText("Días"));
     await user.type(formDialog().getByLabelText("Días"), "15");
     await user.click(formDialog().getByRole("button", { name: "Dar cortesía" }));
@@ -273,12 +274,81 @@ describe("accesos", () => {
       await screen.findByText("Cortesía agregada. No se envió ningún correo."),
     ).toBeInTheDocument();
     expect(keys.callsTo("grantCourtesy")).toEqual([
-      [laura.id, { type: "plan", planId: "p-run", days: 15 }],
+      [
+        laura.id,
+        {
+          type: "plan",
+          plan: SAMPLE_PLANS.find((plan) => plan.id === "p-run"),
+          level: "intermediate",
+          days: 15,
+        },
+      ],
     ]);
     const rows = within(screen.getByRole("region", { name: /Accesos/ })).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toContainEqual(
-      expect.stringMatching(/^RunningVigente.*Cortesía/),
+      expect.stringMatching(/^RunningIntermedioVigente.*Cortesía/),
     );
+  });
+
+  it("un plan estándar pide el nivel (NIV-1); el personalizado y el acceso directo no", async () => {
+    const { user, keys } = setup();
+
+    await user.click((await actions()).getByRole("button", { name: "Dar cortesía" }));
+    await user.click(formDialog().getByRole("combobox", { name: "Plan" }));
+    await user.click(screen.getByRole("option", { name: "Running" }));
+    await user.click(formDialog().getByRole("button", { name: "Dar cortesía" }));
+    expect(await formDialog().findByText("Elige el nivel.")).toBeInTheDocument();
+    expect(keys.callsTo("grantCourtesy")).toEqual([]);
+    await user.click(formDialog().getByRole("radio", { name: "Básico" }));
+    expect(formDialog().queryByText("Elige el nivel.")).not.toBeInTheDocument();
+
+    await user.click(formDialog().getByRole("combobox", { name: "Plan" }));
+    await user.click(screen.getByRole("option", { name: "Plan de Laura (personalizado)" }));
+    expect(formDialog().queryByRole("radio", { name: "Básico" })).not.toBeInTheDocument();
+
+    await user.click(
+      formDialog().getByRole("radio", { name: "Acceso directo (WhatsApp con Sam)" }),
+    );
+    expect(formDialog().queryByRole("radio", { name: "Básico" })).not.toBeInTheDocument();
+    await user.click(formDialog().getByRole("button", { name: "Dar cortesía" }));
+
+    await waitFor(() =>
+      expect(keys.callsTo("grantCourtesy")).toEqual([
+        [laura.id, { type: "direct_access", plan: null, level: null, days: 30 }],
+      ]),
+    );
+  });
+
+  it("un nivel ya elegido que la API rechaza (LEVEL_UNAVAILABLE) sale como error general", async () => {
+    const keys = new FakeKeysRepository({
+      keys: [laura],
+      errors: { grantCourtesy: [new AppError("LEVEL_UNAVAILABLE", 422)] },
+    });
+    const { user } = setup(keys);
+
+    await user.click((await actions()).getByRole("button", { name: "Dar cortesía" }));
+    await user.click(formDialog().getByRole("combobox", { name: "Plan" }));
+    await user.click(screen.getByRole("option", { name: "Running" }));
+    await user.click(formDialog().getByRole("radio", { name: "Básico" }));
+    await user.click(formDialog().getByRole("button", { name: "Dar cortesía" }));
+
+    expect(await formDialog().findByText("Algo salió mal. Intenta de nuevo.")).toBeInTheDocument();
+    expect(formDialog().queryByText("Elige el nivel.")).not.toBeInTheDocument();
+  });
+
+  it("cambiar a lo que no lleva nivel quita el aviso del nivel", async () => {
+    const { user } = setup();
+
+    await user.click((await actions()).getByRole("button", { name: "Dar cortesía" }));
+    await user.click(formDialog().getByRole("combobox", { name: "Plan" }));
+    await user.click(screen.getByRole("option", { name: "Running" }));
+    await user.click(formDialog().getByRole("button", { name: "Dar cortesía" }));
+    expect(await formDialog().findByText("Elige el nivel.")).toBeInTheDocument();
+
+    await user.click(formDialog().getByRole("combobox", { name: "Plan" }));
+    await user.click(screen.getByRole("option", { name: "Plan de Laura (personalizado)" }));
+
+    expect(formDialog().queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("sin plan o con días fuera de rango marca el campo", async () => {

@@ -18,6 +18,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import {
   entitlementText,
   ORDER_STATUS_LABEL,
+  orderPrice,
   productText,
   type OrderDetail,
   type OrderEntitlement,
@@ -119,6 +120,15 @@ function DetailContent({ order }: { order: OrderDetail }) {
               </span>
             ) : null}
           </Fact>
+          {order.levelDiscountCop > 0 ? (
+            <Fact term="Descuento por subir de nivel">
+              {formatCop(order.levelDiscountCop)}
+              <span className="text-muted-foreground">
+                {" "}
+                (precio {formatCop(orderPrice(order))})
+              </span>
+            </Fact>
+          ) : null}
           <Fact term="Comprador">
             <span className="flex flex-col">
               {order.name ? <span>{order.name}</span> : null}

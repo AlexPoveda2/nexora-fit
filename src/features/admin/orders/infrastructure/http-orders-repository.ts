@@ -1,5 +1,6 @@
 import type { AxiosInstance } from "axios";
 
+import { isPurchaseLevel } from "@/shared/domain/purchase-levels";
 import type { components, operations } from "@/shared/infrastructure/api/schema";
 
 import type { OrdersPage, OrdersRepository, ProductOption } from "../application/ports";
@@ -23,6 +24,9 @@ export function toOrderSummary(data: Schemas["OrderSummarySchema"]): OrderSummar
     whatsapp: data.whatsapp,
     amountCop: data.amount_cop,
     creditCop: data.credit_cop,
+    // Un nivel que el front no conoce se muestra como sin nivel.
+    level: isPurchaseLevel(data.level) ? data.level : null,
+    levelDiscountCop: data.level_discount_cop,
     amountMismatch: data.amount_mismatch,
     paymentLink: data.payment_link,
     createdAt: data.created_at,

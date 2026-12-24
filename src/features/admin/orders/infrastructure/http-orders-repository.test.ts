@@ -20,6 +20,8 @@ const summary = {
   whatsapp: null,
   amount_cop: 80000,
   credit_cop: 160000,
+  level: "intermediate",
+  level_discount_cop: 56000,
   amount_mismatch: false,
   payment_link: false,
   created_at: "2026-12-09T03:17:01.905890Z",
@@ -84,8 +86,29 @@ describe("HttpOrdersRepository", () => {
       status: "approved",
       amountCop: 80000,
       creditCop: 160000,
+      level: "intermediate",
+      levelDiscountCop: 56000,
       approvedAt: "2026-12-09T03:17:03.629414Z",
     });
+  });
+
+  it("sin nivel (acceso directo, personalizado o de antes de los niveles) o uno desconocido: null", async () => {
+    const { repo } = setup({
+      items: [
+        { ...summary, level: null, level_discount_cop: 0 },
+        { ...summary, level: "advanced" },
+      ],
+      total: 2,
+      page: 1,
+      page_size: 20,
+    });
+
+    const page = await repo.list(NO_ORDER_FILTERS, 20);
+
+    expect(page.items.map((item) => [item.level, item.levelDiscountCop])).toEqual([
+      [null, 0],
+      [null, 56000],
+    ]);
   });
 
   it("manda cada filtro con el nombre de la API (el producto por su UUID)", async () => {

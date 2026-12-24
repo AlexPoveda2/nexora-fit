@@ -4,6 +4,7 @@ import type {
   ProductChanges,
   ProductDuration,
 } from "@/features/admin/products/domain/product";
+import type { StoreSettings } from "@/features/admin/products/domain/store-settings";
 import { AppError } from "@/shared/domain/errors";
 
 /**
@@ -71,14 +72,22 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 export class FakeProductsRepository implements ProductsRepository {
   readonly calls: { method: Method; args: unknown[] }[] = [];
   private products: Product[];
+  private storeSettings: StoreSettings;
   private readonly errors: Partial<Record<Method, (Error | undefined)[]>>;
   private readonly counts: Partial<Record<Method, number>> = {};
 
   constructor({
     products = sampleProducts,
+    settings = { levelUpDiscountPct: 20 },
     errors = {},
-  }: { products?: Product[]; errors?: Partial<Record<Method, (Error | undefined)[]>> } = {}) {
+  }: {
+    products?: Product[];
+    /** Los ajustes de la tienda: 20 % de descuento por subir de nivel, como la API al migrar. */
+    settings?: StoreSettings;
+    errors?: Partial<Record<Method, (Error | undefined)[]>>;
+  } = {}) {
     this.products = clone(products);
+    this.storeSettings = { ...settings };
     this.errors = errors;
   }
 
@@ -131,5 +140,23 @@ export class FakeProductsRepository implements ProductsRepository {
     }
     Object.assign(product, rest);
     return clone(product);
+  }
+
+  async settings(): Promise<StoreSettings> {
+    this.track("settings", []);
+    return { ...this.storeSettings };
+  }
+
+  /** Con el tope de la API: un entero de 0 a 90, si no `INVALID_STORE_SETTINGS`. */
+  async updateSettings(changes: StoreSettings): Promise<StoreSettings> {
+    this.track("updateSettings", [{ ...changes }]);
+    const pct = changes.levelUpDiscountPct;
+    if (!Number.isInteger(pct) || pct < 0 || pct > 90) {
+      throw new AppError("INVALID_STORE_SETTINGS", 422, undefined, {
+        field: "level_up_discount_pct",
+      });
+    }
+    this.storeSettings = { ...changes };
+    return { ...this.storeSettings };
   }
 }

@@ -37,16 +37,31 @@ describe("updateContact", () => {
 });
 
 describe("grantCourtesy", () => {
+  const running = { id: "p-run", name: "Running", isCustom: false, keyId: null };
+
   it("valida y manda", async () => {
     const keys = new FakeKeysRepository({ keys: [laura] });
-    await grantCourtesy(keys, laura.id, { type: "plan", planId: "p-run", days: 30 });
+    await grantCourtesy(keys, laura.id, {
+      type: "plan",
+      plan: running,
+      level: "intermediate",
+      days: 30,
+    });
     expect(keys.callsTo("grantCourtesy")).toEqual([
-      [laura.id, { type: "plan", planId: "p-run", days: 30 }],
+      [laura.id, { type: "plan", plan: running, level: "intermediate", days: 30 }],
     ]);
     await expect(
-      grantCourtesy(keys, laura.id, { type: "direct_access", planId: null, days: 0 }),
+      grantCourtesy(keys, laura.id, { type: "direct_access", plan: null, level: null, days: 0 }),
     ).rejects.toBeInstanceOf(InvalidCourtesyError);
     expect(keys.callsTo("grantCourtesy")).toHaveLength(1);
+  });
+
+  it("un plan estándar sin nivel no llega a la API", async () => {
+    const keys = new FakeKeysRepository({ keys: [laura] });
+    await expect(
+      grantCourtesy(keys, laura.id, { type: "plan", plan: running, level: null, days: 30 }),
+    ).rejects.toMatchObject({ field: "level" });
+    expect(keys.callsTo("grantCourtesy")).toEqual([]);
   });
 });
 

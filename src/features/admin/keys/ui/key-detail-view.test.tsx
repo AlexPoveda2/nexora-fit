@@ -19,6 +19,7 @@ const full = sampleKey({
       endsAt: "2026-01-01T05:00:00Z",
       revoked: false,
       active: false,
+      level: null,
       awaitingAuthorizationSince: null,
     },
     {
@@ -30,6 +31,7 @@ const full = sampleKey({
       endsAt: "2100-01-01T05:00:00Z",
       revoked: false,
       active: false,
+      level: "intermediate",
       awaitingAuthorizationSince: null,
     },
     {
@@ -41,6 +43,7 @@ const full = sampleKey({
       endsAt: "2099-12-11T05:00:00Z",
       revoked: false,
       active: true,
+      level: null,
       awaitingAuthorizationSince: null,
     },
     {
@@ -52,6 +55,7 @@ const full = sampleKey({
       endsAt: "2027-06-27T05:00:00Z",
       revoked: true,
       active: false,
+      level: null,
       awaitingAuthorizationSince: null,
     },
   ],
@@ -74,6 +78,15 @@ const full = sampleKey({
       amountCop: 80000,
       createdAt: "2026-12-08T15:00:00Z",
       approvedAt: "2026-12-08T15:02:00Z",
+    },
+    {
+      id: "o-renov",
+      reference: "NXF-RENOV1",
+      status: "approved",
+      productName: "Plan Boxeo",
+      amountCop: 224000,
+      createdAt: "2026-12-06T15:00:00Z",
+      approvedAt: "2026-12-06T15:01:00Z",
     },
     {
       id: "o-2",
@@ -133,15 +146,15 @@ it("muestra nombre, ID, estado y datos de contacto; vuelve a Alumnos", async () 
   expect(screen.getByRole("link", { name: "Alumnos" })).toHaveAttribute("href", "/admin/alumnos");
 });
 
-it("accesos: vigentes primero, programados, vencidos y revocados; con su orden o «Cortesía»", async () => {
+it("accesos: vigentes primero, programados, vencidos y revocados; con su nivel y su orden o «Cortesía»", async () => {
   setup();
 
   const accesos = await screen.findByRole("region", { name: /Accesos/ });
   const rows = within(accesos).getAllByRole("listitem");
   expect(rows.map((row) => row.textContent)).toEqual([
     expect.stringMatching(/^Acceso directoVigente.*Cortesía/),
-    expect.stringMatching(/^BoxeoProgramado.*NXF-RENOV1/),
-    expect.stringMatching(/^RunningVencido.*NXF-VIEJO1/),
+    expect.stringMatching(/^BoxeoIntermedioProgramado.*NXF-RENOV1/),
+    expect.stringMatching(/^RunningTodos los nivelesVencido.*NXF-VIEJO1/),
     expect.stringMatching(/^Plan de LauraPersonalizadoRevocado/),
   ]);
   // Los revocados no tienen acciones; los demás, «Ajustar» y «Revocar».
@@ -169,6 +182,7 @@ it("un plan personalizado que espera a Sam: sin fechas ni «Ajustar», enlace pa
             endsAt: "2027-01-07T15:00:00Z",
             revoked: false,
             active: false,
+            level: null,
             awaitingAuthorizationSince: "2026-12-08T15:00:00Z",
           },
         ],
@@ -211,6 +225,9 @@ it("órdenes con su estado y, si hay más, el enlace a Ventas por el correo", as
   expect(within(ordenes).getByText("Reembolsada")).toBeInTheDocument();
   expect(within(ordenes).getByText("Estado desconocido")).toBeInTheDocument();
   expect(within(ordenes).getByText(/Producto eliminado/)).toBeInTheDocument();
+  // El nivel sale de los accesos que dio la orden (NIV-1); sin accesos con nivel, no se muestra.
+  expect(within(ordenes).getByText(/Plan Boxeo · Intermedio · /)).toBeInTheDocument();
+  expect(within(ordenes).getByText(/^Pack completo · /)).toBeInTheDocument();
   expect(
     within(ordenes).getByRole("link", { name: "Ver todas sus órdenes en Ventas" }),
   ).toHaveAttribute("href", "/admin/ordenes?q=laura%40correo.com");

@@ -109,3 +109,21 @@ it("update manda las duraciones con solo lo que cambia de cada una", async () =>
     ],
   });
 });
+
+it("settings pide GET /admin/settings y mapea a camelCase", async () => {
+  const get = jest.fn().mockResolvedValue({ data: { level_up_discount_pct: 20 } });
+  const repo = new HttpProductsRepository({ get } as unknown as AxiosInstance);
+
+  expect(await repo.settings()).toEqual({ levelUpDiscountPct: 20 });
+  expect(get).toHaveBeenCalledWith("/api/v1/admin/settings");
+});
+
+it("updateSettings manda PATCH /admin/settings con el porcentaje entero", async () => {
+  const patch = jest.fn().mockResolvedValue({ data: { level_up_discount_pct: 35 } });
+  const repo = new HttpProductsRepository({ patch } as unknown as AxiosInstance);
+
+  expect(await repo.updateSettings({ levelUpDiscountPct: 35 })).toEqual({
+    levelUpDiscountPct: 35,
+  });
+  expect(patch).toHaveBeenCalledWith("/api/v1/admin/settings", { level_up_discount_pct: 35 });
+});

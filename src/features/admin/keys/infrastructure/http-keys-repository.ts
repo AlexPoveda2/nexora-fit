@@ -1,5 +1,6 @@
 import type { AxiosInstance } from "axios";
 
+import { isPurchaseLevel } from "@/shared/domain/purchase-levels";
 import type { components } from "@/shared/infrastructure/api/schema";
 
 import type { KeySearchQuery, KeysRepository } from "../application/ports";
@@ -57,6 +58,8 @@ function toDetail(data: DetailResponse): KeyDetail {
       endsAt: e.ends_at,
       revoked: e.revoked,
       active: e.active,
+      // Un nivel que el front no conoce se muestra como sin nivel (todos).
+      level: isPurchaseLevel(e.level) ? e.level : null,
       awaitingAuthorizationSince: e.awaiting_authorization_since,
     })),
     sessions: data.sessions.map((s) => ({
@@ -150,7 +153,8 @@ export class HttpKeysRepository implements KeysRepository {
 
   async grantCourtesy(id: string, input: CourtesyInput): Promise<KeyDetail> {
     const body: Schemas["GrantEntitlementRequest"] = { type: input.type, days: input.days };
-    if (input.type === "plan" && input.planId) body.plan_id = input.planId;
+    if (input.type === "plan" && input.plan) body.plan_id = input.plan.id;
+    if (input.type === "plan" && input.level) body.level = input.level;
     const { data } = await this.http.post<DetailResponse>(`${keyUrl(id)}/entitlements`, body);
     return toDetail(data);
   }

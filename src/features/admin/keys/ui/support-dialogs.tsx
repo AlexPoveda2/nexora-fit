@@ -7,6 +7,11 @@ import { toast } from "sonner";
 
 import { orderPath } from "@/features/admin/orders";
 import { AppError } from "@/shared/domain/errors";
+import {
+  PURCHASE_LEVELS,
+  purchaseLevelLabel,
+  type PurchaseLevel,
+} from "@/shared/domain/purchase-levels";
 import { errorMessage } from "@/shared/lib/error-messages";
 import { lastMoment } from "@/shared/lib/access-end";
 import { formatDate } from "@/shared/lib/format-date";
@@ -464,23 +469,48 @@ function closedText(count: number, none: string): string {
 
 const DEFAULT_COURTESY_DAYS = "30";
 
-/** Cortesía: un plan (estándar o el personalizado del alumno) o el acceso directo, por N días. */
+const COURTESY_FIELD_ERROR: Record<CourtesyField, string> = {
+  planId: "Elige el plan.",
+  level: "Elige el nivel.",
+  days: `Escribe de ${COURTESY_DAYS_MIN} a ${COURTESY_DAYS_MAX} días.`,
+};
+
+/**
+ * Cortesía: un plan (estándar, en un nivel, o el personalizado del alumno) o el acceso directo, por
+ * N días.
+ */
 function CourtesyForm({ keyDetail: key, onBusy, onDone }: ContentProps) {
   const id = useId();
   const mutation = useGrantCourtesy(key.id);
   const plans = useCourtesyPlans(true);
   const [type, setType] = useState<CourtesyType>("plan");
   const [planId, setPlanId] = useState("");
+  const [level, setLevel] = useState<PurchaseLevel | "">("");
   const [days, setDays] = useState(DEFAULT_COURTESY_DAYS);
-  const field = rejectedCourtesyField(mutation.error);
   const options = plans.data ? courtesyPlans(plans.data, key.id) : [];
+  const plan = options.find((option) => option.id === planId) ?? null;
+  // Antes de elegir el plan ya se pide: casi todos son estándar. El personalizado no tiene niveles.
+  const showLevel = type === "plan" && !plan?.isCustom;
+  const rejected = rejectedCourtesyField(mutation.error);
+  // El error va en su campo si está a la vista. Un nivel que se mandó y la API rechazó no se
+  // arregla eligiéndolo: va abajo, como error general.
+  const visible: Record<CourtesyField, boolean> = {
+    planId: type === "plan",
+    level: showLevel && mutation.variables?.level == null,
+    days: true,
+  };
+  const field = rejected && visible[rejected] ? rejected : null;
+  // Cambiar lo que se da quita el error anterior: ya no es de este formulario.
+  const clearError = () => {
+    if (mutation.isError) mutation.reset();
+  };
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (mutation.isPending) return;
     onBusy(true);
     mutation.mutate(
-      { type, planId: planId || null, days: Number(days) },
+      { type, plan, level: level || null, days: Number(days) },
       {
         onSuccess: () => {
           toast.success("Cortesía agregada. No se envió ningún correo.");
@@ -491,12 +521,7 @@ function CourtesyForm({ keyDetail: key, onBusy, onDone }: ContentProps) {
     );
   }
 
-  const fieldError = (name: CourtesyField) =>
-    field !== name
-      ? null
-      : name === "planId"
-        ? "Elige el plan."
-        : `Escribe de ${COURTESY_DAYS_MIN} a ${COURTESY_DAYS_MAX} días.`;
+  const fieldError = (name: CourtesyField) => (field !== name ? null : COURTESY_FIELD_ERROR[name]);
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
@@ -512,7 +537,10 @@ function CourtesyForm({ keyDetail: key, onBusy, onDone }: ContentProps) {
         <legend className="mb-1 text-sm font-medium">Qué le das</legend>
         <RadioGroup
           value={type}
-          onValueChange={(value) => setType(value as CourtesyType)}
+          onValueChange={(value) => {
+            setType(value as CourtesyType);
+            clearError();
+          }}
           disabled={mutation.isPending}
           className="gap-3"
         >
@@ -535,7 +563,10 @@ function CourtesyForm({ keyDetail: key, onBusy, onDone }: ContentProps) {
           <Label htmlFor={`${id}-plan-elegido`}>Plan</Label>
           <Select
             value={planId}
-            onValueChange={setPlanId}
+            onValueChange={(value) => {
+              setPlanId(value);
+              clearError();
+            }}
             disabled={mutation.isPending || !plans.data}
           >
             <SelectTrigger
@@ -569,6 +600,37 @@ function CourtesyForm({ keyDetail: key, onBusy, onDone }: ContentProps) {
           ) : null}
           <FieldError id={`${id}-plan-error`}>{fieldError("planId")}</FieldError>
         </div>
+      ) : null}
+
+      {showLevel ? (
+        <fieldset
+          className="flex flex-col gap-1"
+          aria-describedby={`${id}-nivel-ayuda${fieldError("level") ? ` ${id}-nivel-error` : ""}`}
+        >
+          <legend className="mb-1 text-sm font-medium">Nivel</legend>
+          <p id={`${id}-nivel-ayuda`} className="text-muted-foreground text-sm">
+            Le da solo ese nivel del plan.
+          </p>
+          <RadioGroup
+            value={level}
+            onValueChange={(value) => {
+              setLevel(value as PurchaseLevel);
+              // El aviso «Elige el nivel.» se va al elegirlo.
+              if (field === "level") mutation.reset();
+            }}
+            disabled={mutation.isPending}
+            aria-invalid={fieldError("level") ? true : undefined}
+            className="flex flex-wrap gap-x-6 gap-y-0"
+          >
+            {PURCHASE_LEVELS.map((value) => (
+              <div key={value} className="flex min-h-11 items-center gap-3">
+                <RadioGroupItem value={value} id={`${id}-nivel-${value}`} />
+                <Label htmlFor={`${id}-nivel-${value}`}>{purchaseLevelLabel(value)}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+          <FieldError id={`${id}-nivel-error`}>{fieldError("level")}</FieldError>
+        </fieldset>
       ) : null}
 
       <div className="flex flex-col gap-1.5">
