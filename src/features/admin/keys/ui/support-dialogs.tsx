@@ -487,11 +487,23 @@ function CourtesyForm({ keyDetail: key, onBusy, onDone }: ContentProps) {
   const [planId, setPlanId] = useState("");
   const [level, setLevel] = useState<PurchaseLevel | "">("");
   const [days, setDays] = useState(DEFAULT_COURTESY_DAYS);
-  const field = rejectedCourtesyField(mutation.error);
   const options = plans.data ? courtesyPlans(plans.data, key.id) : [];
   const plan = options.find((option) => option.id === planId) ?? null;
   // Antes de elegir el plan ya se pide: casi todos son estándar. El personalizado no tiene niveles.
   const showLevel = type === "plan" && !plan?.isCustom;
+  const rejected = rejectedCourtesyField(mutation.error);
+  // El error va en su campo si está a la vista. Un nivel que se mandó y la API rechazó no se
+  // arregla eligiéndolo: va abajo, como error general.
+  const visible: Record<CourtesyField, boolean> = {
+    planId: type === "plan",
+    level: showLevel && mutation.variables?.level == null,
+    days: true,
+  };
+  const field = rejected && visible[rejected] ? rejected : null;
+  // Cambiar lo que se da quita el error anterior: ya no es de este formulario.
+  const clearError = () => {
+    if (mutation.isError) mutation.reset();
+  };
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -525,7 +537,10 @@ function CourtesyForm({ keyDetail: key, onBusy, onDone }: ContentProps) {
         <legend className="mb-1 text-sm font-medium">Qué le das</legend>
         <RadioGroup
           value={type}
-          onValueChange={(value) => setType(value as CourtesyType)}
+          onValueChange={(value) => {
+            setType(value as CourtesyType);
+            clearError();
+          }}
           disabled={mutation.isPending}
           className="gap-3"
         >
@@ -548,7 +563,10 @@ function CourtesyForm({ keyDetail: key, onBusy, onDone }: ContentProps) {
           <Label htmlFor={`${id}-plan-elegido`}>Plan</Label>
           <Select
             value={planId}
-            onValueChange={setPlanId}
+            onValueChange={(value) => {
+              setPlanId(value);
+              clearError();
+            }}
             disabled={mutation.isPending || !plans.data}
           >
             <SelectTrigger

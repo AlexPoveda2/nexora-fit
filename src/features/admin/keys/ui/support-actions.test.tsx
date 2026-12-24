@@ -319,7 +319,7 @@ describe("accesos", () => {
     );
   });
 
-  it("si la API rechaza el nivel (LEVEL_UNAVAILABLE), lo marca en el campo", async () => {
+  it("un nivel ya elegido que la API rechaza (LEVEL_UNAVAILABLE) sale como error general", async () => {
     const keys = new FakeKeysRepository({
       keys: [laura],
       errors: { grantCourtesy: [new AppError("LEVEL_UNAVAILABLE", 422)] },
@@ -332,7 +332,23 @@ describe("accesos", () => {
     await user.click(formDialog().getByRole("radio", { name: "Básico" }));
     await user.click(formDialog().getByRole("button", { name: "Dar cortesía" }));
 
+    expect(await formDialog().findByText("Algo salió mal. Intenta de nuevo.")).toBeInTheDocument();
+    expect(formDialog().queryByText("Elige el nivel.")).not.toBeInTheDocument();
+  });
+
+  it("cambiar a lo que no lleva nivel quita el aviso del nivel", async () => {
+    const { user } = setup();
+
+    await user.click((await actions()).getByRole("button", { name: "Dar cortesía" }));
+    await user.click(formDialog().getByRole("combobox", { name: "Plan" }));
+    await user.click(screen.getByRole("option", { name: "Running" }));
+    await user.click(formDialog().getByRole("button", { name: "Dar cortesía" }));
     expect(await formDialog().findByText("Elige el nivel.")).toBeInTheDocument();
+
+    await user.click(formDialog().getByRole("combobox", { name: "Plan" }));
+    await user.click(screen.getByRole("option", { name: "Plan de Laura (personalizado)" }));
+
+    expect(formDialog().queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("sin plan o con días fuera de rango marca el campo", async () => {
