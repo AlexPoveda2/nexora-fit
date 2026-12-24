@@ -97,3 +97,37 @@ it("edita el nombre y el orden, sin tocar el código", async () => {
     ]),
   );
 });
+
+describe("vista", () => {
+  afterEach(() => window.localStorage.clear());
+
+  it("empieza en cuadrícula, cambia a carrusel y lo recuerda", async () => {
+    const { user } = setup();
+    await screen.findByRole("region", { name: /Boxeo/ });
+    const vista = within(screen.getByRole("group", { name: "Vista" }));
+    expect(vista.getByRole("button", { name: "Cuadrícula" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByRole("button", { name: "Deporte siguiente" })).not.toBeInTheDocument();
+
+    await user.click(vista.getByRole("button", { name: "Carrusel" }));
+
+    expect(vista.getByRole("button", { name: "Carrusel" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Deporte anterior" })).toBeDisabled();
+    // Los mismos cuadros, con su «Nueva» y su lista.
+    expect(screen.getByRole("region", { name: /Boxeo/ })).toBeInTheDocument();
+    expect(window.localStorage.getItem("nxf:admin:categorias-vista")).toBe("carrusel");
+  });
+
+  it("abre en la vista guardada", async () => {
+    window.localStorage.setItem("nxf:admin:categorias-vista", "carrusel");
+    setup();
+
+    expect(await screen.findByRole("button", { name: "Deporte siguiente" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Carrusel" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+});
